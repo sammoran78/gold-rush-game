@@ -413,7 +413,7 @@ export class Play {
       kind: 'menu wares', title: 'Clothes and boots', text: `You have ${money(game.s.pence)}.`,
       buttons: [...Object.entries(WARES).map(([id, w]) => {
         const on = wearing[w.slot] === id, own = game.owns(id);
-        return [`${w.name}${own ? '' : `, ${money(w.price)}`}`, pick(id), { note: on ? 'Wearing it' : own ? 'Yours. Put it on' : w.note, off: on || (!own && game.s.pence < w.price) }];
+        return [`${w.name}${own ? '' : `, ${money(w.price).replaceAll(' ', '\u00a0')}`}`, pick(id), { note: on ? 'Wearing it' : own ? 'Yours. Put it on' : w.note, off: on || (!own && game.s.pence < w.price) }];
       }), ['Not now']],
     });
   }

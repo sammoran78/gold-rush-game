@@ -7,6 +7,9 @@ import './ui/style.css';
 import { toon } from './world/shapes.js';
 import { Valley } from './world/valley.js';
 import { Play, ZONE } from './play.js';
+import { Person } from './actors/person.js';
+import { Dog } from './actors/animals.js';
+import { YOU } from './actors/cast.js';
 import { Game } from './core/rules.js';
 import { CHAPTERS } from './core/chapters.js';
 import { load, save } from './core/save.js';
@@ -46,8 +49,25 @@ const input = new Input($('view'), {
 });
 input.off = true;
 
+// Someone to look at behind the start screen
+const actor = new Person({ ...YOU, action: 'dig' }), pup = new Dog(valley, { bark() {} });
+actor.root.rotation.y = 0.5;
+scene.add(actor.stand);
+function scenery(t) {
+  const x = 2.6, z = 4.6, a = 0.62 + Math.sin(t * 0.12) * 0.16, wide = innerWidth >= 900 ? 1.5 : 0;
+  const c = view.camera, y = valley.height(x, z);
+  actor.stand.position.set(x, y, z);
+  actor.pose(Math.floor(t * FPS_POSE) / FPS_POSE);
+  Object.assign(pup, { x: x + 1.5, z: z + 0.5, face: -1.1 });
+  pup.pose(t);
+  c.position.set(x + Math.sin(a) * 5.4, y + 2, z + Math.cos(a) * 5.4);
+  c.lookAt(x - Math.cos(a) * wide, y + 1.15, z + Math.sin(a) * wide);
+}
+
 function begin(game, { fresh }) {
   wake();
+  scene.remove(actor.stand, pup.skin);
+  valley.shadows.length = 0;
   if (play) location.reload(); // only one game at a time
   play = new Play({ game, valley, view, fx, cards, redraw });
   game.on('change', redraw).on('goal', () => save(game.s)).on('year', () => save(game.s)).on('over', () => save({ ...JSON.parse(game.s.start), start: game.s.start }));
@@ -127,11 +147,7 @@ function frame(ms) {
     view.move(dt, play.you, !!play.panning || play.dog.happy > 0.3);
     drawPanels();
     music({ chased: play.chased && !cards.now, creek: Math.max(0, 1 - Math.abs(play.you.z - creekAt(play.you.x)) / 11), dusk: play.day > 0.78, on: sound === 0, quiet: !!cards.now });
-  } else { // look around the valley behind the start screen
-    const a = clock * 0.05 + 2.6;
-    view.camera.position.set(Math.sin(a) * 13, 5.5, Math.cos(a) * 13);
-    view.camera.lookAt(-4, 1, -2);
-  }
+  } else scenery(clock);
   clock += dt;
   valley.tick(clock);
   if (++frames && ms - since > 1000) { // show the speed, and trade sharpness for it if needed
@@ -147,6 +163,7 @@ function frame(ms) {
 }
 valley.show(CHAPTERS[saved?.chapter ?? 0].valley);
 valley.add({ garden: true });
+valley.land.dig(3.1, 5.6, 1.2, 0.8);
 requestAnimationFrame(frame);
 // A way in for automated play-throughs
 if (location.hash === '#test') window.test = { get play() { return play; }, cards, view, valley, input, renderer, scene, skip(t) { for (let i = 0; i < t * 30 && !cards.now; i++) play.tick(1 / 30, input); } };

@@ -21,9 +21,10 @@ export function drawHud(game, { danger, message, stayed }) {
   $('paperBox').hidden = game.year !== 1854;
   $('paper').textContent = s.licence ? `${s.licence} hunt${s.licence > 1 ? 's' : ''}` : 'none';
   $('paperBox').classList.toggle('none', !s.licence);
+  const now = game.goals.find((g) => !g.done && g.open)?.id; // small screens show only this one
   $('goals').replaceChildren(...game.goals.map((g) => {
     const li = document.createElement('li');
-    li.className = g.done ? 'done' : g.open ? '' : 'later';
+    li.className = g.done ? 'done' : g.id === now ? 'now' : g.open ? '' : 'later';
     li.textContent = g.text;
     if (g.need > 1 && !g.done && g.on !== 'gold') li.append(` (${g.have}/${g.need})`);
     if (g.on === 'gold' && !g.done && g.have) li.append(` (${(g.have / 100).toFixed(2)})`);
