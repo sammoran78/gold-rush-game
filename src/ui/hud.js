@@ -6,7 +6,7 @@ const SHOWN = 3; // goals on screen at once
 const $ = (id) => document.getElementById(id);
 export const bump = (id) => $(id).animate([{ transform: 'scale(1.35)' }, { transform: 'none' }], { duration: 260, easing: 'ease-out' });
 
-export function drawHud(game, { danger, message, stayed }) {
+export function drawHud(game, { danger, hint, stayed }) {
   const { s } = game;
   $('onward').hidden = !stayed;
   $('goals').hidden = !!stayed;
@@ -36,7 +36,7 @@ export function drawHud(game, { danger, message, stayed }) {
     if (g.on === 'gold' && !g.done && g.have) li.append(` (${(g.have / 100).toFixed(2)})`);
     return li;
   }), ...(game.reached('first-find') ? [Object.assign(document.createElement('li'), { className: 'extra', textContent: `Buried finds: ${findsIn(game.year).length - game.buried.length} of ${findsIn(game.year).length}` })] : []));
-  $('hint').textContent = message ?? game.hint;
+  $('hint').textContent = hint;
   $('hint').classList.toggle('danger', danger);
 }
 

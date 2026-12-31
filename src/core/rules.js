@@ -361,7 +361,7 @@ export class Game {
       if (s.load >= this.full) return ['Your bucket is full. Wash it in the creek', 'creek'];
       if (s.specks >= 5 && (goal.cost > s.pence || goal.on === 'sale')) return ['Take your gold to the general store', 'keeper'];
       if (goal.on === 'safe') return [goal.hint];
-      return [s.inLoad ? 'There’s gold in that dirt! Fill your bucket' : 'Follow your dog and dig where it barks'];
+      return [s.inLoad ? 'There’s gold in that dirt! Fill your bucket' : 'Look for a glint in the ground. Your dog can sniff out gold too'];
     }
     return [goal.hint, goal.to];
   }

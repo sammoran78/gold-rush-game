@@ -19,6 +19,7 @@ import { GOLD, DUST, WET } from './ui/effects.js';
 import { banner, bump } from './ui/hud.js';
 import { play } from './ui/sound.js';
 import { storyList, thenAndNow, wordList, recordList, shelf, badgeList, starList, copyStory } from './ui/cards.js';
+import { Guide } from './core/guide.js';
 import { Pace } from './core/pace.js';
 import { stroll, steps } from './events/stroll.js';
 import { Oath } from './events/oath.js';
@@ -107,6 +108,7 @@ export class Play {
     this.pointer = new Pointer(valley.scene);
     this.nugget = new THREE.Mesh(merge([[0, 0, 0, 0.5], [0.42, 0.1, 0.1, 0.34], [-0.4, 0.08, -0.05, 0.36], [0.1, 0.3, -0.12, 0.33], [-0.12, -0.16, 0.26, 0.32], [0.62, -0.08, -0.1, 0.2]].map(([x, y, z, r], i) => part(ball(r, 8), ['#ffc93c', '#ffb82a', '#ffd95c'][i % 3], [x, y, z], [i, i, 0], [1, 0.8, 0.9]))), toon);
     this.pace = new Pace();
+    this.guide = new Guide();
     this.nugget.visible = false;
     this.nugget.scale.setScalar(1.3);
     valley.scene.add(this.nugget);
@@ -163,6 +165,7 @@ export class Play {
     this.gang.robbed = this.hunt.catches = 0; // each capture makes the next chase easier
     Object.assign(this, { panning: null, talk: null, caught: false, faintAt: null, turnAt: Infinity, robAt: 0, huntAt: Infinity });
     this.pace.reset();
+    this.guide.reset();
     this.swooped = 0;
     this.nugget.visible = false;
     valley.show(game.chapter.valley);
@@ -484,6 +487,38 @@ export class Play {
     if (this.huntAt === Infinity && pace.quiet && !this.stayed && game.wants('safe') && game.goal.on === 'safe') this.huntAt = this.clock + 8; // the hunts start once you have your gold
   }
 
+  // ---- Finding your way. guide.js decides when to help.
+  /** Things you must be told at once, for as long as they last. */
+  get urgent() { return !!this.trip || this.evening.on || this.swing.on || this.race.on || this.danger || this.hunt.active || this.haul.on; }
+  get hint() {
+    const { guide } = this, text = this.message ?? this.game.hint;
+    if (this.urgent) return text;
+    if (!guide.read || text !== guide.text) return '';
+    return guide.nudge ? `${text}${/[.!?]”?$/.test(text) ? '' : '.'} ${matchMedia('(pointer: coarse)').matches ? 'Tap Show me' : 'Press H'} to see the way` : text;
+  }
+  showWay() { this.guide.ask(); play('spot'); this.redraw(); }
+  findWay(dt) {
+    const { guide, game: { s }, you, valley } = this, was = this.hint;
+    guide.tick(dt, { text: this.message ?? this.game.hint, key: [s.load, s.specks, s.pence, s.health, s.finds.length, ...Object.values(s.progress)].join(), free: this.stayed && !this.surprised });
+    if (this.hint !== was) this.redraw();
+    if ((this.glint = (this.glint ?? 0) - dt) > 0) return;
+    this.glint = 0.7;
+    for (const g of this.spots.spots) { // good ground sparkles a little when you are close, and a new rush sparkles from far away
+      const rich = this.rush?.spot === g, far = hypot(g.x - you.x, g.z - you.z);
+      if (g.left > 0 && (rich || far < 9)) this.fx.burst(rich ? 5 : 1, g.x + between(-0.8, 0.8), valley.height(g.x, g.z) + 0.2, g.z + between(-0.8, 0.8), GOLD, { up: rich ? 7 : 1.3, out: 0.3, size: rich ? 0.16 : 0.07, life: rich ? 1.6 : 0.8, g: rich ? 4 : 1.2 });
+    }
+    if (this.sheep.out && hypot(this.sheep.x - you.x, this.sheep.z - you.z) > 8 && this.clock > (this.baaAt ?? 0)) { this.baaAt = this.clock + 6; play('baa'); this.fx.pop('Baa!', this.sheep.x, valley.height(this.sheep.x, this.sheep.z) + 1.5, this.sheep.z); }
+  }
+  /** Whoever you need waves when they can see you coming. */
+  beckon() {
+    const { you, target } = this;
+    for (const w of this.staff) {
+      const far = hypot(w.at[0] - you.x, w.at[1] - you.z), call = target === w.at && far > 3 && far < 16;
+      if (call && w.body.action === 'idle') w.body.action = 'wave';
+      else if (!call && w.body.action === 'wave') w.body.action = 'idle';
+    }
+  }
+
   // Where the golden arrow points: [x, z], or null when there is nowhere particular to go.
   get target() {
     if (this.race.on) return this.race.target;
@@ -491,7 +526,10 @@ export class Play {
     if (this.rush && !this.panning && !this.danger && game.s.load < game.full) return [this.rush.spot.x, this.rush.spot.z];
     if (this.newcomer.out && !this.panning && !this.danger) return this.newcomer.target;
     if (this.sheep.out && !this.panning && !this.danger) return this.sheep.near ? [-6, 0.5] : [this.sheep.x, this.sheep.z];
-    if (!to) return null;
+    if (!to) { // you asked, so point at the nearest gold or buried find
+      const at = this.guide.arrow && !this.panning && !this.danger && (game.goal?.on === 'find' ? this.buried[0] : this.spots.nearest(you.x, you.z));
+      return at ? [at.x, at.z] : null;
+    }
     if (to === 'creek') return [you.x, creekAt(you.x) + (you.z > creekAt(you.x) ? 2.6 : -2.6)];
     if (to === 'hill') return [HILL.x, HILL.z];
     const asked = { signer: 'sign', teller: 'story', helper: 'help' }[to];
@@ -552,6 +590,8 @@ export class Play {
     this.creekLife(dt);
     this.haul.tick(dt);
     this.keepPace(dt);
+    this.findWay(dt);
+    this.beckon();
     stroll(this, dt);
     this.notice();
     if (game.reached('first-find') && (this.twinkle = (this.twinkle ?? 0) - dt) < 0) { // something buried glints when you are near
@@ -604,7 +644,7 @@ export class Play {
     this.yabbies.pose(t);
     this.bow.pose();
     this.dog.pose(t);
-    this.pointer.pose(t, you, this.target, (x, z) => this.valley.height(x, z));
+    this.pointer.pose(t, you, this.guide.arrow || this.race.on || this.game.s.starving !== null ? this.target : null, (x, z) => this.valley.height(x, z));
     this.hunt.pose(t);
     this.gang.pose(t);
     this.valley.pose(t);

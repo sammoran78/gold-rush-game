@@ -348,6 +348,11 @@ export class Person {
     this.reach(1, V(0.2 * w, 0.2, 0.3));
   }
 
+  wave(t) { // over here!
+    this.idle(t);
+    this.torso.rotation.z = 0.06;
+    this.reach(1, V(0.3 + sin(t * 9) * 0.13, 0.62, 0.1));
+  }
   dance(t) { // kicking up your heels
     const p = t * 5, s = sin(p);
     this.leg(0, -max(0, s) * 1.1, max(0, s) * 0.9);

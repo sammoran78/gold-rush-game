@@ -21,7 +21,7 @@ export const CHAPTERS = [
       voice: { words: 'Geelong is going out of town—and coming to Buninyong', who: 'the Geelong Advertiser, 26 August 1851', source: ['Australian National Dictionary Centre', 'https://slll.cass.anu.edu.au/centres/andc/rush-goldfields'] },
     },
     goals: [
-      { id: 'first-gold', on: 'gold', count: 8, text: 'Wash your first gold', hint: 'Follow your dog and dig where it barks' },
+      { id: 'first-gold', on: 'gold', count: 8, text: 'Wash your first gold', hint: 'Look for a glint in the ground. Your dog can sniff out gold too' },
       { id: 'first-sale', to: 'keeper', on: 'sale', text: 'Sell it at the general store', hint: 'Take your gold to the general store' },
       { id: 'meal', to: 'keeper', on: 'meal', cost: 6, text: 'Buy something to eat', hint: 'Digging is hungry work. Buy food at the general store' },
       { id: 'steel', to: 'smith', on: 'steel', cost: STEEL, text: 'Put new steel on your shovel', hint: 'Ask the shovel maker for new steel' },
@@ -40,7 +40,7 @@ export const CHAPTERS = [
     },
     goals: [
       { id: 'cradle', to: 'smith', on: 'cradle', cost: CRADLE, text: 'Buy a cradle', hint: 'Buy a cradle from the shovel maker' },
-      { id: 'gold-1852', on: 'gold', count: 30, text: 'Wash 0.30 oz of gold', hint: 'Follow your dog and dig where it barks' },
+      { id: 'gold-1852', on: 'gold', count: 30, text: 'Wash 0.30 oz of gold', hint: 'Look for a glint in the ground. Your dog can sniff out gold too' },
       { id: 'escort', to: 'guard', on: 'escort', gold: 8, text: 'Send gold with the escort', hint: 'Take your gold to the escort cart by the commissioner’s tent' },
     ],
     valley: { mood: ['#efc489', 0.4, 66], trees: 36, tents: 4, windlasses: 1, sheep: 2, wear: 0.3, mud: 0.25, store: 'store', smith: 'smith' },
@@ -71,7 +71,7 @@ export const CHAPTERS = [
       voice: { words: 'We swear by the Southern Cross to stand truly by each other', who: 'the start of the diggers’ oath under the flag', source: ['National Museum of Australia', 'https://www.nma.gov.au/defining-moments/resources/eureka-stockade'] },
     },
     goals: [
-      { id: 'gold-1854', on: 'gold', count: 30, text: 'Wash 0.30 oz of gold', hint: 'Follow your dog and dig where it barks' },
+      { id: 'gold-1854', on: 'gold', count: 30, text: 'Wash 0.30 oz of gold', hint: 'Look for a glint in the ground. Your dog can sniff out gold too' },
       { id: 'hunt', on: 'safe', text: 'Escape a licence hunt, or pay £1', hint: 'Dig gold, and listen for the diggers’ warning: “Joe!”' },
       { id: 'eureka', to: 'hill', on: 'choice', last: true, text: 'Go to the meeting at the flag', hint: 'Join the crowd under the blue flag' },
     ],

@@ -66,7 +66,7 @@ export class Dog {
       if (q < r && q) { this.x = o.x + ((this.x - o.x) / q) * r + 0.02; this.z = o.z + ((this.z - o.z) / q) * r; }
     }
     if (lead && this.wait < 0 && near < 22) {
-      this.wait = go ? 4 : 2.4;
+      this.wait = go ? 9 : 6;
       if (!go || near > 6) { this.hop = 0.3; this.on.bark(this); }
     }
   }

@@ -41,6 +41,7 @@ function keep() { if (play && unsaved && !play.game.s.over) save(play.game.s); u
 const redraw = () => (dirty = true);
 const cards = new Cards((open) => { input.off = open || !started; input.clear(); if (!open) $('view').focus({ preventScroll: true }); });
 const nextYear = () => { if (play.stayed && !play.chased && !cards.now && !play.trip && !play.evening.on && !play.oath.on) play.turnYear(); };
+const help = () => { if (!cards.now && !play.trip && !play.evening.on && !play.oath.on) play.showWay(); };
 const input = new Input($('view'), {
   any: wake,
   jump: () => { play.evening.on ? play.evening.press() : play.swing.on ? play.letGo() : play.trip ? play.trip.jump() : !play.panning && play.you.jump(); },
@@ -50,6 +51,7 @@ const input = new Input($('view'), {
   turn: (a) => view.turn(a),
   story: () => play.story(),
   next: nextYear,
+  help,
 });
 input.off = true;
 
@@ -102,6 +104,7 @@ $('act').addEventListener('click', () => { wake(); play.offer()?.[1](); });
 $('pan').addEventListener('pointerdown', () => play.swirl());
 $('storyButton').addEventListener('click', () => { if (!cards.now) play.story(); });
 $('onward').addEventListener('click', nextYear);
+$('help').addEventListener('click', help);
 let sound = 0; // 0 everything, 1 no music, 2 silent
 $('mute').addEventListener('click', () => {
   sound = (sound + 1) % 3;
@@ -133,7 +136,7 @@ function drawPanels() {
     $('dot').style.left = `${play.marker * 100}%`;
     $('zone').style.left = `${(pan.zone - ZONE) * 100}%`;
   }
-  $('hint').hidden = !!pan;
+  $('hint').hidden = !!pan || !(play.trip || play.haul.on || play.hint);
   $('danger').style.opacity = play.chased ? 0.75 : play.danger ? 0.3 : 0;
   const { talk } = play, b = $('bubble'), head = talk && talk.body.stand.position;
   const at = head && fx.onScreen(head.x, head.y + 2.15, head.z);

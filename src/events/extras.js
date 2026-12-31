@@ -88,7 +88,7 @@ export const extras = {
     if (!spot) return false;
     this.strikeRich(spot, 50);
     play('spot');
-    banner('A new rush!', 'Someone’s struck gold! Follow the arrow');
+    banner('A new rush!', 'Someone’s struck gold! Look for the sparkle');
     return true;
   },
   strikeRich(spot, left, bow = false) {
