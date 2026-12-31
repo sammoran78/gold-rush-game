@@ -42,7 +42,7 @@ const redraw = () => (dirty = true);
 const cards = new Cards((open) => { input.off = open || !started; input.clear(); if (!open) $('view').focus({ preventScroll: true }); });
 const input = new Input($('view'), {
   any: wake,
-  jump: () => { play.evening.on ? play.evening.press() : play.trip ? play.trip.jump() : !play.panning && play.you.jump(); },
+  jump: () => { play.evening.on ? play.evening.press() : play.swing.on ? play.letGo() : play.trip ? play.trip.jump() : !play.panning && play.you.jump(); },
   act: () => (play.evening.on ? play.evening.press() : play.panning ? play.swirl() : play.offer()?.[1]()),
   side: () => play.swirl(),
   swap: () => (play.evening.on ? play.evening.press() : play.swirl()),
@@ -73,7 +73,7 @@ function begin(game, { fresh }) {
   valley.shadows.length = 0;
   if (play) location.reload(); // only one game at a time
   if (game.year === 1851 && !game.s.dug) forget();
-  if (game.year > 1851 && !photo(1851)) { valley.show(CHAPTERS[0].valley); valley.add({}); snap(1851, renderer, scene, valley); } // for anyone starting later
+  if (game.year > 1851 && !photo(1851)) { valley.show(CHAPTERS[0].valley); valley.add({ swing: true }); snap(1851, renderer, scene, valley); } // for anyone starting later
   play = new Play({ game, valley, view, fx, cards, redraw });
   game.on('change', () => { redraw(); unsaved = true; }).on('goal', () => save(game.s)).on('year', () => save(game.s)).on('over', () => save({ ...JSON.parse(game.s.start), start: game.s.start }));
   started = true;

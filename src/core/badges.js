@@ -4,6 +4,7 @@ export const BADGES = [
   { id: 'guide', name: 'Friendly face', hint: 'Show a newcomer the way, in 1852 or 1853' },
   { id: 'annie', name: 'Fast feet', hint: 'Beat Annie in a race, from 1852' },
   { id: 'bounce', name: 'Tent bouncer', hint: 'Bounce 5 times on a tent without touching the ground' },
+  { id: 'swing', name: 'Creek flyer', hint: 'Let go of the rope swing and land across the creek, before 1854' },
   { id: 'yabbies', name: 'Creek hunter', hint: 'Jump on 3 yabbies in the creek, before the water turns muddy' },
   { id: 'magpie', name: 'Magpie boss', hint: 'Jump at a magpie as it swoops. They nest in the trees' },
   { id: 'rainbow', name: 'End of the rainbow', hint: 'After rain, dig where a rainbow ends' },

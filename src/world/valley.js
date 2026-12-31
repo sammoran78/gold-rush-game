@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import { toon, mesh, merge, part, place, ball, still } from './shapes.js';
 import { model, gum, eurekaFlag } from './models.js';
-import { Terrain, creekAt, WATER, COACH, HILL, HOME, FIRES, byCamp, inCamp, byCreek, onRoad } from './terrain.js';
+import { Terrain, creekAt, WATER, COACH, HILL, HOME, SWING, FIRES, byCamp, inCamp, byCreek, onRoad } from './terrain.js';
 import { horse } from '../actors/horse.js';
 
 const { sin, cos, min, max, atan2, hypot, abs, PI } = Math;
@@ -92,7 +92,7 @@ const WINDLASSES = [[-1.2, 14.4, 0.4], [-7.4, 12.6, 1.2], [9.6, 0.4, -0.5], [19.
 const SHEEP = [[7, 9], [8.6, 10.4], [-10, 14], [-11.6, 15.2], [15, 11]];
 const clearOf = (list, x, z, d) => list.every(([a, b]) => hypot(a - x, b - z) > d);
 const free = (x, z, d) => !inCamp(x, z) && !byCreek(x, z, d) && !onRoad(x, z, 2.2) && hypot(x - COACH.x, z - COACH.z) > 4.5
-  && hypot(x - HILL.x, z - HILL.z) > 5.5 && hypot(x - 2.9, z + 4) > 3.5;
+  && hypot(x - HILL.x, z - HILL.z) > 5.5 && hypot(x - 2.9, z + 4) > 3.5 && !(abs(x - SWING.x - 0.8) < 3.4 && z < 0 && z > -20); // room to fly off the rope swing
 
 export class Valley {
   constructor(scene) {
@@ -198,7 +198,9 @@ export class Valley {
     if (marker) this.put('marker', HILL.x + 1.5, HILL.z + 1.2, 0.2);
   }
   // Things that arrive partway through the story
-  add({ garden, escort, coach }) {
+  add({ garden, escort, coach, swing }) {
+    this.put(swing ? 'swingTree' : 'stump', SWING.x + (swing ? 0 : 2.5), SWING.z);
+    if (swing) this.solid.push({ x: SWING.x + 2.55, z: SWING.z, r: 0.45, tree: true });
     if (garden) this.put('stall', -14.6, -1.2, 0.9);
     if (escort) this.put('cart', 2.9, -4.6, 1, -0.2);
     if (coach) {

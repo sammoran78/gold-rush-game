@@ -1,7 +1,8 @@
 // Surprises between goals: newcomers, new rushes, rainbows, runaway sheep and a cross magpie.
 // These are methods of Play, kept apart so each file has one job.
 import { RIVER } from '../core/creek.js';
-import { inCamp, byCreek, WATER } from '../world/terrain.js';
+import { SWING_ENDS } from '../actors/swing.js';
+import { inCamp, byCreek, SWING, WATER } from '../world/terrain.js';
 import { money } from '../core/money.js';
 import { GOLD, WET } from '../ui/effects.js';
 import { banner, bump } from '../ui/hud.js';
@@ -12,6 +13,30 @@ const between = (a, b) => a + Math.random() * (b - a);
 const FOUND_SHEEP = 18; // pence for bringing it home; made up for play
 
 export const extras = {
+  // ---- The rope swing
+  swingOn() {
+    this.swing.grab(this.you);
+    this.view.yaw = Math.PI - 0.55;
+    this.view.rest = 1;
+    play('jump');
+    this.redraw();
+  },
+  letGo() {
+    const fast = this.swing.leap(this.you);
+    play(fast > 0.5 ? 'boing' : 'jump', 3);
+    this.redraw();
+  },
+  swingEvents() {
+    return { landed: (metres, splash, across) => {
+      const { you, game } = this, far = Math.round(metres * 10) / 10, best = far > game.s.leap;
+      if (splash) { play('splash'); this.fx.burst(26, you.x, WATER + 0.1, you.z, WET, { up: 5, out: 3, size: 0.1, life: 0.7 }); }
+      if (best) game.s.leap = far;
+      this.fx.pop(splash ? 'Splash!' : `${far} metres!${best ? ' Your best yet!' : ''}`, you.x, you.at.y + 2.3, you.z, best && !splash);
+      if (across && !splash) game.did('swing');
+      this.redraw();
+    } };
+  },
+
   // ---- A new rush: word spreads of a rich spot, and for a short while it pays double
   rushes(dt) {
     const { game, spots, you, sheep } = this, { rush } = this;
@@ -102,6 +127,10 @@ export const extras = {
   creekLife(dt) {
     const { you, game, yabbies } = this;
     yabbies.move(dt, you);
+    if (game.year >= SWING_ENDS && !this.used.has('swing') && hypot(you.x - SWING.x - 2.5, you.z - SWING.z) < 3.5) {
+      this.used.add('swing');
+      this.fx.pop('The swing tree is gone, cut down for timber', you.x, you.at.y + 2.4, you.z);
+    }
     if (!byCreek(you.x, you.z, 2.2) || this.danger || this.panning || this.race.on || this.talk) return;
     if (game.year >= 1854 && !game.s.river && this.still > 0.4 && this.turnAt === Infinity) {
       game.s.river = true;

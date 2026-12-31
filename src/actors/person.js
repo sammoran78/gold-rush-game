@@ -232,6 +232,14 @@ export class Person {
     this.reach(1, V(0.09, 0.16, 0.36));
   }
 
+  hang(t) { // holding a rope above your head. t: how fast you are swinging
+    this.leg(0, -0.5 - t * 0.16, 0.5 + max(0, -t) * 0.25);
+    this.leg(1, -0.3 - t * 0.16, 0.6 + max(0, -t) * 0.25);
+    this.head.rotation.x = -0.15;
+    this.reach(0, V(-0.09, 0.95, 0.12));
+    this.reach(1, V(0.09, 1.05, 0.12));
+  }
+
   hide() { // tucked down, holding your hat
     this.crouch();
     this.torso.rotation.x = 0.5;
