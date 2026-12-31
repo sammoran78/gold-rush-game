@@ -1,6 +1,7 @@
 // Your dog, who can smell gold and chases bushrangers, and the kangaroos.
 import * as THREE from 'three';
 import { toon, Skin, mesh, merge, part, ball, cyl, box, cap } from '../world/shapes.js';
+import { model } from '../world/models.js';
 import { WATER, inCamp, byCreek } from '../world/terrain.js';
 
 const { sin, cos, max, min, abs, hypot, atan2, random, PI } = Math;
@@ -127,5 +128,40 @@ export class Kangaroos {
     }
     this.all.forEach((r, i) => this.herd.setMatrixAt(i, r.g.matrix));
     this.herd.instanceMatrix.needsUpdate = true;
+  }
+}
+
+// A runaway sheep. It trots away from you, so get behind it and drive it to the camp.
+export class Sheep {
+  constructor(valley) {
+    Object.assign(this, { valley, x: 0, z: 0, face: 0, v: 0, out: false, m: new THREE.Mesh(model('sheep').geo, toon), shadow: valley.shadow(0.42) });
+    valley.scene.add(this.m);
+    this.show(false);
+  }
+  show(out) { this.out = this.m.visible = this.shadow.visible = out; }
+  move(dt, you) {
+    if (!this.out) return;
+    const dx = this.x - you.x, dz = this.z - you.z, d = hypot(dx, dz) || 1, scared = d < 4.6;
+    if (scared) { // mostly straight away from you, leaning towards home
+      const hx = -7 - this.x, hz = 0 - this.z, h = hypot(hx, hz) || 1, way = atan2(dx / d + (hx / h) * 0.45, dz / d + (hz / h) * 0.45);
+      this.face += angle(way - this.face) * min(1, dt * 6);
+    }
+    this.v += ((scared ? 4.3 : 0) - this.v) * min(1, dt * 5);
+    this.x += sin(this.face) * this.v * dt;
+    this.z += cos(this.face) * this.v * dt;
+    for (const o of this.valley.solid) {
+      const q = hypot(this.x - o.x, this.z - o.z), r = o.r + 0.45;
+      if (q < r && q) { this.x = o.x + ((this.x - o.x) / q) * r; this.z = o.z + ((this.z - o.z) / q) * r; }
+    }
+    const far = hypot(this.x, this.z), bank = byCreek(this.x, this.z, 3.2);
+    if (far > 23) { this.x *= 23 / far; this.z *= 23 / far; }
+    if (bank) this.z += dt * 5;
+  }
+  pose(t) {
+    if (!this.out) return;
+    const run = min(1, this.v / 3), y = this.valley.height(this.x, this.z);
+    this.m.position.set(this.x, y + abs(sin(t * 11)) * 0.16 * run, this.z);
+    this.m.rotation.set(0, this.face + 1.07, sin(t * 11) * 0.09 * run);
+    this.shadow.position.set(this.x, y + 0.04, this.z);
   }
 }

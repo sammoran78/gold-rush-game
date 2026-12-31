@@ -1,7 +1,8 @@
 // Bushrangers: when you carry gold down the Melbourne road, two of them jump out and try to take it.
 const { sin, cos, max, min, hypot, atan2, random, PI } = Math;
 const angle = (a) => atan2(sin(a), cos(a));
-const SPEED = 5.5, GIVE_UP = 16, GRAB = 1.2;
+// They get slower each time they rob you, so nobody is stuck for long
+const SPEED = 5.5, TIRED = 0.88, GIVE_UP = 16, GRAB = 1.2;
 
 export class Ambush {
   // world gives { H, solid, you, dog, safe(), on: { spring, caught, scared, end } }
@@ -9,6 +10,7 @@ export class Ambush {
     this.w = world;
     this.men = men.map((who) => ({ who, x: 0, z: 0, face: 0, v: 0, state: 'off', run: random() }));
     this.t = 0;
+    this.robbed = 0;
     this.show();
   }
   get active() { return this.men.some((m) => m.state !== 'off'); }
@@ -32,6 +34,13 @@ export class Ambush {
     this.show();
     this.w.on.spring(this.men[0]);
   }
+  // A slam nearby bowls them over, and they run for it. Returns whether it hit anyone.
+  slammed(x, z) {
+    const hit = this.men.filter((m) => m.state === 'chase' && hypot(m.x - x, m.z - z) < 3.6);
+    for (const m of hit) { m.state = 'flee'; m.v = -5; this.w.on.scared(m, true); }
+    if (hit.length && !this.chasing) this.w.on.end();
+    return hit.length > 0;
+  }
   flee() { for (const m of this.men) if (m.state !== 'off') m.state = 'flee'; this.t = 0; }
   stop() { for (const m of this.men) m.state = 'off'; this.show(); }
   show() { for (const m of this.men) m.who.stand.visible = m.who.shadow.visible = m.state !== 'off'; }
@@ -46,7 +55,7 @@ export class Ambush {
       if (m.state === 'wait') { if (this.t > 0.6) m.state = 'chase'; else continue; } // a moment to react
       if (m.state === 'chase') {
         if (hypot(dog.x - m.x, dog.z - m.z) < 1.3 && this.t > 2.6) { m.state = 'flee'; on.scared(m); if (!this.chasing) on.end(); }
-        else if (gap < GRAB) { this.flee(); on.caught(m); return; }
+        else if (gap < GRAB) { this.robbed++; this.flee(); on.caught(m); return; }
       }
       const away = m.state === 'flee';
       if (away && (gap > 20 || hypot(m.x, m.z) > 27)) { m.state = 'off'; this.show(); continue; }
@@ -55,7 +64,7 @@ export class Ambush {
         const ox = o.x - m.x, oz = o.z - m.z, off = angle(atan2(ox, oz) - want);
         if (hypot(ox, oz) < o.r + 1.8 && Math.abs(off) < 1) want -= (off >= 0 ? 1 : -1) * (1.2 - Math.abs(off));
       }
-      m.v += ((away ? 6.5 : SPEED) - m.v) * min(1, dt * 4);
+      m.v += ((away ? 6.5 : SPEED * TIRED ** this.robbed) - m.v) * min(1, dt * 4);
       m.face += angle(want - m.face) * min(1, dt * 7);
       m.x += sin(m.face) * m.v * dt;
       m.z += cos(m.face) * m.v * dt;

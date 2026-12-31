@@ -3,6 +3,7 @@ import { CHAPTERS, STEEL, CRADLE, LICENCE, RIGHT } from './chapters.js';
 import { FOODS, FULL, WEAKEST, DIG, DIG_STEEL, HUNGER, HUNGRY, STARVE, RESTED } from './food.js';
 import { findsIn } from './finds.js';
 import { WARES } from './wares.js';
+import { HOMES } from './home.js';
 
 export const STORE_PRICE = 7, CITY_PRICE = 9; // pence a speck, about £3 and £3 15s an ounce; estimates
 export const ESCORT_FEE = 12, ESCORT_TIME = 45; // sourced: 1s an ounce. The wait is made up for play
@@ -12,7 +13,7 @@ export const FINE = 1200; // sourced: up to £5
 const fresh = () => ({
   chapter: 0, load: 0, inLoad: 0, specks: 0, pence: 0, found: 0,
   steel: false, cradle: false, licence: 0, right: false, sent: null, choice: null, finished: false,
-  finds: [], stars: {}, perfect: 0, dug: 0, owned: [], wearing: {},
+  finds: [], stars: {}, perfect: 0, dug: 0, owned: [], wearing: {}, home: 0,
   energy: FULL, health: FULL, starving: null, over: false,
   progress: {}, seen: [],
 });
@@ -79,7 +80,7 @@ export class Game {
     if (chapter < 0) throw new Error(`No chapter for ${year}`);
     const progress = {};
     for (const c of CHAPTERS.slice(0, chapter)) for (const g of c.goals) progress[g.id] = g.count ?? 1;
-    return new Game({ chapter, progress, steel: chapter > 0, cradle: chapter > 1, right: chapter > 4, pence: chapter * 40, found: chapter * 45 });
+    return new Game({ chapter, progress, steel: chapter > 0, cradle: chapter > 1, home: chapter > 1 ? 1 : 0, right: chapter > 4, pence: chapter * 40, found: chapter * 45 });
   }
 
   // ---- Extras: buried finds, stars and things to wear
@@ -106,6 +107,18 @@ export class Game {
     this.emit('change');
     return true;
   }
+
+  // ---- Your camp
+  get nextHome() { return HOMES[this.s.home + 1] ?? null; }
+  build() { return !!this.nextHome && this.buy(this.nextHome.price, () => this.s.home++, 'home'); }
+  rest() { // sleep until morning; you can't sleep on an empty stomach
+    if (this.s.starving !== null || this.s.over) return false;
+    this.s.energy = Math.min(this.s.health, this.s.energy + HOMES[this.s.home].rest);
+    this.escortBack();
+    this.emit('change');
+    return true;
+  }
+  reward(pence) { this.earn(pence); }
 
   // ---- Food and hunger
   get hungry() { return this.s.energy < HUNGRY; }

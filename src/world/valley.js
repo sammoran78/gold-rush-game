@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import { toon, mesh, merge, part, place, ball, still } from './shapes.js';
 import { model, gum, eurekaFlag } from './models.js';
-import { Terrain, creekAt, WATER, COACH, HILL, inCamp, byCreek, onRoad } from './terrain.js';
+import { Terrain, creekAt, WATER, COACH, HILL, HOME, inCamp, byCreek, onRoad } from './terrain.js';
 import { horse } from '../actors/horse.js';
 
 const { sin, cos, hypot, abs, PI } = Math;
@@ -101,7 +101,7 @@ export class Valley {
     this.clouds = clouds;
     scene.add(sky, hills, clouds, ...this.land.tiles, this.water, this.dark);
     this.daylight(0.1);
-    this.trees = scatter(11, 46, (x, z) => free(x, z, 3.4) && hypot(x, z - 3) > 5 && clearOf(TENTS, x, z, 2.8) && clearOf(WINDLASSES, x, z, 2.6), 1.15, 1.8);
+    this.trees = scatter(11, 46, (x, z) => free(x, z, 3.4) && hypot(x, z - 3) > 5 && clearOf(TENTS, x, z, 2.8) && clearOf(WINDLASSES, x, z, 2.6) && hypot(x - HOME.x, z - HOME.z) > 4, 1.15, 1.8);
     // Fell trees nearest the camp first.
     this.trees.sort((a, b) => hypot(b[0] + 3, b[1]) - hypot(a[0] + 3, a[1]));
     this.shapes = { gum: merge(gum(false, 8, 1.75)), tall: merge(gum(true, 8, 1.75)) };
@@ -149,6 +149,8 @@ export class Valley {
     this.now = new THREE.Group();
     this.pieces = [];
     this.solid.length = 0;
+    if (this.house) this.scene.remove(this.house);
+    this.house = null;
     this.scene.add(this.now);
     this.land.reset(wear);
     this.water.material.uniforms.mud.value = mud;
@@ -195,6 +197,16 @@ export class Valley {
     m.userData.own = true;
     this.now.add(m);
     this.pieces = [];
+  }
+  // Your own camp, on its own so that it can be rebuilt when you improve it
+  home(level) {
+    if (this.house) { this.scene.remove(this.house); this.solid.splice(this.solid.indexOf(this.houseSolid), 1); }
+    this.house = new THREE.Mesh(model(`home${level}`).geo, toon);
+    this.house.position.set(HOME.x, this.height(HOME.x, HOME.z), HOME.z);
+    this.house.rotation.y = -2.75;
+    this.houseSolid = { x: HOME.x, z: HOME.z, r: [0.7, 1.6, 1.7, 2][level] };
+    this.solid.push(this.houseSolid);
+    this.scene.add(this.house);
   }
   tick(clock) {
     this.water.material.uniforms.t.value = clock;

@@ -276,3 +276,17 @@ test('the arrow always points at someone or somewhere real', () => {
   const places = new Set([undefined, 'creek', 'hill', 'signer', 'teller', 'helper', ...CAST.map((w) => w.id)]);
   for (const c of CHAPTERS) for (const g of c.goals) assert.ok(places.has(g.to), g.to);
 });
+
+test('your camp grows when you can pay, and a night there restores energy', () => {
+  const g = Game.at(1852);
+  g.s.pence = 60;
+  g.s.energy = 40;
+  assert.ok(g.build());
+  assert.equal(g.s.home, 1);
+  assert.equal(g.build(), false);
+  assert.ok(g.rest());
+  assert.equal(g.s.energy, 58);
+  g.s.energy = 0.1;
+  g.tire(1);
+  assert.equal(g.rest(), false);
+});

@@ -1,8 +1,8 @@
 // Shapes for the tents, shops, trees, carts and tools. None of it moves, so each piece is one simple shape.
 import * as THREE from 'three';
-import { V, part, merge, place, cyl, ball, box, slab } from './shapes.js';
+import { V, part, merge, place, cyl, ball, box, cap, slab } from './shapes.js';
 
-const { PI, sqrt, atan2 } = Math;
+const { PI, sin, cos, sqrt, atan2 } = Math;
 const WOOD = '#a06c3d', PALE = '#c4915a', DARK = '#7a4d2b', IRON = '#5b6468', STEEL = '#8d979a', HOLE = '#33201a';
 
 const turn = (parts, y) => parts.map((g) => g.applyMatrix4(place([0, 0, 0], [0, y, 0])));
@@ -111,6 +111,14 @@ const wheels = (at, half) => at.flatMap(([x, r]) => [-half, half].flatMap((z) =>
 ]));
 const smithExtras = (z) => [-1.7, -1.35, -1].flatMap((x) => shovel(x, z));
 
+const campfire = (x, z) => [
+  ...[0, 1, 2, 3, 4, 5].map((i) => part(ball(0.11, 6), '#8b7e74', [x + sin(i * 1.05) * 0.36, 0.06, z + cos(i * 1.05) * 0.36])),
+  part(new THREE.ConeGeometry(0.17, 0.45, 7), '#ff7a2e', [x, 0.24, z]), part(new THREE.ConeGeometry(0.09, 0.28, 7), '#ffe08a', [x, 0.2, z + 0.1]),
+  ...[0, 2.1, 4.2].map((a) => rod([x + sin(a) * 0.5, 0, z + cos(a) * 0.5], [x, 1.05, z], 0.025, WOOD, 5)), part(cyl(0.11, 0.1, 0.16, 9), IRON, [x, 0.62, z]),
+];
+const chimney = (x, h) => [part(box(0.55, h * 0.55, 0.6), '#8b7e74', [x, h * 0.27, -0.2]), part(box(0.36, h * 0.5, 0.4), '#a2958a', [x, h * 0.75, -0.2])];
+const patch = (x, z) => [part(box(1.3, 0.1, 1.5), '#6b3d22', [x, 0.04, z]), ...[-0.4, 0, 0.4].flatMap((dx) => [-0.5, 0, 0.5].map((dz) => part(ball(0.15, 7), dx ? '#8fa648' : '#6f8a3c', [x + dx, 0.16, z + dz])))];
+
 // Each entry: parts, then options. Signs are flat lettering boards: [lines, x, y, z, width, height, turn].
 const MODELS = {
   tent: () => [tent(true), {}],
@@ -155,6 +163,10 @@ const MODELS = {
   stump: () => [[part(cyl(0.15, 0.22, 0.24, 8), '#a58a66', [0, 0.1, 0]), part(cyl(0.145, 0.145, 0.02, 8), '#d9c094', [0, 0.225, 0])], {}],
   flagpole: () => [[part(cyl(0.05, 0.08, 5, 8), PALE, [0, 2.5, 0]), part(ball(0.1, 8), DARK, [0, 5.05, 0]), part(cyl(0.9, 1.3, 0.35, 12), '#c98a55', [0, 0.1, 0])], {}],
   marker: () => [[part(cyl(0.035, 0.035, 2.6, 7), PALE, [0, 1.3, 0]), part(box(0.8, 0.5, 0.03), '#d8432f', [0.42, 2.3, 0])], {}],
+  home0: () => [[...campfire(0.9, 0.9), part(cap(0.17, 0.75), '#b0523a', [-0.35, 0.16, 0], [0, 0, PI / 2]), part(ball(0.16, 8), '#efe4c8', [-0.95, 0.2, 0], [0, 0, 0], [0.8, 0.7, 1.3])], {}],
+  home1: () => [[...tent(true, 0), ...campfire(1.5, 1.5), ...barrel(-1.45, 0.9, 0.7)], {}],
+  home2: () => [[...shop(0.95, 1.8, false, 0), ...chimney(1.1, 2.5), ...campfire(1.7, 1.8), ...barrel(-1.55, 0.7, 0.8)], {}],
+  home3: () => [[...shop(1.25, 2, true, 0), ...chimney(1.4, 3), ...barrel(-1.7, 0.9), ...patch(2.3, 1.2)], {}],
   windlass: () => [windlass(), {}],
   sheep: () => [turn([
     part(ball(0.34, 12), '#f1e7cf', [0, 0.5, 0], [0, 0, 0], [1.25, 0.95, 0.9]), part(ball(0.2, 10), '#fbf4e2', [-0.3, 0.68, 0]),

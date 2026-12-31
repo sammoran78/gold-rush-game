@@ -35,7 +35,7 @@ function grain() {
 }
 
 // Where things are in the valley
-export const COACH = { x: 18.5, z: 16.5 }, HILL = { x: 13.5, z: 3.5 };
+export const COACH = { x: 18.5, z: 16.5 }, HILL = { x: 13.5, z: 3.5 }, HOME = { x: 2, z: 7 };
 export const inCamp = (x, z, r = 7.5) => hypot((x + 9) * 0.8, z + 1.5) < r;
 export const byCreek = (x, z, d) => Math.abs(z - creekAt(x)) < d;
 export const onRoad = (x, z, d) => { // the track from the camp to the Melbourne coach

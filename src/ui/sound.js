@@ -84,6 +84,7 @@ const all = {
   robbed: () => [330, 294, 247, 196].forEach((f, i) => tone(f, f * 0.96, 0.26, 0.13, i * 0.16, 'sawtooth')),
   eat: () => { [0, 0.16, 0.32].forEach((w) => setTimeout(() => ctx && !muted && hiss(900, 0.07, 0.35), w * 1000)); tone(523, 784, 0.25, 0.1, 0.5); },
   squawk: () => [0, 0.11, 0.2, 0.34].forEach((w, i) => { tone(1300 + i * 90, 780, 0.12, 0.045, w, 'sawtooth'); }),
+  baa: () => { for (let i = 0; i < 6; i++) tone(i % 2 ? 330 : 390, i % 2 ? 390 : 330, 0.08, 0.09, i * 0.075, 'sawtooth'); },
   phew: () => [587, 494, 440].forEach((f, i) => tone(f, f, 0.22, 0.1, i * 0.12)),
   no: () => tone(200, 150, 0.2, 0.12),
 };
