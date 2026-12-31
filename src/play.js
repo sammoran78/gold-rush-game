@@ -178,7 +178,7 @@ export class Play {
       w.body.shadow.position.set(x, valley.height(x, z) + 0.04, z);
       valley.solid.push({ x, z, r: 0.45 });
     }
-    this.spots.reset(year === 1851 ? { x: 5.6, z: -2.4 } : null);
+    this.spots.reset(year === 1851 ? { x: 5.6, z: -2.4 } : null, game.s.rule);
     this.day = 0.1;
     this.rush = null;
     this.rushAt = this.clock + between(45, 70);
@@ -265,7 +265,7 @@ export class Play {
   strike(x, z) {
     const { game, valley: { land }, fx, spots, you } = this, { steel } = game.s, y = you.at.y;
     if (hypot(x - HOME.x, z - HOME.z) < 3.5) { play('no'); return fx.pop('Not your own camp!', x, y + 1.2, z); }
-    if (byCreek(x, z, 3) || inCamp(x, z) || hypot(x, z) > 25 || hypot(x - COACH.x, z - COACH.z) < 3.2 || ([1854, 1858].includes(game.year) && hypot(x - HILL.x, z - HILL.z) < 3.5)) {
+    if (byCreek(x, z, 3) || inCamp(x, z) || hypot(x, z) > 25 || hypot(x - COACH.x, z - COACH.z) < 3.2 || (game.year >= 1854 && hypot(x - HILL.x, z - HILL.z) < 3.5)) {
       play('no');
       return fx.pop(inCamp(x, z) ? 'Not in the camp!' : 'Can’t dig here', x, y + 1.2, z);
     }
@@ -384,6 +384,7 @@ export class Play {
     if (this.panning || this.faintAt !== null || this.you.flip) return null;
     const { you, game } = this;
     if (game.wants('choice') && hypot(you.x - HILL.x, you.z - HILL.z) < 4) return ['Join the meeting', () => this.meeting()];
+    if (game.wants('vote') && hypot(you.x - HILL.x, you.z - HILL.z) < 4) return ['Join the meeting', () => this.vote()];
     if (game.wants('nugget') && !this.danger && hypot(you.x - HILL.x, you.z - HILL.z) < 4) return ['Climb down with your team', () => this.go('welcome', Welcome)];
     if (game.s.load && byCreek(you.x, you.z, 3.4)) return [game.s.cradle ? 'Wash with your cradle' : 'Wash your dirt', () => this.startPan()];
     const hello = !this.danger && this.newcomer.offer();

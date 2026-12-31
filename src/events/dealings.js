@@ -1,7 +1,7 @@
 // Talking, trading, eating, dressing and building: what happens when you press E near someone.
 // These are methods of Play, kept apart so each file has one job.
 import { HILL, HOME } from '../world/terrain.js';
-import { STEEL, CRADLE, LICENCE, RIGHT, EUREKA } from '../core/chapters.js';
+import { STEEL, CRADLE, LICENCE, RIGHT, EUREKA, VOTE } from '../core/chapters.js';
 import { FOODS } from '../core/food.js';
 import { WARES } from '../core/wares.js';
 import { Descent } from './descent.js';
@@ -195,6 +195,19 @@ export const dealings = {
         return [`${w.name}${own ? '' : `, ${money(w.price).replaceAll(' ', '\u00a0')}`}`, pick(id), { note: on ? 'Wearing it' : own ? 'Yours. Put it on' : w.note, off: on || (!own && game.s.pence < w.price) }];
       }), ['Not now']],
     });
+  },
+  vote() {
+    const { game } = this;
+    if (!game.s.right) { play('no'); return banner('You need a miner’s right', 'Buy one from the commissioner to get your vote'); }
+    const pick = (rule) => () => {
+      game.vote(rule);
+      this.spots.reset(null, rule);
+      this.dog.spot = null;
+      play('cheer');
+      for (const w of this.staff) if (w.id.startsWith('crowd')) w.body.action = 'dance';
+      this.cards.show({ title: 'The hands are counted', text: VOTE.after[rule], more: VOTE.real, sources: VOTE.sources, buttons: [['Carry on']] });
+    };
+    this.cards.show({ kind: 'menu', title: VOTE.title, text: VOTE.text, buttons: Object.entries(VOTE.options).map(([k, [label, note]]) => [label, pick(k), { note }]) });
   },
   meeting() {
     const pick = (option) => () => {

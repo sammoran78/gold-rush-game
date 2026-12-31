@@ -2,13 +2,16 @@
 import { inCamp, byCreek, onRoad, HILL, COACH, HOME } from './terrain.js';
 
 const { hypot, random } = Math;
-const EACH = 16; // specks in one spot
+const EACH = 16, COUNT = 7; // specks in one spot, and how many spots at once
+const RULES = { big: { each: 26 }, many: { count: 12 } }; // how you voted in 1855
 export class GoldSpots {
   constructor(valley) { this.valley = valley; this.spots = []; }
-  reset(first) { // `first` is an easy one near the start
-    this.spots = Array.from({ length: 7 }, () => ({ x: 0, z: 0, left: 0 }));
+  reset(first, rule) { // `first` is an easy one near the start
+    const { each = EACH, count = COUNT } = RULES[rule] ?? {};
+    this.each = each;
+    this.spots = Array.from({ length: count }, () => ({ x: 0, z: 0, left: 0 }));
     this.spots.forEach((g) => this.move(g));
-    if (first) Object.assign(this.spots[0], first, { left: EACH });
+    if (first) Object.assign(this.spots[0], first, { left: this.each });
   }
   // A fresh spot of ground, clear of everything, or null.
   somewhere(g = { x: 99, z: 99 }) {
@@ -24,7 +27,7 @@ export class GoldSpots {
   }
   move(g) {
     const to = this.somewhere(g);
-    return Object.assign(g, to, { left: to ? EACH : 0 });
+    return Object.assign(g, to, { left: to ? this.each : 0 });
   }
   at(x, z) { return this.spots.find((g) => g.left > 0 && hypot(g.x - x, g.z - z) < 2.6); }
   nearest(x, z) { return this.spots.filter((g) => g.left > 0).sort((a, b) => hypot(a.x - x, a.z - z) - hypot(b.x - x, b.z - z))[0] ?? null; }

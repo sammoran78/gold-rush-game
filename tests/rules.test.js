@@ -19,7 +19,7 @@ test('old money reads the way it was written', () => {
 });
 
 test('every goal can be reached and every real event names a source', () => {
-  const events = new Set(['gold', 'sale', 'meal', 'steel', 'find', 'cradle', 'escort', 'bedrock', 'sign', 'coach', 'safe', 'choice', 'right', 'story', 'help', 'nugget', 'shaft']);
+  const events = new Set(['gold', 'sale', 'meal', 'steel', 'find', 'cradle', 'escort', 'bedrock', 'sign', 'coach', 'safe', 'choice', 'right', 'story', 'help', 'nugget', 'shaft', 'vote']);
   const ids = CHAPTERS.flatMap((c) => c.goals.map((g) => g.id));
   assert.equal(new Set(ids).size, ids.length);
   CHAPTERS.forEach((c, i) => {
@@ -350,4 +350,15 @@ test('a horse can be bought once, from 1855, and is still yours in 1858', () => 
 test('old money can be read out in words', () => {
   assert.equal(spoken(56), '4s 8d is 4 shillings and 8 pence');
   assert.equal(spoken(253), '£1 1s 1d is 1 pound and 1 shilling and 1 penny');
+});
+
+test('you can vote in 1855, once, and only with a miner’s right', () => {
+  const g = Game.at(1855);
+  g.s.right = false;
+  assert.equal(g.vote('big'), false);
+  g.s.right = true;
+  assert.equal(g.vote('big'), true);
+  assert.equal(g.vote('many'), false);
+  assert.equal(g.s.rule, 'big');
+  assert.ok(g.s.diary.some((d) => d.id === 'big'));
 });

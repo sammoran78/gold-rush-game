@@ -87,8 +87,9 @@ export const CHAPTERS = [
     },
     goals: [
       { id: 'right', to: 'officer', on: 'right', cost: RIGHT, text: 'Buy a miner’s right', hint: 'Buy a miner’s right at the commissioner’s tent' },
+      { id: 'vote', to: 'hill', on: 'vote', text: 'Vote at the miners’ meeting', hint: 'Join the meeting on the hill and raise your hand' },
       { id: 'shaft', to: 'winder', on: 'shaft', text: 'Bring up gold from a deep shaft', hint: 'Ask the miner at the windlass to lower you down' },
-      { id: 'stories', to: 'teller', on: 'story', count: 4, text: 'Hear how 4 people’s lives have changed', hint: 'Talk to people around the camp' },
+      { id: 'stories', to: 'teller', on: 'story', count: 3, text: 'Hear how 3 people’s lives have changed', hint: 'Talk to people around the camp' },
     ],
     valley: { trees: 11, tents: 8, windlasses: 6, sheep: 0, wear: 0.95, mud: 1, store: 'storeTimber', smith: 'smithBig' },
   },
@@ -108,6 +109,19 @@ export const CHAPTERS = [
     valley: { trees: 8, tents: 5, windlasses: 6, sheep: 0, wear: 1, mud: 1, store: 'storeTimber', smith: 'smithBig', marker: true },
   },
 ];
+
+// The vote in 1855. The meeting is real; the two rules to choose from are made up for play.
+export const VOTE = {
+  title: 'Raise your hand!',
+  text: 'Miners are choosing nine of their own to run a court and make rules for the diggings. Your miner’s right gives you a vote. Which rule will you vote for?',
+  options: {
+    big: ['Bigger claims', 'More gold in every spot you find'],
+    many: ['Smaller claims, so more people get one', 'More spots to find gold'],
+  },
+  after: { big: 'Hands go up all around you. Bigger claims it is!', many: 'Hands go up all around you. Smaller claims, and room for everyone!' },
+  real: 'On 14 July 1855, a big meeting of miners at Ballarat chose nine men for their first Local Court. You needed a miner’s right to vote, and only men could. There was no secret ballot until 1856, so everyone could see how you voted.',
+  sources: [['Eurekapedia', 'https://eurekapedia.org/Ballarat_Local_Court'], ['National Museum of Australia', 'https://digital-classroom.nma.gov.au/defining-moments/secret-ballot-introduced']],
+};
 
 // The choice under the flag. Both lead to the same true ending: nobody plays the battle.
 export const EUREKA = {

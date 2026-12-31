@@ -95,7 +95,7 @@ export const CAST = [
   },
   // The crowd at the meeting on Bakery Hill
   ...[[-2.2, 1.6, '#a8402c', '#6b4a30'], [-0.6, 2.7, '#e8dcc0', '#a77f4c'], [1.3, 2.5, '#5f6f4a', '#4b372b'], [2.5, 1.1, '#7a5a7c', null]].map(([x, z, shirt, hat], i) => ({
-    id: `crowd${i}`, from: 1854, to: 1854, at: [HILL.x + x, HILL.z + z, Math.atan2(-x, -z)], reach: 0,
+    id: `crowd${i}`, from: 1854, to: 1855, at: [HILL.x + x, HILL.z + z, Math.atan2(-x, -z)], reach: 0,
     look: hat ? { shirt, trousers: '#5e4b3a', skin: ['#e2a57c', '#d79a74', '#c98d66'][i], hair: '#3a261c', hat, phase: i }
       : { shirt, trousers: shirt, skirt: shirt, skin: '#e8b490', hair: '#a8662f', bun: true, braces: false, phase: i },
     says: {},
