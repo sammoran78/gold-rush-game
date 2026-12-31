@@ -103,7 +103,7 @@ export class Hunt {
       const ox = o.x - this.x, oz = o.z - this.z, q = hypot(ox, oz), off = angle(atan2(ox, oz) - want);
       if (q < o.r + 2.6 && Math.abs(off) < 1) want -= (off >= 0 ? 1 : -1) * (1.1 - Math.abs(off)) * 1.2;
     }
-    const top = (this.chasing ? 5.8 : this.state === 'leave' ? 6 : 4.2) * (this.w.slow(this.x, this.z) ? 0.55 : 1);
+    const top = (this.chasing ? 5.6 : this.state === 'leave' ? 6 : 4.2) * (this.w.slow(this.x, this.z) ? 0.55 : 1);
     this.v += ((this.state === 'search' && d < 1.2 ? 0 : top) - this.v) * min(1, dt * 3);
     this.face += angle(want - this.face) * min(1, dt * 5);
     this.x += sin(this.face) * this.v * dt;
