@@ -23,7 +23,7 @@ export function story(s) {
   const lines = [];
   for (const c of CHAPTERS.slice(0, s.chapter + 1)) {
     const mine = s.diary.filter((d) => d.year === c.year).map((d) => deed(d.id));
-    lines.push(`${c.year}: ${c.real.headline}`, `What really happened: ${c.real.text} (${c.real.source[0]}, ${c.real.source[1]})`, `My story: ${mine.join(' ') || 'I looked around and learned the ropes.'}`, '');
+    lines.push(`${c.year}: ${c.real.headline}`, `What really happened: ${c.real.text} (${c.real.source[0]}, ${c.real.source[1]})`, `Someone who was there: “${c.real.voice.words}” (${c.real.voice.who}, ${c.real.voice.source[1]})`, `My story: ${mine.join(' ') || 'I looked around and learned the ropes.'}`, '');
   }
   return [...lines, `I found ${ounces(s.found)} of gold and have ${money(s.pence)}.`, '', 'To think about:', ...QUESTIONS.map((q, i) => `${i + 1}. ${q}`)].join('\n');
 }

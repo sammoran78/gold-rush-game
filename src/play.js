@@ -169,7 +169,7 @@ export class Play {
   }
   yearCard(button = 'Start') {
     const { year, title, real } = this.game.chapter;
-    this.cards.show({ kind: 'year', year, title: real.headline, text: real.text, source: real.source, buttons: [[`${button} “${title}”`]] });
+    this.cards.show({ kind: 'year', year, title: real.headline, text: real.text, source: real.source, voice: real.voice, buttons: [[`${button} “${title}”`]] });
   }
   turnYear() { // when this year's goals are done and nothing is chasing you
     this.turnAt = Infinity;

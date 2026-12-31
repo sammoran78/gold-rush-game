@@ -1,4 +1,5 @@
 // The story, year by year. Everything under `real` happened; each one names its source.
+// `voice` is the exact words of someone who was there. Never tidy or invent them.
 // A goal counts events from the rules: { on: event name, count, text, hint, cost }.
 // `to` is who or where the golden arrow points: someone in cast.js, 'creek' or 'hill', or a kind of person ('signer', 'teller', 'helper').
 // A goal marked `last` opens only when the others are done.
@@ -16,6 +17,7 @@ export const CHAPTERS = [
       headline: 'Gold is found near Ballarat',
       text: 'In August 1851, gold was found at Buninyong and then Ballarat. By October, about 1,000 cradles were at work near Ballarat.',
       source: ['National Museum of Australia', 'https://nma.gov.au/defining-moments/resources/gold-rushes'],
+      voice: { words: 'Geelong is going out of town—and coming to Buninyong', who: 'the Geelong Advertiser, 26 August 1851', source: ['Australian National Dictionary Centre', 'https://slll.cass.anu.edu.au/centres/andc/rush-goldfields'] },
     },
     goals: [
       { id: 'first-gold', on: 'gold', count: 8, text: 'Wash your first gold', hint: 'Follow your dog and dig where it barks' },
@@ -33,6 +35,7 @@ export const CHAPTERS = [
       headline: 'Almost 100,000 newcomers',
       text: 'Victoria’s population grew by almost 100,000 in a single year. Every digger had to pay 30 shillings a month for a licence, whether they found gold or not.',
       source: ['Gold rushes of the 1850s, Governor of Victoria', 'https://www.governor.vic.gov.au/sites/default/files/2024-04/gold_rushes_of_the_1850s.pdf'],
+      voice: { words: 'pork and currants, saddles and frocks', who: 'Ellen Clacy, on what the diggings stores sold', source: ['SBS Gold', 'https://www.sbs.com.au/gold/voices/'] },
     },
     goals: [
       { id: 'cradle', to: 'smith', on: 'cradle', cost: CRADLE, text: 'Buy a cradle', hint: 'Buy a cradle from the shovel maker' },
@@ -48,6 +51,7 @@ export const CHAPTERS = [
       headline: 'The McIvor escort robbery',
       text: 'On 20 July 1853, bushrangers held up a gold escort and took more than 2,000 ounces. In August, over 5,000 Bendigo diggers signed a petition for a cheaper licence, and their delegates came to Ballarat.',
       source: ['Eurekapedia', 'https://eurekapedia.org/Eureka_Timeline'],
+      voice: { words: 'We diggers are horribly destructive of the picturesque.', who: 'William Howitt, a writer who came to dig', source: ['SBS Gold', 'https://www.sbs.com.au/gold/voices/'] },
     },
     goals: [
       { id: 'bedrock', on: 'bedrock', count: 2, text: 'Dig 2 holes down to solid rock', hint: 'Keep digging one hole until you hit rock' },
@@ -63,6 +67,7 @@ export const CHAPTERS = [
       headline: 'Licence hunts and the Eureka flag',
       text: 'The licence now cost £1 a month. From September 1854, troopers were ordered to hunt for licences twice a week. On 29 November, diggers raised the Eureka flag on Bakery Hill and some burned their licences.',
       source: ['Eurekapedia', 'https://eurekapedia.org/Eureka_Timeline'],
+      voice: { words: 'We swear by the Southern Cross to stand truly by each other', who: 'the start of the diggers’ oath under the flag', source: ['National Museum of Australia', 'https://www.nma.gov.au/defining-moments/resources/eureka-stockade'] },
     },
     goals: [
       { id: 'hunt', on: 'safe', text: 'Escape a licence hunt, or pay £1', hint: 'Dig gold, and listen for the diggers’ warning: “Joe!”' },
@@ -78,6 +83,7 @@ export const CHAPTERS = [
       headline: 'The miner’s right',
       text: 'The hated licence was abolished in 1855. Instead, a miner’s right cost £1 for a whole year and gave its owner a vote. In November, the Eureka leader Peter Lalor was elected to parliament.',
       source: ['Eurekapedia', 'https://eurekapedia.org/Eureka_Timeline'],
+      voice: { words: 'I like the diggings very well', who: 'Lucy Birchall, in a letter to her grandmother', source: ['State Library Victoria', 'https://ergo.slv.vic.gov.au/node/613'] },
     },
     goals: [
       { id: 'right', to: 'officer', on: 'right', cost: RIGHT, text: 'Buy a miner’s right', hint: 'Buy a miner’s right at the commissioner’s tent' },
@@ -93,6 +99,7 @@ export const CHAPTERS = [
       headline: 'A giant nugget at Ballarat',
       text: 'In 1858, a group of 22 miners at Ballarat found the Welcome Nugget. It weighed 2,217 ounces, or 63 kilograms, and sold for more than £10,000.',
       source: ['State Library Victoria', 'https://ergo.slv.vic.gov.au/explore-history/golden-victoria/finding-gold/richest-discoveries'],
+      voice: { words: 'monstrous nugget', who: 'what the Ballarat Star newspaper called it', source: ['Sovereign Hill', 'https://www.sovereignhill.com.au/stories/the-story-of-the-welcome-nugget/'] },
     },
     goals: [
       { id: 'team', to: 'helper', on: 'help', count: 3, text: 'Ask 3 people to join your team', hint: 'This claim is too deep for one digger. Ask people to join you' },

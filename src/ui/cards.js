@@ -41,9 +41,10 @@ export class Cards {
       box.append(el('h2', { id: 'cardTitle', textContent: c.title }));
       for (const text of [c.text, c.more].filter(Boolean)) box.append(el('p', { textContent: text }));
       for (const s of c.sources ?? (c.source ? [c.source] : [])) box.append(link(s), ' ');
+      if (c.voice) box.append(quote(c.voice));
       if (c.list) box.append(...[c.list].flat());
       box.append(el('footer', {}, ...c.buttons.map(([label, , { note, off } = {}], i) => { const b = el('button', { textContent: label, disabled: !!off }); if (note) b.append(el('small', { textContent: note })); b.addEventListener('click', (e) => { if (e.detail || !this.fresh) this.press(i); }); return b; })));
-      if (globalThis.speechSynthesis && c.text && !c.kind?.startsWith('menu')) box.append(readAloud([c.year, c.title, c.text, c.more].filter(Boolean).join('. ')));
+      if (globalThis.speechSynthesis && c.text && !c.kind?.startsWith('menu')) box.append(readAloud([c.year, c.title, c.text, c.more, c.voice && `${c.voice.who}: ${c.voice.words}`].filter(Boolean).join('. ')));
       $('card').replaceChildren(box);
       box.querySelector('button:enabled').focus({ preventScroll: true });
     }
@@ -68,6 +69,10 @@ function readAloud(words) {
     speechSynthesis.speak(u);
   });
   return b;
+}
+// The real words of someone who was there
+function quote({ words, who, source }) {
+  return el('blockquote', {}, el('q', { textContent: words }), el('cite', { textContent: who }), link(source));
 }
 function timeline(year) {
   return el('ol', { className: 'years', ariaHidden: 'true' }, ...CHAPTERS.map((c) => el('li', { className: c.year < year ? 'past' : c.year === year ? 'now' : '', textContent: c.year })));
@@ -110,6 +115,6 @@ export function copyStory(s) {
 }
 export function storyList(chapter, diary = []) {
   return el('ol', { className: 'story' }, ...CHAPTERS.map((c, i) => (i <= chapter
-    ? el('li', {}, el('b', { textContent: `${c.year}: ${c.real.headline}` }), el('p', { textContent: c.real.text }), link(c.real.source), ...(diary.some((d) => d.year === c.year) ? [el('p', { className: 'mine' }, el('b', { textContent: 'You: ' }), diary.filter((d) => d.year === c.year).map((d) => deed(d.id)).join(' '))] : []))
+    ? el('li', {}, el('b', { textContent: `${c.year}: ${c.real.headline}` }), el('p', { textContent: c.real.text }), link(c.real.source), quote(c.real.voice), ...(diary.some((d) => d.year === c.year) ? [el('p', { className: 'mine' }, el('b', { textContent: 'You: ' }), diary.filter((d) => d.year === c.year).map((d) => deed(d.id)).join(' '))] : []))
     : el('li', { className: 'later' }, el('b', { textContent: `${c.year}: still to come` })))));
 }

@@ -126,3 +126,8 @@ footer button:disabled{background:#dcc9a2;box-shadow:none;color:#6a5c49;cursor:d
 .badges small{display:block;font-size:16px;margin-top:3px}
 .badges .won{background:#ffdf8c;color:var(--ink);display:flex;align-items:center}.badges .won::before{content:"★";background:var(--gold);color:#8a4b12;top:50%;transform:translateY(-50%)}
 @media(max-width:900px){#tally{display:none}}
+
+#card blockquote{margin:12px auto;padding:10px 16px;max-width:640px;border-left:6px solid #d9a33a;background:#fbf0d3;border-radius:0 10px 10px 0;text-align:left}#card blockquote q{display:block;font-size:23px;font-style:italic}#card blockquote cite{font-style:normal;font-size:18px;margin-right:10px}
+@media(max-height:560px){#card blockquote{margin:6px auto;padding:6px 12px}#card blockquote q{font-size:19px}}
+#card .year{max-width:660px}#card footer{position:sticky;bottom:-16px;padding:8px 0;background:inherit}#card>div>footer{background:var(--cream)}#card .paper footer{position:static;background:none}
+@media(max-height:700px){#card .bigyear{font-size:60px}#card .year h2{font-size:32px}}@media(max-height:560px){#card .year .years{display:none}}

@@ -321,7 +321,7 @@ test('your story is written down once, in your own year, and survives saving', (
   const again = new Game(JSON.parse(JSON.stringify(g.s)));
   assert.deepEqual(again.s.diary.map((d) => d.id), ['caught', 'licence', 'join']);
   const text = story(again.s);
-  assert.match(text, /1854: .*\n.*\nMy story: A trooper caught me.*Eureka flag/);
+  assert.match(text, /1854: .*\n.*\n.*\nMy story: A trooper caught me.*Eureka flag/);
   assert.ok(!text.includes('1855:') && !text.includes('undefined'));
 });
 
