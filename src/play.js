@@ -59,7 +59,14 @@ export class Play {
       strike: (x, z) => this.strike(x, z),
       slam: (x, z) => { if (!this.yabbies.pounce(this.you)) this.slam(x, z); },
       jump: () => play('jump'),
-      bounce: () => { play('boing'); fx.pop('Boing!', this.you.x, this.you.at.y + 1.6, this.you.z); },
+      bounce: (n, big) => {
+        play('boing', n);
+        fx.pop(n > 1 ? `Boing × ${n}!` : 'Boing!', this.you.x, this.you.at.y + 1.6, this.you.z, big);
+        if (big) fx.burst(12, this.you.x, this.you.at.y, this.you.z, GOLD, { up: 4, out: 3, size: 0.08, life: 0.6 });
+        else if (n === 2) fx.pop('Press Jump as you land to go higher', this.you.x, this.you.at.y + 3, this.you.z);
+        if (n === 4) fx.pop('“Oi! I’m sleeping in here!”', this.you.x, this.you.at.y + 0.4, this.you.z);
+        if (n === 5) game.did('bounce');
+      },
       land: (y) => { this.yabbies.pounce(this.you); play('land'); fx.burst(7, this.you.x, y + 0.05, this.you.z, DUST, { up: 1.8, out: 2, size: 0.1, life: 0.45, g: 5 }); },
       step: (wet) => { play(wet ? 'splash' : 'step'); if (!wet) fx.burst(2, this.you.x, this.you.at.y + 0.05, this.you.z, DUST, { up: 1.2, out: 0.7, size: 0.09, life: 0.4, g: 3 }); },
     });
@@ -334,13 +341,13 @@ export class Play {
   offer() {
     if (this.race.on || this.evening.on) return null;
     if (this.trip) return this.trip.offer();
-    if (this.panning || this.faintAt !== null) return null;
+    if (this.panning || this.faintAt !== null || this.you.flip) return null;
     const { you, game } = this;
     if (game.wants('choice') && hypot(you.x - HILL.x, you.z - HILL.z) < 4) return ['Join the meeting', () => this.meeting()];
+    if (game.s.load && byCreek(you.x, you.z, 3.4)) return [game.s.cradle ? 'Wash with your cradle' : 'Wash your dirt', () => this.startPan()];
     const who = this.staff.filter((w) => w.reach && hypot(w.at[0] - you.x, w.at[1] - you.z) < w.reach).sort((a, b) => hypot(a.at[0] - you.x, a.at[1] - you.z) - hypot(b.at[0] - you.x, b.at[1] - you.z))[0];
     if (who) return this.business(who) ?? ['Talk', () => this.chat(who)];
     if (!this.danger && hypot(you.x - HOME.x, you.z - HOME.z) < [1.9, 2.8, 2.9, 3.2][game.s.home]) return ['Your camp', () => this.camp()];
-    if (byCreek(you.x, you.z, 3.4) && game.s.load) return [game.s.cradle ? 'Wash with your cradle' : 'Wash your dirt', () => this.startPan()];
     if (this.still > 1 && this.clock > (this.patted ?? 0) && !this.danger && hypot(this.dog.x - you.x, this.dog.z - you.z) < 2.6) return ['Pat your dog', () => this.pat()];
     return null;
   }
