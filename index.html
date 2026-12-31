@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Gold Rush</title>
+<meta name="claude:search" content="A 3D game about the Victorian gold rush for Years 5 and 6. Dig for gold near Ballarat from 1851 to 1858, sell it, dodge troopers and bushrangers, and live through real events such as the Eureka Stockade.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+</head>
+<body>
+<main id="game">
+  <canvas id="view" tabindex="-1" aria-label="A gold rush valley. Use the arrow keys to run, Space to jump, F or a click to dig, and E to use things."></canvas>
+  <div id="danger"></div>
+  <div id="top">
+    <div id="year"></div>
+    <div><i class="dot"></i><span id="gold"></span></div>
+    <div><i class="dot coin"></i><span id="cash"></span></div>
+    <div style="padding-left:18px">Bucket <span id="bucket"></span></div>
+    <div id="paperBox" hidden>Licence <span id="paper"></span></div>
+  </div>
+  <div id="energy"><span id="energyText">Energy</span><div><i id="energyNow"></i><u id="energyMost"></u></div></div>
+  <div id="meter" hidden><span id="meterName"></span><div><i id="meterNow"></i></div><b id="haul"></b></div>
+  <ol id="goals" aria-label="This year’s goals"></ol>
+  <button id="onward" hidden><kbd>N</kbd> Next year</button>
+  <div id="side"><button id="storyButton">Journal <span id="tally"></span></button><button id="mute">Sound on</button></div>
+  <p id="speed"><span id="fps">–</span> fps</p>
+  <div id="low">
+    <button id="act" hidden><kbd>E</kbd><span id="actText"></span></button>
+    <div id="pan" hidden><p id="panText">Press <kbd>E</kbd> or tap when the dot is on gold</p><div id="band"><i id="zone"></i><b id="dot"></b></div><div id="washed"><i id="fill"></i></div></div>
+    <div id="song" hidden aria-label="Notes to play"><b></b></div>
+    <div id="hint"></div>
+  </div>
+  <div id="bubble" role="status" hidden></div>
+  <div class="touch l"><button data-hold="u" aria-label="Forward">↑</button><button data-hold="l" aria-label="Left">←</button><button data-hold="d" aria-label="Back">↓</button><button data-hold="r" aria-label="Right">→</button></div>
+  <div class="touch r"><button data-hold="jump">Jump</button><button data-hold="dig">Dig</button></div>
+  <div id="banner" role="alert" hidden></div>
+  <div id="card" role="dialog" aria-modal="true" aria-labelledby="cardTitle" hidden></div>
+  <div id="start">
+    <h1>Gold Rush</h1>
+    <dl>
+      <dt><kbd>↑</kbd><kbd>↓</kbd><kbd>←</kbd><kbd>→</kbd></dt><dd>Run</dd>
+      <dt><kbd>Space</kbd></dt><dd>Jump</dd>
+      <dt><kbd>F</kbd> or click</dt><dd>Dig (hold it down)</dd>
+      <dt><kbd>Space</kbd> then <kbd>F</kbd></dt><dd>Slam! A bigger dig</dd>
+      <dt><kbd>E</kbd></dt><dd>Wash, sell, buy, eat and talk</dd>
+    </dl>
+    <div id="begin"><button id="continue" hidden></button><button id="new"></button></div>
+    <div id="skip">Or jump to <span id="jump"></span></div>
+  </div>
+</main>
+<script type="module" src="/src/main.js"></script>
+</body>
+</html>
