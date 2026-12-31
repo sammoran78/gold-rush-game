@@ -41,6 +41,7 @@ const { sin, cos, max, min, hypot, atan2, random, floor, PI } = Math;
 const MOUND = merge([part(ball(0.5, 9), '#7d4a2a', [0, -0.02, 0], [0, 0, 0], [1, 0.32, 0.85]), part(ball(0.22, 7), '#a8703f', [0.36, 0.04, 0.24], [0, 0, 0], [1, 0.5, 1]), part(ball(0.1, 6), '#e9d9ae', [-0.05, 0.17, 0.05], [0.4, 0, 0.5], [1.5, 0.6, 1])]);
 const between = (a, b) => a + random() * (b - a);
 const ROCK = 1.8; // how deep you can dig before you hit solid rock
+const ROCKING = 4.4; // how fast the cradle tips from side to side
 export const ZONE = 0.12; // half the width of the gold band when panning
 const DAY_LENGTH = 260; // seconds from one morning to the next
 const SMOKE = ['#d9cfc4', '#c4b8ad'];
@@ -254,6 +255,13 @@ export class Play {
     roos.startle(you);
     this.gang.slammed(you.x, you.z);
   }
+  // Beginner's luck: the first hole anyone digs has gold in it, and so does the next one after two buckets of mud.
+  luck(x, z, deep) {
+    if ((this.game.s.found && (this.mud ?? 0) < 2) || deep < 0.3 || deep > 1) return null;
+    this.mud = 0;
+    this.dog.spot = null;
+    return Object.assign(this.spots.nearest(x, z) ?? {}, { x, z });
+  }
   strike(x, z) {
     const { game, valley: { land }, fx, spots, you } = this, { steel } = game.s, y = you.at.y;
     if (hypot(x - HOME.x, z - HOME.z) < 3.5) { play('no'); return fx.pop('Not your own camp!', x, y + 1.2, z); }
@@ -261,7 +269,7 @@ export class Play {
       play('no');
       return fx.pop(inCamp(x, z) ? 'Not in the camp!' : 'Can’t dig here', x, y + 1.2, z);
     }
-    const was = land.depth(x, z), gold = spots.at(x, z);
+    const was = land.depth(x, z), gold = spots.at(x, z) ?? this.luck(x, z, was);
     if (was > ROCK) {
       play('clink');
       this.view.shake = 0.1;
@@ -317,19 +325,20 @@ export class Play {
     const { you } = this, side = you.z > creekAt(you.x) ? 1 : -1;
     you.at.z = creekAt(you.x) + side * 2.55;
     you.face = side > 0 ? PI : 0;
-    this.panning = { n: 0, t: 0, wait: 0, zone: 0.5, good: 0, bad: 0 };
+    document.getElementById('panText').lastChild.textContent = this.game.s.cradle ? ' or tap on gold to rock your cradle' : ' or tap when the dot is on gold';
+    this.panning = { n: 0, t: 0, wait: 0, zone: this.game.s.cradle ? 1 - ZONE : 0.5, good: 0, bad: 0 };
     this.redraw();
   }
   // Swirl when the marker is over the gold band to wash faster. A mistimed swirl still washes a little.
-  get marker() { return 0.5 + sin(this.panning.t * (this.game.s.cradle ? 3.4 : 2.7)) * 0.5; }
+  get marker() { return 0.5 + sin(this.panning.t * (this.game.s.cradle ? ROCKING : 2.7)) * 0.5; }
   swirl() {
     const pan = this.panning, { you, fx, game } = this;
     if (!pan || pan.wait > 0) return;
     const good = Math.abs(this.marker - pan.zone) < ZONE;
-    pan.n += good ? 3 : 1;
+    pan.n += good ? (game.s.cradle ? 2 : 3) : 1;
     pan.wait = good ? 0.2 : 0.6;
     good ? pan.good++ : pan.bad++;
-    pan.zone = between(0.14, 0.86);
+    pan.zone = game.s.cradle ? 1 - pan.zone : between(0.14, 0.86); // a cradle rocks one way, then the other
     play('splash');
     if (good) play('speck', pan.good);
     const [x, z] = you.front(0.75), y = you.at.y;
@@ -338,6 +347,7 @@ export class Play {
     if (pan.n >= game.swirls) {
       this.panning = null;
       const n = game.wash(!pan.bad), run = game.s.streak;
+      this.mud = n ? 0 : (this.mud ?? 0) + 1;
       if (n) {
         fx.burst(12 + n * 2, x, y + 0.7, z, GOLD, { up: 5, out: 1.6, size: 0.09, life: 1.2, g: 9 });
         for (let i = 0; i < min(n, 7); i++) setTimeout(() => play('speck', i), i * 80);
@@ -531,7 +541,7 @@ export class Play {
     you.seat = steed.ridden ? SEAT + steed.lift : 0;
     this.swing.pose();
     you.lean = this.swing.on ? -this.swing.a : 0;
-    you.pose(t, this.swing.on ? { action: 'hang', t: this.swing.v } : this.haul.on ? { action: 'heave', t: 0.4 - this.haul.tug * 0.8 } : steed.ridden ? { action: 'ride', t } : this.faintAt !== null ? { action: 'faint', t } : this.evening.on ? { action: 'squeeze', t } : this.panning ? { action: 'pan', t: this.panning.n * 0.32 + t * 0.25 } : this.dog.happy > 0.4 ? { action: 'pat', t } : this.hunt.active && this.hidden ? { action: 'hide', t } : null);
+    you.pose(t, this.swing.on ? { action: 'hang', t: this.swing.v } : this.haul.on ? { action: 'heave', t: 0.4 - this.haul.tug * 0.8 } : steed.ridden ? { action: 'ride', t } : this.faintAt !== null ? { action: 'faint', t } : this.evening.on ? { action: 'squeeze', t } : this.panning ? (this.game.s.cradle ? { action: 'rock', t: (this.panning.t * ROCKING) / 4.2 } : { action: 'pan', t: this.panning.n * 0.32 + t * 0.25 }) : this.dog.happy > 0.4 ? { action: 'pat', t } : this.hunt.active && this.hidden ? { action: 'hide', t } : null);
     for (const w of this.staff) if (hypot(w.at[0] - you.x, w.at[1] - you.z) < 24) w.body.pose(t);
     const grey = Math.round(this.weather.much * 20) / 20;
     if (Math.abs(this.day - (this.lit ?? 9)) > 0.002 || grey !== this.grey) this.valley.daylight((this.lit = this.day), (this.grey = grey));

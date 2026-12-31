@@ -81,7 +81,7 @@ export const CAST = [
   {
     id: 'mate3', from: 1852, at: [-12.8, 9.4, 0.8], reach: 2.2, signs: true, digs: true,
     look: { action: 'dig', shirt: '#5a7390', trousers: '#5e4b3a', skin: '#a86f4b', hair: '#241814', hat: '#8a6238', phase: 1.4 },
-    says: { 1852: 'I was in California for the rush there. Same mud, new hats.', 1853: 'Give me that pen. I’ll sign!', 1854: 'There’s a meeting on Bakery Hill. Look for the blue flag.', 1855: 'One pound a year, and a vote. We won that.', 1858: 'Sixty-three kilograms! Imagine finding that.' },
+    says: { 1852: 'I was in California for the rush there. Same mud, new hats.', 1853: 'Give me that pen. I’ll sign!', 1854: 'There’s a meeting on Bakery Hill. Look for the blue flag.', 1855: 'One pound a year, and a vote. We won that.', 1858: 'More than two thousand ounces! Imagine finding that.' },
   },
   {
     id: 'winder', from: 1853, at: [-5.9, 11.4, 2.6], reach: 2.7,
