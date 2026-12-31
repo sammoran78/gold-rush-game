@@ -1,0 +1,51 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 856 210">
+  <defs>
+    <linearGradient id="gold" x2="0" y2="1">
+      <stop stop-color="#ffe780"/>
+      <stop offset=".32" stop-color="#ffc93c"/>
+      <stop offset=".7" stop-color="#ffc93c"/>
+      <stop offset="1" stop-color="#ffa820"/>
+    </linearGradient>
+    <!-- Hand-lettered faces. Repeat the same contours for the rim and the shadow. -->
+    <g id="letters" fill-rule="evenodd">
+      <path transform="translate(51 53) rotate(-10 50 61)" d="M100 30 69 44Q66 28 54 29C30 29 24 94 51 94Q67 94 68 77L50 78 52 55 102 54 99 112 80 114 77 105Q65 122 43 122C-20 122-11 0 55 0Q92-2 100 30Z"/>
+      <path transform="translate(160 48) rotate(-5 44 52)" d="M46 0Q93-2 90 49C88 83 72 106 40 106Q-5 106 1 52C4 20 19 1 46 0ZM46 27Q34 27 32 53T43 79Q55 79 58 53T46 27Z"/>
+      <path transform="translate(260 38) rotate(-7 32 52)" d="M4 3 40 0 31 74 66 69 63 101 0 105Z"/>
+      <path transform="translate(332 32) rotate(-2 42 50)" d="M5 4C69-10 99 11 87 60Q77 107 0 104ZM34 29 30 76Q54 74 56 48Q58 26 34 29Z"/>
+      <path transform="translate(445 26) rotate(3 45 62)" d="M7 6C62-9 104 4 93 45Q89 63 70 71L98 116 59 125 39 80 32 81 30 119 0 115ZM37 29 35 55Q60 54 61 39Q62 25 37 29Z"/>
+      <path transform="translate(550 41) rotate(5 40 52)" d="M3 0 36 2 31 65Q30 78 41 78Q52 78 53 62L56 1 88 0 81 68Q77 109 37 106Q-3 104 0 65Z"/>
+      <path transform="translate(642 51) rotate(5 42 52)" d="M84 21 61 36Q53 23 41 25C32 26 31 34 44 38Q85 48 78 78C71 114 16 115 0 86L22 67Q33 85 47 79C54 75 50 70 37 66Q-2 55 7 25C14-5 65-10 84 21Z"/>
+      <path transform="translate(731 52) rotate(9 45 60)" d="M6 6 39 0 34 45 57 43 61 1 95 3 84 124 50 119 54 75 30 77 27 117 0 114Z"/>
+    </g>
+    <style>
+      @media (prefers-reduced-motion: no-preference) {
+        #spark { animation: glint 3.8s ease-in-out infinite }
+        @keyframes glint {
+          0%, 20%, 100% { transform: scale(.86) }
+          10% { transform: scale(1.16) }
+        }
+      }
+    </style>
+    <path id="spark" d="M0-24Q3-3 18 0Q3 3 0 24Q-3 3-18 0Q-3-3 0-24Z"/>
+  </defs>
+
+  <!-- Flecks flying out from the leading edge. -->
+  <g stroke="#2b1a14" stroke-linejoin="round">
+    <path fill="#ffc93c" stroke-width="7" d="M47 69 12 49 26 36ZM34 96 5 92 9 80ZM824 43 834 17 847 27Z"/>
+    <path fill="#2b1a14" stroke="none" d="M184 72h40v61h-40zM352 52h43v69h-43zM466 51h48v37h-48z"/>
+    <use href="#letters" stroke-width="19" transform="translate(-3 12)"/>
+    <use href="#letters" stroke-width="19"/>
+    <use href="#letters" fill="#b45813" stroke="none" transform="translate(-2 7)"/>
+    <use href="#letters" fill="url(#gold)" stroke="none"/>
+  </g>
+  <!-- Broken reflections on the top edges of the gold. -->
+  <g stroke="#fff3ae" stroke-linecap="round" fill="none" stroke-width="5">
+    <path d="M62 95Q70 67 97 60M109 59l4 1M175 79Q186 54 209 54M266 48l20-4M345 41q20-4 34-1M461 36q20-3 39 0M562 44l17 3M616 51l12 1M663 71q13-17 39-10M751 57l18-1M806 60l15 3"/>
+  </g>
+  <g fill="#fff9cf">
+    <use href="#spark" transform="translate(105 57) scale(1.12)"/>
+    <use href="#spark" transform="translate(405 111) scale(.6)"/>
+    <use href="#spark" transform="translate(512 38) scale(1.1)"/>
+    <use href="#spark" transform="translate(781 102) scale(.65)"/>
+  </g>
+</svg>
