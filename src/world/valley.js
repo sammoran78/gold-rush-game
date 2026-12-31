@@ -107,6 +107,10 @@ export class Valley {
     const [sky, hills, clouds] = makeSky();
     this.sky = sky;
     this.clouds = clouds;
+    // Nearest things first, so the ground, hills and sky never paint what will be covered up.
+    for (const tile of this.land.tiles) tile.renderOrder = 6;
+    this.water.renderOrder = 7;
+    hills.renderOrder = clouds.renderOrder = 8;
     this.backdrop = new THREE.Group(); // moves with you when you leave the valley
     this.backdrop.add(sky, hills, clouds);
     scene.add(this.backdrop, ...this.land.tiles, this.water, this.dark);
