@@ -1,5 +1,6 @@
 // A picture of the valley from the same spot at the start of every year, to show how it changes.
 import * as THREE from 'three';
+import { toon } from '../world/shapes.js';
 
 const KEY = 'gold-rush-photos', W = 480, H = 270;
 const camera = new THREE.PerspectiveCamera(48, W / H, 0.1, 160);
@@ -12,10 +13,15 @@ try { photos = JSON.parse(localStorage.getItem(KEY)) ?? {}; } catch { /* no save
 export const photo = (year) => photos[year];
 export const forget = () => { photos = {}; };
 export function snap(year, renderer, scene, valley, hide = []) {
-  valley.daylight(0.3); // the same light every time, so only the valley changes
+  const { mood } = valley, fog = toon.uniforms.fogFar, far = fog.value;
+  valley.mood = null; // the same light and air every time, so only the valley changes
+  fog.value = 75;
+  valley.daylight(0.3);
   const shown = hide.map((o) => o.visible);
   for (const o of hide) o.visible = false;
   renderer.render(scene, camera);
+  valley.mood = mood;
+  fog.value = far;
   hide.forEach((o, i) => { o.visible = shown[i]; });
   const c = Object.assign(document.createElement('canvas'), { width: W, height: H });
   c.getContext('2d').drawImage(renderer.domElement, 0, 0, W, H);

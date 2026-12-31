@@ -1,5 +1,6 @@
 // The story, year by year. Everything under `real` happened; each one names its source.
 // `voice` is the exact words of someone who was there. Never tidy or invent them.
+// `mood` in a valley is the air that year: the colour of the haze, how strong it is, and how far you can see.
 // A goal counts events from the rules: { on: event name, count, text, hint, cost }.
 // `to` is who or where the golden arrow points: someone in cast.js, 'creek' or 'hill', or a kind of person ('signer', 'teller', 'helper').
 // A goal marked `last` opens only when the others are done.
@@ -42,7 +43,7 @@ export const CHAPTERS = [
       { id: 'gold-1852', on: 'gold', count: 30, text: 'Wash 0.30 oz of gold', hint: 'Follow your dog and dig where it barks' },
       { id: 'escort', to: 'guard', on: 'escort', gold: 8, text: 'Send gold with the escort', hint: 'Take your gold to the escort cart by the commissioner’s tent' },
     ],
-    valley: { trees: 36, tents: 4, windlasses: 1, sheep: 2, wear: 0.3, mud: 0.25, store: 'store', smith: 'smith' },
+    valley: { mood: ['#efc489', 0.4, 66], trees: 36, tents: 4, windlasses: 1, sheep: 2, wear: 0.3, mud: 0.25, store: 'store', smith: 'smith' },
   },
   {
     year: 1853,
@@ -58,7 +59,7 @@ export const CHAPTERS = [
       { id: 'petition', to: 'signer', on: 'sign', count: 3, text: 'Get 3 names on the petition', hint: 'Ask the diggers and the shovel maker to sign' },
       { id: 'coach', to: 'buyer', on: 'coach', gold: 8, text: 'Carry gold to the Melbourne coach', hint: 'Follow the track to the Melbourne coach, and watch for bushrangers' },
     ],
-    valley: { trees: 26, tents: 7, windlasses: 3, sheep: 0, wear: 0.6, mud: 0.6, store: 'storeTimber', smith: 'smith' },
+    valley: { mood: ['#c9d5da', 0.5, 62], trees: 26, tents: 7, windlasses: 3, sheep: 0, wear: 0.6, mud: 0.6, store: 'storeTimber', smith: 'smith' },
   },
   {
     year: 1854,
@@ -74,7 +75,7 @@ export const CHAPTERS = [
       { id: 'gold-1854', on: 'gold', count: 30, text: 'Wash 0.30 oz of gold', hint: 'Follow your dog and dig where it barks' },
       { id: 'eureka', to: 'hill', on: 'choice', last: true, text: 'Go to the meeting at the flag', hint: 'Join the crowd under the blue flag' },
     ],
-    valley: { trees: 16, tents: 10, windlasses: 5, sheep: 0, wear: 0.85, mud: 0.85, store: 'storeTimber', smith: 'smithTimber', flag: true },
+    valley: { mood: ['#ffd38c', 0.4, 75], trees: 16, tents: 10, windlasses: 5, sheep: 0, wear: 0.85, mud: 0.85, store: 'storeTimber', smith: 'smithTimber', flag: true },
   },
   {
     year: 1855,
@@ -106,7 +107,7 @@ export const CHAPTERS = [
       { id: 'team', to: 'helper', on: 'help', count: 3, text: 'Ask 3 people to join your team', hint: 'This claim is too deep for one digger. Ask people to join you' },
       { id: 'welcome', to: 'hill', on: 'nugget', last: true, text: 'Bring up the Welcome Nugget', hint: 'Go to the red flag and climb down with your team' },
     ],
-    valley: { trees: 8, tents: 5, windlasses: 6, sheep: 0, wear: 1, mud: 1, store: 'storeTimber', smith: 'smithBig', marker: true },
+    valley: { mood: ['#cfd8de', 0.75, 46], trees: 8, tents: 5, windlasses: 6, sheep: 0, wear: 1, mud: 1, store: 'storeTimber', smith: 'smithBig', marker: true },
   },
 ];
 

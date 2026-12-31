@@ -126,9 +126,12 @@ export class Valley {
     const { sun, sky, earth, haze } = toon.uniforms, blend = (name, out, i) => out.lerpColors(a[name], b[name], k).multiplyScalar(i);
     for (const [u, name] of [[sun, 'sun'], [sky, 'sky'], [earth, 'earth']]) u.value.setFromColor(blend(name, ink, (a[name].power + (b[name].power - a[name].power) * k) * (1 - wet * (name === 'sun' ? 0.5 : 0.08)) / PI));
     blend('haze', haze.value, 1);
+    const air = (this.mood?.much ?? 0) * (1 - max(0, min(1, (when - 0.66) / 0.1, (0.995 - when) / 0.05))); // each year has its own weather, by day
+    if (air) haze.value.lerp(this.mood.haze, air);
     haze.value.lerp(ink.set('#a9b1b0'), wet * 0.7);
     blend('top', this.sky.material.uniforms.top.value, 1);
     blend('low', this.sky.material.uniforms.low.value, 1);
+    if (air) { this.sky.material.uniforms.low.value.lerp(this.mood.haze, air); this.sky.material.uniforms.top.value.lerp(this.mood.haze, air * 0.45); }
     for (const n of ['top', 'low']) this.sky.material.uniforms[n].value.lerp(ink.set(n === 'top' ? '#7d8c94' : '#b9bfba'), wet * 0.75);
     toon.uniforms.night.value = this.night = max(0, min(1, (when - 0.73) / 0.08, (0.995 - when) / 0.05));
     this.water.material.uniforms.dim.value.setRGB(1 - 0.58 * this.night, 1 - 0.54 * this.night, 1 - 0.2 * this.night);
@@ -158,7 +161,9 @@ export class Valley {
   }
 
   // Rebuild the scenery for one year.
-  show({ trees, tents, windlasses, sheep, wear, mud, store, smith, flag, marker }) {
+  show({ trees, tents, windlasses, sheep, wear, mud, store, smith, flag, marker, mood = ['#ffffff', 0, 75] }) {
+    this.mood = { haze: new THREE.Color(mood[0]), much: mood[1] };
+    toon.uniforms.fogFar.value = mood[2];
     if (this.now) {
       this.scene.remove(this.now);
       this.now.traverse((o) => { if (o.isInstancedMesh) o.dispose(); if (o.userData.own) o.geometry.dispose(); });
@@ -178,7 +183,7 @@ export class Valley {
     this.stamp(this.shapes.tall, standing.filter((_, i) => !(i % 2)));
     this.stamp(model('stump').geo, this.trees.slice(trees));
     this.stamp(disc, standing, shade, ([x, z, s]) => place([x + 0.4, this.height(x + 0.4, z - 0.4) + 0.06, z - 0.4], this.slope(x + 0.4, z - 0.4), [1.25 * s, 1, 1.1 * s]));
-    this.grass = this.stamp(this.shapes.grass, scatter(5, Math.round(280 * (1 - wear * 0.75)), (x, z) => !inCamp(x, z) && !byCreek(x, z, 3), 0.8, 1.5));
+    this.grass = this.stamp(this.shapes.grass, scatter(5, Math.round(280 * (1 - wear * 0.75)), (x, z) => !inCamp(x, z) && !byCreek(x, z, 3) && clearOf(WINDLASSES.slice(0, windlasses), x, z, 1.4) && clearOf(TENTS.slice(0, tents), x, z, 1.5), 0.8, 1.5));
     this.stamp(this.shapes.rock, [...scatter(8, 26, (x, z) => !inCamp(x, z) && !onRoad(x, z, 1.6), 0.6, 1.3), ...scatter(9, 16, (x, z) => abs(abs(z - creekAt(x)) - 2.3) < 0.3, 0.7, 1.2)]);
 
     this.put(smith, -12.5, -3.4, smith === 'smith' ? 1.7 : 2, 0, smith === 'smith');
