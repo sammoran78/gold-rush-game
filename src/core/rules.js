@@ -1,5 +1,6 @@
 // The rules of the game, with no graphics, sound or page in them, so they can be tested on their own.
 import { CHAPTERS, STEEL, CRADLE, LICENCE, RIGHT } from './chapters.js';
+import { FOODS, FULL, WEAKEST, DIG, DIG_STEEL, HUNGER, HUNGRY, STARVE, RESTED } from './food.js';
 
 export const STORE_PRICE = 7, CITY_PRICE = 9; // pence a speck, about £3 and £3 15s an ounce; estimates
 export const ESCORT_FEE = 12, ESCORT_TIME = 45; // sourced: 1s an ounce. The wait is made up for play
@@ -9,14 +10,18 @@ export const FINE = 1200; // sourced: up to £5
 const fresh = () => ({
   chapter: 0, load: 0, inLoad: 0, specks: 0, pence: 0, found: 0,
   steel: false, cradle: false, licence: 0, right: false, sent: null, choice: null, finished: false,
+  energy: FULL, health: FULL, starving: null, over: false,
   progress: {}, seen: [],
 });
+const CHEAPEST = Math.min(...Object.values(FOODS).map((f) => f.price));
 
 export class Game {
   constructor(saved) {
     this.s = { ...fresh(), ...saved };
     this.listeners = {};
+    if (!this.s.start) this.remember();
   }
+  remember() { this.s.start = null; this.s.start = JSON.stringify(this.s); } // so you can try this year again
   on(name, fn) { (this.listeners[name] ??= []).push(fn); return this; }
   emit(name, data) { for (const fn of this.listeners[name] ?? []) fn(data); }
 
@@ -51,11 +56,14 @@ export class Game {
   seen(event, who) { return this.s.seen.includes(`${this.year}:${event}:${who}`); }
 
   advance() {
-    if (!this.chapterDone) return false;
+    if (!this.chapterDone || this.s.over) return false;
     if (this.s.chapter === CHAPTERS.length - 1) { this.s.finished = true; this.emit('change'); return false; }
     this.escortBack();
     this.s.chapter++;
     this.s.licence = 0;
+    this.s.energy = this.s.health = Math.max(RESTED, this.s.health); // a good rest between chapters
+    this.s.starving = null;
+    this.remember();
     this.emit('year', this.chapter);
     this.emit('change');
     return true;
@@ -68,6 +76,39 @@ export class Game {
     for (const c of CHAPTERS.slice(0, chapter)) for (const g of c.goals) progress[g.id] = g.count ?? 1;
     return new Game({ chapter, progress, steel: chapter > 0, cradle: chapter > 1, right: chapter > 4, pence: chapter * 40, found: chapter * 45 });
   }
+
+  // ---- Food and hunger
+  get hungry() { return this.s.energy < HUNGRY; }
+  get pace() { return this.s.energy <= 0 ? 0.7 : 1; } // running
+  get strength() { return this.hungry ? 0.65 : 1; } // digging
+  work() { // one swing of the shovel; false when you have nothing left
+    if (this.s.energy <= 0 || this.s.over) return false;
+    this.tire(this.s.steel ? DIG_STEEL : DIG);
+    return true;
+  }
+  tire(n) {
+    const s = this.s, before = Math.ceil(s.energy);
+    s.energy = Math.max(0, s.energy - n);
+    if (s.energy <= 0 && s.starving === null) { s.starving = STARVE; this.emit('starving'); }
+    if (Math.ceil(s.energy) !== before) this.emit('change');
+  }
+  eat(id) {
+    const f = FOODS[id], s = this.s;
+    if (s.pence < f.price || this.year < f.from) return false;
+    s.pence -= f.price;
+    s.health = Math.min(FULL, Math.max(WEAKEST, s.health + f.health));
+    s.energy = Math.min(s.health, s.energy + f.energy);
+    s.starving = null;
+    this.track('meal');
+    return true;
+  }
+  passOut() {
+    this.s.over = true;
+    this.s.starving = null;
+    this.emit('over');
+  }
+  retry() { const { start } = this.s; this.s = { ...fresh(), ...JSON.parse(start), start }; this.emit('change'); }
+  restart() { this.s = fresh(); this.remember(); this.emit('change'); }
 
   // ---- Digging and washing
   dig(specks) { // one shovelful into the bucket
@@ -116,7 +157,16 @@ export class Game {
     this.emit('escortBack', pence);
     return pence;
   }
-  tick(dt) { if (this.s.sent && (this.s.sent.left -= dt) <= 0) this.escortBack(); }
+  tick(dt) {
+    const { s } = this;
+    if (s.over) return;
+    if (s.sent && (s.sent.left -= dt) <= 0) this.escortBack();
+    this.tire(HUNGER * dt);
+    if (s.starving === null) return;
+    const was = Math.ceil(s.starving);
+    if ((s.starving -= dt) <= 0) this.passOut();
+    else if (Math.ceil(s.starving) !== was) this.emit('change');
+  }
   take() { const n = this.s.specks; this.s.specks = 0; return n; }
   earn(pence) { this.s.pence += pence; this.emit('change'); }
   robbed() { const n = this.take(); this.emit('change'); return n; }
@@ -146,7 +196,13 @@ export class Game {
 
   // ---- What to do next, in one line
   get hint() {
-    const { s } = this, goal = this.chapter.goals.find((g) => !this.done(g) && this.open(g));
+    const { s } = this;
+    if (this.hungry) {
+      if (s.pence >= CHEAPEST) return 'You’re getting hungry. Buy some food';
+      if (s.specks) return 'You’re getting hungry. Sell your gold and buy food';
+      if (s.inLoad) return 'You’re getting hungry. Wash your dirt and hope for gold';
+    }
+    const goal = this.chapter.goals.find((g) => !this.done(g) && this.open(g));
     if (!goal) return 'Dig, wash and sell as much gold as you like';
     if (goal.on === 'gold' || goal.on === 'sale' || goal.cost > s.pence || goal.gold > s.specks || goal.on === 'safe') {
       if (s.load >= this.full) return 'Your bucket is full. Wash it in the creek';

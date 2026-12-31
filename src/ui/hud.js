@@ -9,6 +9,10 @@ export function drawHud(game, { danger, message }) {
   $('year').textContent = game.year;
   $('gold').textContent = ounces(s.specks);
   $('cash').textContent = money(s.pence);
+  $('energy').classList.toggle('low', game.hungry);
+  $('energyNow').style.width = `${s.energy}%`;
+  $('energyMost').style.width = `${100 - s.health}%`;
+  $('energyText').textContent = s.starving === null ? 'Energy' : `Eat! ${Math.ceil(s.starving)}`;
   $('bucket').innerHTML = Array.from({ length: game.full }, (_, i) => `<i class="${i < s.load ? 'on' : ''}"></i>`).join('');
   $('bucket').classList.toggle('big', game.full > 5);
   $('paperBox').hidden = game.year !== 1854;

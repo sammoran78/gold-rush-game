@@ -11,11 +11,18 @@ export class Cards {
     this.now = null;
     this.onChange = onChange;
     addEventListener('keydown', (e) => {
-      if (!this.now || !['KeyE', 'Escape'].includes(e.code) || e.repeat) return;
+      if (!this.now) return;
+      const step = { ArrowDown: 1, ArrowRight: 1, ArrowUp: -1, ArrowLeft: -1 }[e.code]; // arrows move between buttons
+      if (step) {
+        const all = [...$('card').querySelectorAll('button:enabled')];
+        all[(all.indexOf(document.activeElement) + step + all.length) % all.length].focus();
+        return e.preventDefault();
+      }
+      if (!['KeyE', 'Escape'].includes(e.code) || e.repeat) return;
       if (this.now.buttons.length === 1) { e.preventDefault(); this.press(0); }
     });
   }
-  // { kind, title, text, more, source, year, list, buttons: [[label, action]] }
+  // { kind, title, text, more, source, year, list, buttons: [[label, action, { note, off }]] }
   show(card) {
     this.queue.push({ buttons: [['Carry on']], ...card });
     if (!this.now) this.next();
@@ -30,9 +37,9 @@ export class Cards {
       for (const text of [c.text, c.more].filter(Boolean)) box.append(el('p', { textContent: text }));
       if (c.source) box.append(link(c.source));
       if (c.list) box.append(c.list);
-      box.append(el('footer', {}, ...c.buttons.map(([label], i) => { const b = el('button', { textContent: label }); b.addEventListener('click', () => this.press(i)); return b; })));
+      box.append(el('footer', {}, ...c.buttons.map(([label, , { note, off } = {}], i) => { const b = el('button', { textContent: label, disabled: !!off }); if (note) b.append(el('small', { textContent: note })); b.addEventListener('click', () => this.press(i)); return b; })));
       $('card').replaceChildren(box);
-      box.querySelector('button').focus({ preventScroll: true });
+      box.querySelector('button:enabled').focus({ preventScroll: true });
     }
     this.onChange(!!c);
   }

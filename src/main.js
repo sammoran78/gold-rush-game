@@ -47,7 +47,7 @@ function begin(game, { fresh }) {
   wake();
   if (play) location.reload(); // only one game at a time
   play = new Play({ game, valley, view, fx, cards, redraw });
-  game.on('change', redraw).on('goal', () => save(game.s)).on('year', () => save(game.s));
+  game.on('change', redraw).on('goal', () => save(game.s)).on('year', () => save(game.s)).on('over', () => save({ ...JSON.parse(game.s.start), start: game.s.start }));
   started = true;
   input.off = false;
   $('start').hidden = true;

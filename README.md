@@ -10,7 +10,7 @@ A 3D browser game about the Victorian gold rush, for Years 5–6 on school Chrom
 
 | Folder | What is in it |
 | --- | --- |
-| `src/core/` | The rules, with no graphics. `chapters.js` holds every year, goal, real event and source. `rules.js` handles digging, selling, buying, hunts and progress. `money.js` and `save.js` do what they say |
+| `src/core/` | The rules, with no graphics. `chapters.js` holds every year, goal, real event and source. `rules.js` handles digging, selling, buying, hunts and progress. `food.js` holds every food, its price and how hunger works. `money.js` and `save.js` do what they say |
 | `src/world/` | The valley: diggable ground, scenery for each year, and where gold is hidden |
 | `src/actors/` | You, the townspeople and what they say (`cast.js`), the dog and kangaroos, the trooper, the bushrangers |
 | `src/ui/` | Panels, cards, controls, camera, effects, sound and styles |

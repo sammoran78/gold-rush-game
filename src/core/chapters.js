@@ -19,6 +19,7 @@ export const CHAPTERS = [
     goals: [
       { id: 'first-gold', on: 'gold', count: 5, text: 'Wash your first gold', hint: 'Follow your dog and dig where it barks' },
       { id: 'first-sale', on: 'sale', text: 'Sell it at the general store', hint: 'Take your gold to the general store' },
+      { id: 'meal', on: 'meal', cost: 6, text: 'Buy something to eat', hint: 'Digging is hungry work. Buy food at the general store' },
       { id: 'steel', on: 'steel', cost: STEEL, text: 'Put new steel on your shovel', hint: 'Ask the shovel maker for new steel' },
     ],
     valley: { trees: 46, tents: 1, windlasses: 0, sheep: 5, wear: 0, mud: 0, store: 'store', smith: 'smith' },

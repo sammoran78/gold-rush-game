@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { Game, ESCORT_TIME, FINE } from '../src/core/rules.js';
 import { CHAPTERS } from '../src/core/chapters.js';
+import { FOODS, STARVE, WEAKEST } from '../src/core/food.js';
 import { money } from '../src/core/money.js';
 import { save, load } from '../src/core/save.js';
 
@@ -15,7 +16,7 @@ test('old money reads the way it was written', () => {
 });
 
 test('every goal can be reached and every real event names a source', () => {
-  const events = new Set(['gold', 'sale', 'steel', 'cradle', 'escort', 'bedrock', 'sign', 'coach', 'safe', 'choice', 'right', 'story', 'nugget']);
+  const events = new Set(['gold', 'sale', 'meal', 'steel', 'cradle', 'escort', 'bedrock', 'sign', 'coach', 'safe', 'choice', 'right', 'story', 'nugget']);
   const ids = CHAPTERS.flatMap((c) => c.goals.map((g) => g.id));
   assert.equal(new Set(ids).size, ids.length);
   CHAPTERS.forEach((c, i) => {
@@ -125,7 +126,12 @@ test('hints follow what you are carrying', () => {
   g.wash();
   assert.match(g.hint, /store/);
   g.sellStore();
+  assert.match(g.hint, /food/);
+  g.earn(100);
+  g.eat('damper');
   assert.match(g.hint, /shovel maker/);
+  g.s.energy = 10;
+  assert.match(g.hint, /hungry/);
 });
 
 test('progress is saved, and a damaged save is ignored', () => {
@@ -139,4 +145,91 @@ test('progress is saved, and a damaged save is ignored', () => {
   store.setItem('gold-rush-1', 'nonsense');
   assert.equal(load(6, store), null);
   assert.equal(save(g.s, { setItem() { throw new Error('refused'); } }), false);
+});
+
+test('digging uses energy, and with none left you cannot dig', () => {
+  const g = new Game();
+  let swings = 0;
+  while (g.work()) swings++;
+  assert.equal(swings, 25);
+  assert.equal(g.s.starving, STARVE);
+});
+
+test('starving ends the game unless you eat in time', () => {
+  const g = new Game({ pence: 100 });
+  let over = 0;
+  g.on('over', () => over++);
+  while (g.work());
+  g.tick(STARVE - 1);
+  assert.ok(g.eat('damper'));
+  assert.equal(g.s.starving, null);
+  while (g.work());
+  g.tick(STARVE + 1);
+  assert.equal(over, 1);
+  assert.ok(g.s.over);
+  g.tick(100);
+  assert.equal(over, 1, 'only once');
+});
+
+test('a poor diet weakens you and fresh food puts it right', () => {
+  const g = Game.at(1852);
+  g.s.pence = 10000;
+  for (let i = 0; i < 20; i++) g.eat('mutton');
+  assert.equal(g.s.health, WEAKEST);
+  assert.equal(g.s.energy, WEAKEST, 'you cannot hold more than your health allows');
+  g.eat('stew');
+  g.eat('stew');
+  assert.equal(g.s.health, 100);
+});
+
+test('food costs money, and Lee Wing arrives in 1852', () => {
+  assert.equal(new Game({ pence: 5 }).eat('damper'), false);
+  assert.equal(new Game({ pence: 500 }).eat('stew'), false);
+});
+
+test('after passing out you can try the year again as you began it', () => {
+  const g = Game.at(1853);
+  const { pence } = g.s;
+  g.s.pence = 0;
+  g.track('sign', 1, 'smith');
+  g.passOut();
+  g.retry();
+  assert.equal(g.year, 1853);
+  assert.equal(g.s.pence, pence);
+  assert.equal(g.s.over, false);
+  assert.equal(g.goals.find((x) => x.id === 'petition').have, 0);
+  g.passOut();
+  g.retry();
+  assert.equal(g.s.pence, pence, 'and again');
+  g.restart();
+  assert.equal(g.year, 1851);
+});
+
+// Plays 60 buckets at a set yield. Each takes about 50 seconds of walking, digging and washing.
+function digger({ yield: specks, eats }) {
+  const g = Game.at(1852);
+  for (let b = 0; b < 60 && !g.s.over; b++) {
+    for (let i = 0; i < 5; i++) if (g.work()) g.dig(specks / 5);
+    g.tick(50);
+    g.wash();
+    g.sellStore();
+    if (eats && g.s.energy < 45) for (const id of ['stew', 'mutton', 'damper']) if (g.s.pence >= FOODS[id].price) { g.eat(id); break; }
+  }
+  return g.s;
+}
+test('the balance: finding gold and eating keeps you going, and either alone does not', () => {
+  const good = digger({ yield: 5, eats: true });
+  assert.equal(good.over, false);
+  assert.ok(good.pence > 240, `enough left over for a licence, not ${good.pence}`);
+  assert.ok(digger({ yield: 5, eats: false }).over, 'never eating');
+  assert.ok(digger({ yield: 0, eats: true }).over, 'never finding gold');
+});
+
+test('the year cannot turn once you have passed out', () => {
+  const g = Game.at(1853);
+  for (const goal of g.goals) g.s.progress[goal.id] = goal.need;
+  assert.ok(g.chapterDone);
+  g.passOut();
+  assert.equal(g.advance(), false);
+  assert.equal(g.year, 1853);
 });

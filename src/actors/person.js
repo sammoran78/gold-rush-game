@@ -169,6 +169,7 @@ export class Person {
     const { hips, torso, head } = this;
     for (const p of Object.values(this.props)) p.visible = false;
     hips.position.set(0, STAND, 0);
+    hips.rotation.x = 0;
     torso.rotation.set(0, 0, 0);
     head.rotation.set(0, 0, 0);
     this.leg(0, 0, 0);
@@ -223,6 +224,15 @@ export class Person {
     this.torso.rotation.x = 0.5;
     this.reach(0, V(-0.2, 0.68, 0.16));
     this.reach(1, V(0.2, 0.68, 0.16));
+  }
+
+  faint() { // flat on your back
+    this.hips.position.y = 0.2;
+    this.hips.rotation.x = -PI / 2;
+    this.leg(0, -0.15, 0.1);
+    this.leg(1, 0.05, 0.3);
+    this.reach(0, V(-0.45, 0.3, 0));
+    this.reach(1, V(0.4, 0.05, 0.05));
   }
 
   crouch() {

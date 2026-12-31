@@ -11,7 +11,8 @@ export const ROBBERS = [
   { shirt: '#3c4a3a', trousers: '#4a3a2e', skin: '#e2a57c', hair: '#6b3f24', hat: '#4a3526', mask: '#3f5f8a', braces: false, size: 1.1 },
 ];
 
-// `from` and `to` are the first and last years someone is here. `signs` means they will sign the petition.
+// `from` and `to` are the first and last years someone is here. `signs` means they will sign the petition, and
+// `sells` lists the food they have.
 export const CAST = [
   {
     id: 'smith', at: [-10.95, -1.8, 0.9], reach: 2.6, signs: true,
@@ -22,7 +23,7 @@ export const CAST = [
     },
   },
   {
-    id: 'keeper', at: [-5.3, -1.6, 0.25], reach: 2.6,
+    id: 'keeper', at: [-5.3, -1.6, 0.25], reach: 2.6, sells: ['damper', 'mutton'],
     look: { shirt: '#4f7d78', trousers: '#4f7d78', skirt: '#4f7d78', skin: '#e8b490', hair: '#7c3f22', apron: '#f0e4c8', bun: true, braces: false },
     says: {
       1851: 'Bring me gold and I’ll weigh it fairly.', 1852: 'Flour, tea, boots. I can’t keep the shelves full.', 1853: 'I’ve moved out of the tent. Real walls at last!',
@@ -38,7 +39,7 @@ export const CAST = [
     },
   },
   {
-    id: 'trader', at: [-5.4, 4.4, 0.9], reach: 2.4,
+    id: 'trader', at: [-5.4, 4.4, 0.9], reach: 2.4, sells: ['eel'],
     look: { shirt: '#8b5e3d', trousers: '#6b5138', skin: '#8a5a3e', hair: '#241814', cloak: '#85766a', braces: false, phase: 0.4 },
     says: {
       1851: 'This is Wadawurrung Country. The sheep came first, and now you.', 1852: 'Diggers buy our warm cloaks. They don’t know how cold it gets here.', 1853: 'I guide new diggers through the bush. They’d be lost without us.',
@@ -46,7 +47,7 @@ export const CAST = [
     },
   },
   {
-    id: 'gardener', from: 1852, at: [-14.6, -2.5, 0.2], reach: 2.8,
+    id: 'gardener', from: 1852, at: [-14.6, -2.5, 0.2], reach: 2.8, sells: ['stew'],
     look: { shirt: '#56708a', trousers: '#4a4f57', skin: '#dba67c', hair: '#201713', hat: '#b08a55', apron: '#cdbb92', braces: false, phase: 2 },
     says: {
       1852: 'I’m Lee Wing. I came to dig, but everyone here needs vegetables.', 1853: 'Fresh cabbages! They sell faster than gold comes out of the ground.', 1854: 'I pay for a licence too, like everyone else.',

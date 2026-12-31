@@ -8,7 +8,7 @@ const EDGE = 25.5, REACH = 1.15;
 
 export class Player {
   constructor(person, valley, on) { // on: { strike(x, z), step(wet), jump(), land() }
-    Object.assign(this, { person, valley, on, at: person.stand.position, face: PI, vy: 0, air: false, squash: 0, run: 0, swing: 0, bitten: false, stride: 0, moving: false, strong: false });
+    Object.assign(this, { person, valley, on, at: person.stand.position, face: PI, vy: 0, air: false, squash: 0, run: 0, swing: 0, bitten: false, stride: 0, moving: false, strong: false, pace: 1, strength: 1 });
   }
   get x() { return this.at.x; }
   get z() { return this.at.z; }
@@ -25,11 +25,11 @@ export class Player {
     const { at, valley } = this, digging = !still && !this.air && (dig || this.swing > 0);
     this.moving = !still && !digging && !!(steer.x || steer.y);
     if (this.moving) {
-      const want = camera + atan2(-steer.x, steer.y), wet = valley.height(at.x, at.z) < WATER - 0.1, v = wet ? 3 : 6;
+      const want = camera + atan2(-steer.x, steer.y), wet = valley.height(at.x, at.z) < WATER - 0.1, v = (wet ? 3 : 6) * this.pace;
       this.face += angle(want - this.face) * min(1, dt * 14);
       at.x += sin(want) * v * dt;
       at.z += cos(want) * v * dt;
-      this.run += dt * (wet ? 0.8 : 1.35);
+      this.run += dt * (wet ? 0.8 : 1.35) * this.pace;
       this.stride += dt;
       if (this.stride > 0.27 && !this.air) { this.stride = 0; this.on.step(wet); }
     }
@@ -48,7 +48,7 @@ export class Player {
     if (!this.air) at.y += (floor - at.y) * min(1, dt * 16);
 
     if (digging) { // one swing: down, bite, lift
-      this.swing += dt * (this.strong ? 2.1 : 1.65);
+      this.swing += dt * (this.strong ? 2.1 : 1.65) * this.strength;
       if (this.swing > 0.22 && !this.bitten) { this.bitten = true; this.on.strike(...this.front()); }
       if (this.swing >= 1) { this.swing = 0; this.bitten = false; }
       if (aim && this.swing < 0.05) this.face += clamp(angle(atan2(aim.x - at.x, aim.z - at.z) - this.face), -0.2, 0.2) * 0.3;
@@ -56,7 +56,7 @@ export class Player {
     this.digging = digging;
     this.squash = max(0, this.squash - dt * 1.6);
   }
-  pose(t, special) { // special: 'pan' or 'hide'
+  pose(t, special) { // special: 'pan', 'hide' or 'faint'
     const { person } = this, q = this.air ? clamp(this.vy * 0.018, -0.08, 0.12) : -this.squash;
     person.root.rotation.y = this.face;
     person.root.scale.set(1.05 * (1 - q * 0.6), 1.05 * (1 + q), 1.05 * (1 - q * 0.6));
