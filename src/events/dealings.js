@@ -1,7 +1,7 @@
 // Talking, trading, eating, dressing and building: what happens when you press E near someone.
 // These are methods of Play, kept apart so each file has one job.
 import { HILL, HOME } from '../world/terrain.js';
-import { STEEL, CRADLE, LICENCE, RIGHT, EUREKA, VOTE } from '../core/chapters.js';
+import { STEEL, CRADLE, LICENCE_SOURCE, RIGHT, EUREKA, VOTE } from '../core/chapters.js';
 import { FOODS } from '../core/food.js';
 import { WARES } from '../core/wares.js';
 import { Descent } from './descent.js';
@@ -17,6 +17,14 @@ import { play } from '../ui/sound.js';
 
 const { sin, cos, atan2 } = Math;
 export const EVENING = 0.6; // when you can turn in for the night
+
+// What the licence costs you, year by year
+const PAPER = {
+  1851: 'This pays for the last days of September. From now on, it’s 30 shillings a month, whether you find gold or not. Many diggers are angry, because some have found nothing.',
+  1852: 'Your old licence ran out, so that’s another 30 shillings for one month. A digger who finds nothing pays just as much as one who strikes it rich.',
+  1853: 'Another 30 shillings for another month. Diggers without a licence can be fined or locked up, and many want the price cut.',
+  1854: 'It now costs £1 for one month. You pay the same whether you find gold or not, and you still can’t vote.',
+};
 
 export const dealings = {
   camp() { // rest, or build something better
@@ -122,10 +130,10 @@ export const dealings = {
         if (!s.cradle && year >= 1852) return [`Cradle, ${money(CRADLE)}`, () => this.buy(who, game.buyCradle(), 'Rock it like a baby and the gold stays behind.', `A cradle is ${money(CRADLE)}. It washes twice as much dirt.`)];
         return null;
       case 'officer':
-        if (year === 1854 && !s.licence) return [`Licence, ${money(LICENCE)}`, () => {
+        if (game.licenceFee && !s.licence && (year === 1854 || game.needsLicence)) return [`Licence, ${money(game.licenceFee)}`, () => {
           const ok = game.buyLicence();
-          this.buy(who, ok, 'Keep it on you. A trooper may ask for it.', 'One pound for one month. No licence, no digging!');
-          if (ok) this.cards.show({ kind: 'paper', title: 'Your gold licence', text: 'It costs £1 for one month. You pay the same whether you find gold or not, and you still can’t vote.', buttons: [['Keep it safe']] });
+          this.buy(who, ok, 'Keep it on you. A trooper may ask for it.', `That’s ${money(game.licenceFee)}, gold or no gold. No licence, no digging!`);
+          if (ok) this.cards.show({ kind: 'paper', title: 'Your gold licence', text: PAPER[year], source: LICENCE_SOURCE, buttons: [['Keep it safe']] });
         }];
         if (year >= 1855 && !s.right) return [`Miner’s right, ${money(RIGHT)}`, () => {
           const ok = game.buyRight();

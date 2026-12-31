@@ -311,7 +311,14 @@ export class Game {
   buyHorse() { return this.year >= HORSE_FROM && !this.s.horse && this.buy(HORSE, () => { this.s.horse = true; this.did('horse'); }, 'horse'); }
   buySteel() { return this.buy(STEEL, () => (this.s.steel = true), 'steel'); }
   buyCradle() { return this.buy(CRADLE, () => (this.s.cradle = true), 'cradle'); }
-  buyLicence() { return this.buy(LICENCE, () => { this.s.licence = MONTH; this.did('licence'); }, 'safe'); }
+  get licenceFee() { return LICENCE[this.year] ?? 0; } // nobody needs one after 1854
+  buyLicence() {
+    if (!this.licenceFee || this.s.licence || !this.buy(this.licenceFee, () => { this.s.licence = MONTH; this.did('licence'); }, 'licence')) return false;
+    this.track('safe');
+    return true;
+  }
+  /** Whether the commissioner has started asking you for one this year. */
+  get needsLicence() { return this.licenceFee > 0 && !this.s.licence && this.reached(this.year === 1854 ? 'hunt' : `licence-${this.year}`); }
   buyRight() { return this.buy(RIGHT, () => (this.s.right = true), 'right'); }
 
   // ---- Licence hunts

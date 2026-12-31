@@ -8,7 +8,12 @@ import { POUND, SHILLING } from './money.js';
 
 export const STEEL = 2.5 * SHILLING; // sourced: 2s 6d a tool point in 1852
 export const CRADLE = 10 * SHILLING; // made up for play
-export const LICENCE = POUND, RIGHT = POUND;
+export const RIGHT = POUND;
+// Sourced: 30s a month from September 1851, about a shilling a day, and £1 a month by 1854. The licence reached Ballarat
+// around 21 September 1851. Charging 10s for the days left in that month is made up for play.
+export const LICENCE = { 1851: 10 * SHILLING, 1852: 30 * SHILLING, 1853: 30 * SHILLING, 1854: POUND };
+export const LICENCE_SOURCE = ['Australian National Dictionary Centre', 'https://history.cass.anu.edu.au/centres/andc/licensing-system'];
+const licence = (year, text) => ({ id: `licence-${year}`, to: 'officer', on: 'licence', cost: LICENCE[year], text, hint: 'Pay for your licence at the commissioner’s tent' });
 
 export const CHAPTERS = [
   {
@@ -25,6 +30,7 @@ export const CHAPTERS = [
       { id: 'first-sale', to: 'keeper', on: 'sale', text: 'Sell it at the general store', hint: 'Take your gold to the general store' },
       { id: 'meal', to: 'keeper', on: 'meal', cost: 6, text: 'Buy something to eat', hint: 'Digging is hungry work. Buy food at the general store' },
       { id: 'steel', to: 'smith', on: 'steel', cost: STEEL, text: 'Put new steel on your shovel', hint: 'Ask the shovel maker for new steel' },
+      licence(1851, 'Pay 10 shillings for a gold licence'),
       { id: 'first-find', on: 'find', text: 'Dig up something buried', hint: 'Pat your dog to sniff out something buried' },
     ],
     valley: { trees: 46, tents: 1, windlasses: 0, sheep: 5, wear: 0, mud: 0, store: 'store', smith: 'smith' },
@@ -41,6 +47,7 @@ export const CHAPTERS = [
     goals: [
       { id: 'cradle', to: 'smith', on: 'cradle', cost: CRADLE, text: 'Buy a cradle', hint: 'Buy a cradle from the shovel maker' },
       { id: 'gold-1852', on: 'gold', count: 30, text: 'Wash 0.30 oz of gold', hint: 'Look for a glint in the ground. Your dog can sniff out gold too' },
+      licence(1852, 'Pay 30 shillings for a new licence'),
       { id: 'escort', to: 'guard', on: 'escort', gold: 8, text: 'Send gold with the escort', hint: 'Take your gold to the escort cart by the commissioner’s tent' },
     ],
     valley: { mood: ['#efc489', 0.4, 66], trees: 36, tents: 4, windlasses: 1, sheep: 2, wear: 0.3, mud: 0.25, store: 'store', smith: 'smith' },
@@ -56,6 +63,7 @@ export const CHAPTERS = [
     },
     goals: [
       { id: 'bedrock', on: 'bedrock', count: 2, text: 'Dig 2 holes down to solid rock', hint: 'Keep digging one hole until you hit rock' },
+      licence(1853, 'Pay 30 shillings for a new licence'),
       { id: 'petition', to: 'signer', on: 'sign', count: 3, text: 'Get 3 names on the petition', hint: 'Ask the diggers and the shovel maker to sign' },
       { id: 'coach', to: 'buyer', on: 'coach', gold: 8, text: 'Carry gold to the Melbourne coach', hint: 'Follow the track to the Melbourne coach, and watch for bushrangers' },
     ],

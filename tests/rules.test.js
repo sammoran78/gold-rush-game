@@ -20,7 +20,7 @@ test('old money reads the way it was written', () => {
 });
 
 test('every goal can be reached and every real event names a source', () => {
-  const events = new Set(['gold', 'sale', 'meal', 'steel', 'find', 'cradle', 'escort', 'bedrock', 'sign', 'coach', 'safe', 'choice', 'right', 'story', 'help', 'nugget', 'shaft', 'vote']);
+  const events = new Set(['gold', 'sale', 'meal', 'steel', 'find', 'cradle', 'licence', 'escort', 'bedrock', 'sign', 'coach', 'safe', 'choice', 'right', 'story', 'help', 'nugget', 'shaft', 'vote']);
   const ids = CHAPTERS.flatMap((c) => c.goals.map((g) => g.id));
   assert.equal(new Set(ids).size, ids.length);
   CHAPTERS.forEach((c, i) => {
@@ -123,6 +123,7 @@ test('moving on a year pays out gold still with the escort', () => {
   g.s.cradle = true;
   g.track('cradle');
   gold(g, 30);
+  g.s.progress['licence-1852'] = 1;
   g.sendEscort();
   assert.ok(g.advance());
   assert.equal(g.s.pence, 258);
@@ -386,4 +387,28 @@ test('people who walk about never crowd anyone else', () => {
     const spots = o.route ?? [o.at];
     for (const [ox, oz] of spots) assert.ok(Math.hypot(ox - x, oz - z) > 3.5, `${w.id} and ${o.id}`);
   }
+});
+
+test('the licence comes in during 1851, costs what it did, and runs out every year', () => {
+  assert.deepEqual([1851, 1852, 1853, 1854, 1855].map((y) => Game.at(y).licenceFee), [120, 360, 360, 240, 0]);
+  const g = new Game();
+  assert.ok(!g.needsLicence, 'nobody asks before you have found your feet');
+  for (const id of ['first-gold', 'first-sale', 'meal', 'steel']) g.s.progress[id] = 99;
+  assert.ok(g.needsLicence);
+  g.s.pence = 119;
+  assert.ok(!g.buyLicence());
+  g.s.pence = 130;
+  assert.ok(g.buyLicence());
+  assert.equal(g.s.pence, 10);
+  assert.ok(!g.wants('licence') && !g.needsLicence);
+  assert.ok(!g.buyLicence(), 'one at a time');
+  g.s.progress['first-find'] = 1;
+  assert.ok(g.advance());
+  assert.equal(g.s.licence, 0);
+  assert.ok(g.wants('licence'), 'and again next year');
+  const late = Game.at(1854);
+  late.s.pence = 240;
+  late.s.progress['gold-1854'] = 30;
+  assert.ok(late.buyLicence());
+  assert.ok(!late.wants('safe'));
 });

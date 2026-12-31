@@ -23,8 +23,8 @@ export function drawHud(game, { danger, hint, stayed }) {
   $('energyText').textContent = s.starving === null ? 'Energy' : `Eat! ${Math.ceil(s.starving)}`;
   $('bucket').innerHTML = Array.from({ length: game.full }, (_, i) => `<i class="${i < s.load ? 'on' : ''}"></i>`).join('');
   $('bucket').classList.toggle('big', game.full > 5);
-  $('paperBox').hidden = game.year !== 1854 || !(s.licence || game.reached('hunt'));
-  $('paper').textContent = s.licence ? `${s.licence} hunt${s.licence > 1 ? 's' : ''}` : 'none';
+  $('paperBox').hidden = !s.licence && !game.needsLicence;
+  $('paper').textContent = !s.licence ? 'none' : game.year < 1854 ? 'paid' : `${s.licence} hunt${s.licence > 1 ? 's' : ''}`;
   $('paperBox').classList.toggle('none', !s.licence);
   const now = game.goals.find((g) => !g.done && g.open)?.id; // small screens show only this one
   const { goals } = game, from = Math.max(0, Math.min(goals.length - SHOWN, goals.findIndex((g) => !g.done))); // a few at a time
