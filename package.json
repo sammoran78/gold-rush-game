@@ -7,6 +7,9 @@
     "build": "vite build"
   },
   "dependencies": {
+    "@fontsource/caveat": "^6.0.2",
+    "@fontsource/im-fell-english": "^6.0.0",
+    "@fontsource/rokkitt": "^6.0.2",
     "three": "^0.188.0"
   },
   "devDependencies": {

@@ -1,6 +1,13 @@
 import * as THREE from 'three';
+import '@fontsource/rokkitt/latin-500.css';
+import '@fontsource/rokkitt/latin-700.css';
+import '@fontsource/im-fell-english/latin-400.css';
+import '@fontsource/caveat/latin-600.css';
 import { Person, ink } from './character.js';
 import { ground, cutout, creekZ, HALF, WORLD } from './paint.js';
+import { towns } from './towns.js';
+
+await Promise.all(['500', '700'].map((w) => document.fonts.load(`${w} 20px Rokkitt`)));
 
 const $ = (id) => document.getElementById(id);
 const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -19,9 +26,10 @@ let viewH = 8.6, viewW = 15;
 
 const land = new THREE.Mesh(
   new THREE.PlaneGeometry(WORLD.w, WORLD.d).rotateX(-Math.PI / 2),
-  new THREE.MeshBasicMaterial({ map: ground() }),
+  new THREE.MeshBasicMaterial(),
 );
 scene.add(land);
+let town = new THREE.Group(); // everything that changes with the year
 
 const shade = new THREE.MeshBasicMaterial({ color: '#3d2016', transparent: true, opacity: 0.3, depthWrite: false });
 const disc = new THREE.CircleGeometry(1, 24).rotateX(-Math.PI / 2);
@@ -29,7 +37,7 @@ function shadow(x, z, rx, rz) {
   const m = new THREE.Mesh(disc, shade);
   m.position.set(x, 0.012, z);
   m.scale.set(rx, 1, rz);
-  scene.add(m);
+  town.add(m);
   return m;
 }
 
@@ -38,37 +46,13 @@ function put(name, x, z, r = 0, scale = 1) {
   const m = cutout(name);
   m.position.set(x, 0, z);
   m.scale.setScalar(scale);
-  scene.add(m);
+  town.add(m);
   cards.push(m);
   if (r) {
     shadow(x + 0.1, z - 0.1, r * 1.08, Math.min(r * 0.45, 0.55));
     solid.push({ x, z, rx: r, rz: Math.min(r, 0.75) });
   }
 }
-
-put('smith', -5.6, -2.3, 2.1);
-put('forge', -3.1, -2.1, 0.6);
-put('anvil', -3.35, -0.55, 0.42);
-put('store', 3.6, -4.7, 2);
-put('tent', -1, -5.6, 1.7);
-put('tentShut', 9.8, -5.6, 1.6);
-put('tent', -12, -1.8, 1.7);
-put('claim', -0.75, 0.75, 0.25);
-put('barrels', -8.2, -1.9, 0.5);
-put('windlass', -3.4, 7.6, 1.2);
-put('windlass', 7.4, 4.6, 1.2);
-put('windlass', 11, 6.2, 1.2);
-for (const [n, x, z, s] of [
-  ['gum', -9.2, -4.8, 1.05], ['gumTall', 6.9, -5.6, 1], ['gum', -4, -7.4, 1], ['gumTall', 1.6, -8, 1.05], ['gum', 12.6, -7.2, 1],
-  ['gumTall', -14.6, -5, 1], ['gum', 14.6, -3.6, 1], ['gumTall', -8.4, 9.9, 1], ['gum', 4.4, 7.4, 0.95], ['gum', 14.6, 5, 1],
-  ['gumTall', -13.6, 1.8, 0.95],
-]) put(n, x, z, 0.4, s);
-for (const [x, z] of [[-7.6, 0.4], [6.3, -2.3], [8.2, -3.4], [0.6, -3.2], [-10.4, -3.2], [3.2, 5.6], [10.6, -3]]) put('stump', x, z, 0.32);
-for (let i = 0; i < 46; i++) {
-  const x = ((i * 7.31) % 32) - 16, z = ((i * 4.77) % 18) - 9, off = z - creekZ(x);
-  if (Math.abs(off) > HALF + 0.5 && !(off < -3.2 && off > -5.4)) put('tuft', x, z, 0, 0.8 + (i % 4) * 0.12);
-}
-for (const x of [-13, -8.4, -5.8, 2.9, 5.1, 9.6, 13]) put('rock', x, creekZ(x) + (x % 2 > 0 ? -1.1 : 1.15), 0, 0.9);
 
 // Ripples drifting down the creek.
 const rippleGeo = new THREE.PlaneGeometry(1, 0.045).rotateX(-Math.PI / 2);
@@ -80,29 +64,51 @@ const ripples = Array.from({ length: 34 }, (_, i) => {
 });
 
 const people = [];
+const edge = (x, side = -1) => creekZ(x) + side * (HALF + 0.12);
 function cast(o, x, z, facing) {
   const p = new Person(o);
+  if (z === 'edge') z = edge(x);
+  if (z === 'bank') z = edge(x) - 0.85;
   p.stand.position.set(x, 0, z);
   p.root.rotation.y = facing;
-  scene.add(p.stand);
+  town.add(p.stand);
   p.shadow = shadow(x, z, 0.42, 0.3);
   people.push(p);
   if (!o.player) solid.push({ x, z, rx: 0.45, rz: 0.4 });
   return p;
 }
-const edge = (x, side = -1) => creekZ(x) + side * (HALF + 0.12);
-const player = cast({ player: true, shirt: '#c8402f', trousers: '#4d6379', skin: '#e2a57c', hair: '#6b3f24', hat: '#8a6238', scarf: '#e0b84f', carry: 'pan', size: 1.08 }, 0.5, -0.5, 0.5);
-cast({ action: 'hammer', shirt: '#e8dcc0', trousers: '#5a4a3d', skin: '#d79a74', hair: '#8b8078', beard: '#a49a90', apron: '#7a4a2c', size: 1.1 }, -3.9, -0.85, 0.75);
-cast({ action: 'idle', shirt: '#4f7d78', trousers: '#4f7d78', skirt: '#4f7d78', skin: '#e8b490', hair: '#7c3f22', apron: '#f0e4c8', bun: true, braces: false, phase: 1.3 }, 5.35, -3.7, 0.1);
-cast({ action: 'pan', shirt: '#8a8a55', trousers: '#5e4b3a', skin: '#c98d66', hair: '#3a261c', hat: '#6b4a30', beard: '#3a261c', phase: 0.8 }, -4.3, edge(-4.3), 0.15);
-cast({ action: 'pan', shirt: '#e8dcc0', trousers: '#6b5138', skin: '#e2a57c', hair: '#a8662f', hat: '#a77f4c', phase: 2.1 }, 3.9, edge(3.9), -0.35);
-cast({ action: 'rock', shirt: '#b8742f', trousers: '#4a4f57', skin: '#d79a74', hair: '#2f201a', hat: '#4b372b' }, 6.2, edge(6.2) - 0.85, 1.25);
-cast({ action: 'dig', shirt: '#5a7390', trousers: '#5e4b3a', skin: '#a86f4b', hair: '#241814', hat: '#8a6238', phase: 0.5 }, -8.2, 2.9, -0.9);
-cast({ action: 'dig', shirt: '#c8402f', trousers: '#6b5138', skin: '#e2a57c', hair: '#a8662f', beard: '#a8662f', hat: '#6b4a30' }, 1.2, 5.3, 0.9);
-cast({ action: 'dig', shirt: '#e8dcc0', trousers: '#4d6379', skin: '#d79a74', hair: '#3a261c', hat: '#a77f4c', phase: 1.1 }, -5.6, 7.3, 0.7);
+
+let player, now, year;
+const grounds = {};
+function visit(y) {
+  year = y;
+  now = towns[y];
+  const at = player?.stand.position.clone() ?? new THREE.Vector3(0.5, 0, -0.6);
+  scene.remove(town);
+  town = new THREE.Group();
+  scene.add(town);
+  cards.length = solid.length = people.length = 0;
+  land.material.map = grounds[y] ??= ground(now.wear);
+  land.material.needsUpdate = true;
+  scene.background.set(['#87894a', '#a88a52', '#c08a5a'][now.wear]);
+  for (const p of now.props) put(...p);
+  for (const [n, x, z, s] of now.trees) put(n, x, z, 0.4, s);
+  for (const [x, z] of now.stumps) put('stump', x, z, 0.32);
+  for (let i = 0; i < [90, 46, 16][now.wear]; i++) {
+    const x = ((i * 7.31) % 32) - 16, z = ((i * 4.77) % 18) - 9, off = z - creekZ(x);
+    if (Math.abs(off) > HALF + 0.5 && !(off < -3.2 && off > -5.4)) put('tuft', x, z, 0, 0.8 + (i % 4) * 0.12);
+  }
+  for (const x of [-13, -8.4, -5.8, 2.9, 5.1, 9.6, 13]) put('rock', x, creekZ(x) + (x % 2 > 0 ? -1.1 : 1.15), 0, 0.9);
+  for (const p of now.people) cast(...p);
+  player = cast({ player: true, shirt: '#c8402f', trousers: '#4d6379', skin: '#e2a57c', hair: '#6b3f24', hat: '#8a6238', scarf: '#e0b84f', carry: 'pan', size: 1.08 }, at.x, at.z, 0.5);
+  if (blocked(at.x, at.z)) player.stand.position.set(0.5, 0, -0.6);
+  goal = null; path = []; panning = 0; talk = null;
+  posed = -1;
+  showHud();
+}
 
 // Movement: click or tap, or arrow keys and WASD.
-let goal = null, panning = 0, stuck = 0;
+let goal = null, panning = 0, stuck = 0, talk = null;
 const claim = { x: 0.9, z: edge(0.9) };
 const keys = new Set();
 const flag = new THREE.Mesh(new THREE.RingGeometry(0.2, 0.27, 28).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: '#fff3c9', transparent: true, depthWrite: false }));
@@ -155,7 +161,15 @@ function route(from, to) {
   return out;
 }
 let path = [];
+function greet(who) {
+  const { x, z } = who.stand.position, me = player.stand.position, side = me.x < x ? -1 : 1;
+  const spots = [[side * 1.05, 0.5], [-side * 1.05, 0.5], [0, 1], [side * 1.2, -0.3]].map(([a, b]) => ({ x: x + a, z: z + b })).filter((s) => !blocked(s.x, s.z));
+  const s = spots[0] ?? { x, z: z + 1 };
+  walkTo(s.x, s.z);
+  talk = { who, open: false };
+}
 function walkTo(x, z) {
+  talk = null;
   path = route(player.stand.position, clampToBank(new THREE.Vector3(x, 0, z)));
   goal = path.shift() ?? null;
   panning = stuck = 0;
@@ -166,6 +180,11 @@ const ray = new THREE.Raycaster(), floor = new THREE.Plane(new THREE.Vector3(0, 
 $('view').addEventListener('pointerdown', (e) => {
   const r = e.target.getBoundingClientRect();
   ray.setFromCamera(new THREE.Vector2(((e.clientX - r.left) / r.width) * 2 - 1, 1 - ((e.clientY - r.top) / r.height) * 2), camera);
+  const who = people.filter((p) => p.o.says).find((p) => { // a generous target around each person
+    const s = p.stand.position.clone().project(camera), dx = ((s.x + 1) / 2) * r.width - (e.clientX - r.left), dy = ((1 - s.y) / 2) * r.height - (e.clientY - r.top);
+    return Math.abs(dx) < 48 && dy > -24 && dy < 160;
+  });
+  if (who) return greet(who);
   const hit = ray.ray.intersectPlane(floor, new THREE.Vector3());
   if (!hit) return;
   walkTo(hit.x, hit.z);
@@ -173,8 +192,9 @@ $('view').addEventListener('pointerdown', (e) => {
 const MOVE = { ArrowLeft: 'l', a: 'l', ArrowRight: 'r', d: 'r', ArrowUp: 'u', w: 'u', ArrowDown: 'n', s: 'n' };
 addEventListener('keydown', (e) => {
   const k = MOVE[e.key] ?? MOVE[e.key.toLowerCase?.()];
-  if (k) { keys.add(k); goal = null; path = []; panning = 0; e.preventDefault(); }
-  if (e.key.toLowerCase() === 'e') startPan();
+  if (k) { keys.add(k); goal = null; path = []; panning = 0; talk = null; e.preventDefault(); }
+  if (e.key.toLowerCase() === 'e') act();
+  if (e.key === 'Escape') close();
 });
 addEventListener('keyup', (e) => keys.delete(MOVE[e.key] ?? MOVE[e.key.toLowerCase?.()]));
 addEventListener('blur', () => keys.clear());
@@ -187,11 +207,76 @@ function startPan() {
   player.stand.position.set(claim.x, 0, claim.z);
   heading = 0;
 }
-$('pan').addEventListener('click', startPan);
+// One prompt at a time: talk to whoever is close, or pan at the claim.
+const close_ = (p) => Math.hypot(p.stand.position.x - player.stand.position.x, p.stand.position.z - player.stand.position.z);
+const neighbour = () => people.filter((p) => p.o.says && close_(p) < 1.7).sort((a, b) => close_(a) - close_(b))[0];
+function act() {
+  if (document.querySelector('dialog[open]')) return;
+  if (near()) return startPan();
+  const n = neighbour();
+  if (n) talk = { who: n, open: false };
+}
+$('act').addEventListener('click', act);
+
+function showHud() {
+  const { hud, task, done, licence, facts } = now;
+  $('gold').textContent = hud.gold;
+  $('cash').textContent = hud.cash;
+  $('left').textContent = hud.licence;
+  $('licence').classList.toggle('low', !!hud.low);
+  $('time').textContent = hud.time;
+  const a = Math.PI * (1 - hud.sun);
+  $('sun').setAttribute('cx', 40 + Math.cos(a) * 32);
+  $('sun').setAttribute('cy', 38 - Math.sin(a) * 30);
+  $('task').textContent = task;
+  $('done').textContent = done;
+  $('done').hidden = !done;
+  $('sum').textContent = licence.sum;
+  $('issued').textContent = licence.to;
+  $('fee').textContent = licence.cost;
+  $('jyear').textContent = `Ballarat, ${year}`;
+  $('facts').replaceChildren(...facts.map((f) => Object.assign(document.createElement('li'), { textContent: f })));
+  $('bubble').hidden = true;
+}
+
+function drawMap() {
+  const c = $('map'), g = c.getContext('2d'), src = land.material.map.image;
+  const sx = (x) => ((x + 14.5) / 29) * c.width, sy = (z) => ((z + 8.2) / 17) * c.height, k = src.width / WORLD.w;
+  g.drawImage(src, (20 - 14.5) * k, (15 - 8.2) * k, 29 * k, 17 * k, 0, 0, c.width, c.height);
+  g.fillStyle = 'rgba(244,232,202,.35)';
+  g.fillRect(0, 0, c.width, c.height);
+  const label = (t, x, z, dot) => {
+    g.font = '700 26px Rokkitt, Georgia, serif';
+    g.textAlign = 'center';
+    g.lineWidth = 7; g.strokeStyle = '#f7edd2'; g.lineJoin = 'round';
+    g.strokeText(t, sx(x), sy(z) - 16);
+    g.fillStyle = '#2b1a14';
+    g.fillText(t, sx(x), sy(z) - 16);
+    g.beginPath(); g.arc(sx(x), sy(z), dot ? 11 : 6, 0, 7); g.fillStyle = dot ?? '#2b1a14'; g.fill();
+    if (dot) { g.lineWidth = 4; g.strokeStyle = '#2b1a14'; g.stroke(); }
+  };
+  label('Shovel maker', -5.6, -2.3);
+  if (year > 1851) label('General store', 3.6, -4.7);
+  if (year > 1853) label('Commissioner', -1.4, -6);
+  label('Your claim', 0.9, edge(0.9));
+  label('You', player.stand.position.x, player.stand.position.z, '#c8402f');
+}
+
+const close = () => document.querySelectorAll('dialog[open]').forEach((d) => d.close());
+$('licence').addEventListener('click', () => $('paper').showModal());
+$('journal').addEventListener('click', () => { drawMap(); $('book').showModal(); });
+for (const d of document.querySelectorAll('dialog'))
+  d.addEventListener('click', (e) => { if (e.target === d || e.target.closest('.shut')) d.close(); });
+for (const t of document.querySelectorAll('[role=tab]')) t.addEventListener('click', () => {
+  for (const o of document.querySelectorAll('[role=tab]')) {
+    o.setAttribute('aria-selected', o === t);
+    $(o.getAttribute('aria-controls')).hidden = o !== t;
+  }
+});
+for (const b of document.querySelectorAll('[name=year]')) b.addEventListener('change', () => visit(+b.value));
 
 let stepped = true;
 $('stepped').addEventListener('change', (e) => (stepped = e.target.checked));
-$('lines').addEventListener('change', (e) => (ink.visible = e.target.checked));
 
 let heading = 0.5;
 function move(dt) {
@@ -232,7 +317,7 @@ function move(dt) {
 }
 
 function resize() {
-  const w = innerWidth, h = innerHeight;
+  const w = $('game').clientWidth, h = $('game').clientHeight;
   renderer.setPixelRatio(Math.min(devicePixelRatio, 1.5));
   renderer.setSize(w, h, false);
   viewH = Math.min(10, 19 * (h / w));
@@ -246,9 +331,9 @@ resize();
 
 const spot = new THREE.Vector3();
 let last = performance.now(), clock = 0, posed = -1, frames = 0, since = last;
-function frame(now) {
-  const dt = Math.min(0.05, (now - last) / 1000);
-  last = now;
+function frame(ms) {
+  const dt = THREE.MathUtils.clamp((ms - last) / 1000, 0, 0.1);
+  last = ms;
   clock += dt;
   move(dt);
 
@@ -275,26 +360,46 @@ function frame(now) {
   }
 
   const mx = Math.max(0, 17 - viewW / 2);
-  spot.set(THREE.MathUtils.clamp(p.x, -mx, mx), 0, THREE.MathUtils.clamp(p.z - 0.5, -3, 3));
+  spot.set(THREE.MathUtils.clamp(p.x, -mx, mx), 0, THREE.MathUtils.clamp(p.z - (talk ? 2.4 : 0.5), talk ? -6 : -3, 3));
   focus.lerp(spot, Math.min(1, dt * 4));
   camera.position.set(focus.x, 30, focus.z + 30);
   camera.lookAt(focus);
   camera.updateMatrixWorld();
 
-  spot.set(claim.x, 0, claim.z).project(camera);
-  const btn = $('pan');
-  btn.hidden = !near() || panning > 0;
-  btn.style.left = `${((spot.x + 1) / 2) * innerWidth}px`;
-  btn.style.top = `${((1 - spot.y) / 2) * innerHeight + 34}px`;
+  if (talk && !talk.open && !goal && close_(talk.who) < 2.4) {
+    talk.open = true;
+    const w = talk.who.stand.position;
+    heading = Math.atan2(w.x - p.x, w.z - p.z);
+    $('who').textContent = talk.who.o.name;
+    $('says').textContent = talk.who.o.says;
+  }
+  const { clientWidth: gw, clientHeight: gh } = $('game');
+  const bubble = $('bubble'), btn = $('act'), n = near() ? null : neighbour();
+  bubble.hidden = !talk?.open;
+  if (talk?.open) {
+    spot.copy(talk.who.stand.position).project(camera);
+    const half = bubble.offsetWidth / 2, x = ((spot.x + 1) / 2) * gw, left = THREE.MathUtils.clamp(x, half + 12, gw - half - 12);
+    bubble.style.left = `${left}px`;
+    bubble.style.bottom = `${gh - Math.max(bubble.offsetHeight + 90, ((1 - spot.y) / 2) * gh - (gh / viewH) * 1.95)}px`;
+    bubble.style.setProperty('--tail', `${THREE.MathUtils.clamp(x - left + half, 24, half * 2 - 24)}px`);
+  }
+  btn.hidden = panning > 0 || !!goal || !!talk?.open || !(near() || n);
+  if (!btn.hidden) {
+    btn.textContent = near() ? 'Pan for gold' : 'Talk';
+    if (n) spot.copy(n.stand.position).project(camera);
+    else spot.set(claim.x, 0, claim.z).project(camera);
+    btn.style.left = `${((spot.x + 1) / 2) * gw}px`;
+    btn.style.top = `${((1 - spot.y) / 2) * gh + 14}px`;
+  }
 
   renderer.render(scene, camera);
-  if (++frames && now - since > 1000) {
-    $('fps').textContent = Math.round((frames * 1000) / (now - since));
+  if (++frames && ms - since > 1000) {
+    $('fps').textContent = Math.round((frames * 1000) / (ms - since));
     frames = 0;
-    since = now;
+    since = ms;
   }
   requestAnimationFrame(frame);
 }
-for (const p of people) p.pose(0);
+visit(1854);
 requestAnimationFrame(frame);
-if (import.meta.env.DEV) window.test = { player, renderer, go: walkTo };
+if (import.meta.env.DEV || location.hash === '#test') window.test = { visit, walkTo, greet: (i) => greet(people.filter((p) => p.o.says)[i]), at: () => player.stand.position.toArray() };

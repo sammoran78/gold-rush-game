@@ -45,7 +45,14 @@ function blob(g, x, y, rx, ry, fill, wob = 0.16) {
   if (fill) { g.fillStyle = fill; g.fill(); }
 }
 
-export function ground() {
+// How worn the creek looks: 0 is before most diggers came, 2 is after three years of digging.
+const WATER = [['#6f9a94', '#82aca3', '#9cc0b4'], ['#8c8f6c', '#9a9b78', '#a8a787'], ['#a3834f', '#b3925c', '#c2a36c']];
+const HEAPS = [[5.6, -1.4, 0.7]];
+const HEAPS2 = [[-9.5, 2.3, 1.3], [5.6, -1.4, 1], [-3.2, 8, 1.4], [8, 5, 1.5], [2.4, 7.2, 1.1], [-13, 11, 1.4]];
+const HEAPS3 = [...HEAPS2, [-1.6, 6.2, 1.2], [4.9, 5.6, 1.4], [-6.8, 6.4, 1.3], [11.6, 3.4, 1.4], [-6.4, 1.2, 0.9]];
+
+export function ground(wear) {
+  seed = 7;
   const S = 64, [c, g] = canvas(WORLD.w * S, WORLD.d * S);
   const X = (x) => (x + WORLD.w / 2) * S, Z = (z) => (z + WORLD.d / 2) * S;
   g.fillStyle = '#c98a58';
@@ -57,7 +64,7 @@ export function ground() {
   // Grass survives away from the creek and the camp.
   for (let i = 0; i < 260; i++) {
     const x = rnd(-20, 20), z = rnd(-15, 15), off = z - creekZ(x);
-    if (off > -9 && off < 5.2 && rnd() > 0.1) continue;
+    if (off > -9 && off < 5.2 && rnd() > [0.75, 0.1, 0][wear]) continue;
     g.globalAlpha = 0.6;
     blob(g, X(x), Z(z), rnd(50, 170), rnd(26, 80), pick(['#96944f', '#a39c58', '#87894a']));
   }
@@ -80,9 +87,9 @@ export function ground() {
   g.globalAlpha = 1;
   strip(-HALF - 0.55, HALF + 0.6, '#b06f43', 0.12);
   strip(-HALF - 0.22, HALF + 0.3, '#7d4a2e', 0.1);
-  strip(-HALF, HALF, '#8c8f6c', 0.08);
-  strip(-HALF + 0.35, HALF - 0.3, '#9a9b78', 0.12);
-  strip(-0.45, 0.5, '#a8a787', 0.16);
+  strip(-HALF, HALF, WATER[wear][0], 0.08);
+  strip(-HALF + 0.35, HALF - 0.3, WATER[wear][1], 0.12);
+  strip(-0.45, 0.5, WATER[wear][2], 0.16);
   g.lineWidth = 3;
   for (const o of [-HALF - 0.22, HALF + 0.02]) {
     g.beginPath();
@@ -93,7 +100,7 @@ export function ground() {
     g.stroke();
   }
   // Clay heaps, pebbles and pick marks.
-  for (const [x, z, r] of [[-9.5, 2.3, 1.3], [5.6, -1.4, 1], [-3.2, 8, 1.4], [8, 5, 1.5], [2.4, 7.2, 1.1], [-13, 11, 1.4]]) {
+  for (const [x, z, r] of [HEAPS, HEAPS2, HEAPS3][wear]) {
     g.globalAlpha = 1;
     blob(g, X(x), Z(z) + 8, r * S * 1.08, r * S * 0.62, '#8f5d35');
     blob(g, X(x), Z(z), r * S, r * S * 0.55, '#d8a648');
@@ -132,7 +139,7 @@ function sign(g, x, y, w, h, lines, tilt = 0) {
   g.textAlign = 'center';
   g.textBaseline = 'middle';
   lines.forEach(([t, s], i) => {
-    g.font = `700 ${s}px Rockwell, "Roboto Slab", "Rokkitt", Georgia, serif`;
+    g.font = `700 ${s}px Rokkitt, Rockwell, Georgia, serif`;
     g.fillText(t, w / 2, (h * (i + 0.55)) / lines.length, w - 14);
   });
   g.restore();
@@ -209,6 +216,44 @@ function gum(g, w, h, dead) {
     }
 }
 
+// A slab-timber shop with a bark roof; the big one has a second room and a veranda.
+function shop(g, w, h, board, big) {
+  const b = h - 10, f = w * (big ? 0.42 : 0.4), eave = b - 150, top = big ? 40 : 34;
+  poly(g, [[16, b - 60], [16, eave - 34], [f, eave], [f, b]], '#8f5f38');
+  poly(g, [[f, b], [f, eave], [(f + w - 14) / 2, top + 24], [w - 14, eave], [w - 14, b]], '#b98350');
+  g.lineWidth = 2.5; g.strokeStyle = '#7d4f2c';
+  for (let x = f + 22; x < w - 20; x += 22) { g.beginPath(); g.moveTo(x, b - 3); g.lineTo(x + rnd(-2, 2), eave + 6); g.stroke(); }
+  g.strokeStyle = '#6a4326';
+  for (let x = 34; x < f; x += 20) { const k = (x - 16) / (f - 16); g.beginPath(); g.moveTo(x, b - 62 + 60 * k); g.lineTo(x, eave - 30 + 34 * k); g.stroke(); }
+  const p = [(f + w - 14) / 2, top + 24], q = [p[0] - f * 0.9, top - 16];
+  poly(g, [[2, eave - 26], q, p, [f - 12, eave + 12]], '#7b6a55');
+  g.lineWidth = 2.5; g.strokeStyle = '#5a4c3d';
+  for (const k of [0.2, 0.4, 0.6, 0.8]) {
+    g.beginPath(); g.moveTo(q[0] + (p[0] - q[0]) * k, q[1] + (p[1] - q[1]) * k); g.lineTo(2 + (f - 14) * k, eave - 26 + 38 * k); g.stroke();
+  }
+  poly(g, [p, [w - 2, eave + 10], [w - 10, eave + 24], [p[0], p[1] + 18], [f - 8, eave + 24], [f - 14, eave + 12]], '#a08c72');
+  const door = big ? f + 56 : f + 42;
+  poly(g, [[door, b], [door, b - 104], [door + 60, b - 104], [door + 60, b]], '#3b251b');
+  for (const x of big ? [door + 86, door + 158] : [door + 82]) {
+    poly(g, [[x, b - 48], [x, b - 100], [x + 48, b - 100], [x + 48, b - 48]], '#f2cf7a');
+    g.beginPath(); g.moveTo(x + 24, b - 100); g.lineTo(x + 24, b - 48); g.moveTo(x, b - 74); g.lineTo(x + 48, b - 74); g.lineWidth = 4; g.strokeStyle = INK; g.stroke();
+  }
+  if (big) {
+    poly(g, [[f - 16, eave + 34], [w - 4, eave + 34], [w + 0, eave + 56], [f - 24, eave + 56]], '#c9b08a');
+    for (const x of [f - 12, w - 16]) poly(g, [[x, eave + 56], [x + 9, eave + 56], [x + 9, b + 4], [x, b + 4]], '#8a5a31', 3);
+  }
+  sign(g, ...board);
+}
+
+function tools(g, x0, y, n) {
+  for (let i = 0; i < n; i++) {
+    const x = x0 + i * 38;
+    g.lineWidth = 11; g.strokeStyle = INK; g.beginPath(); g.moveTo(x + 14, y - 122); g.lineTo(x, y - 40); g.stroke();
+    g.lineWidth = 5; g.strokeStyle = '#b07c48'; g.stroke();
+    poly(g, [[x - 14, y - 46], [x + 13, y - 42], [x + 6, y - 8], [x - 5, y], [x - 16, y - 12]], '#8d979a');
+  }
+}
+
 const barrel = (g, x, y, s = 1) => {
   g.save(); g.translate(x, y); g.scale(s, s);
   g.beginPath(); g.moveTo(-24, -60); g.quadraticCurveTo(-36, -30, -24, 0); g.quadraticCurveTo(0, 12, 24, 0);
@@ -231,12 +276,30 @@ export const art = {
   }],
   smith: [4.6, 3.3, (g, w, h) => {
     tent(g, w, h, { board: [214, 104, 236, 72, [["M. O'REILLY", 27], ['SHOVEL MAKER', 23]], -0.03] });
-    for (let i = 0; i < 4; i++) {
-      const x = 48 + i * 42, y = h - 12;
-      g.lineWidth = 11; g.strokeStyle = INK; g.beginPath(); g.moveTo(x + 14, y - 122); g.lineTo(x, y - 40); g.stroke();
-      g.lineWidth = 5; g.strokeStyle = '#b07c48'; g.stroke();
-      poly(g, [[x - 14, y - 46], [x + 13, y - 42], [x + 6, y - 8], [x - 5, y], [x - 16, y - 12]], '#8d979a');
-    }
+    tools(g, 48, h - 12, 4);
+  }],
+  smithTimber: [4.6, 3.4, (g, w, h) => {
+    shop(g, w, h, [212, 92, 236, 74, [["M. O'REILLY", 31], ['SHOVEL MAKER', 27]], -0.02]);
+    tools(g, 46, h - 40, 3);
+  }],
+  smithBig: [5.8, 3.9, (g, w, h) => {
+    shop(g, w, h, [268, 100, 290, 88, [["O'REILLY & CO.", 38], ['TOOLS & IRONWORK', 31]], 0], true);
+    tools(g, 50, h - 46, 4);
+  }],
+  storeTimber: [4.6, 3.3, (g, w, h) => {
+    shop(g, w, h, [216, 96, 228, 58, [['GENERAL STORE', 31]], 0.01]);
+    barrel(g, 150, h - 8, 0.95); barrel(g, 98, h - 16, 0.8);
+  }],
+  camp: [3.9, 3, (g, w, h) => tent(g, w, h, { board: [196, 112, 190, 62, [['GOLD', 26], ['COMMISSIONER', 25]], 0.02] })],
+  sheep: [1.05, 0.8, (g, w, h) => {
+    for (const x of [30, 42, 66, 77]) poly(g, [[x, h - 22], [x + 6, h - 22], [x + 5, h - 3], [x + 1, h - 3]], '#4b3a32', 3);
+    blob(g, 55, 40, 36, 24, INK, 0.08); blob(g, 55, 39, 32, 20, '#eee3cb', 0.08); blob(g, 50, 32, 20, 9, '#fbf4e2', 0.1);
+    blob(g, 21, 34, 12, 14, INK, 0.05); blob(g, 21, 34, 8.5, 10.5, '#5b463b', 0.05);
+  }],
+  stall: [2, 1.4, (g, w, h) => {
+    poly(g, [[16, h - 6], [16, 74], [w - 16, 74], [w - 16, h - 6]], '#a06c3d');
+    poly(g, [[8, 60], [w - 8, 60], [w - 14, 80], [14, 80]], '#c4915a');
+    for (const [x, c, r] of [[34, '#6f8a3c', 17], [66, '#8fa648', 16], [98, '#d9772f', 12], [122, '#d9772f', 12], [150, '#e8e2c4', 15], [174, '#6f8a3c', 15]]) { blob(g, x, 52, r + 3.5, r + 2, INK, 0.1); blob(g, x, 51, r, r - 1.5, c, 0.1); }
   }],
   anvil: [1.1, 0.95, (g, w, h) => {
     poly(g, [[30, h - 40], [80, h - 40], [84, h - 4], [26, h - 4]], '#8d5f38');
