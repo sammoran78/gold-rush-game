@@ -1,4 +1,5 @@
 // The panels round the edge of the screen.
+import { after } from './timers.js';
 import { money, ounces } from '../core/money.js';
 import { findsIn } from '../core/finds.js';
 
@@ -44,6 +45,6 @@ export function banner(big, small) {
   const b = $('banner');
   b.replaceChildren(Object.assign(document.createElement('b'), { textContent: big }), Object.assign(document.createElement('span'), { textContent: small }));
   b.hidden = false;
-  clearTimeout(banner.timer);
-  banner.timer = setTimeout(() => (b.hidden = true), 3600);
+  banner.cancel?.();
+  banner.cancel = after(() => (b.hidden = true), 3600);
 }

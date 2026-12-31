@@ -366,6 +366,8 @@ export class Person {
   hammer(t) {
     const k = (t * 1.1) % 1;
     const up = k < 0.6 ? sin((k / 0.6) * PI / 2) : max(0, 1 - (k - 0.6) / 0.14);
+    if (up === 0 && !this.hammerDown) this.onHammer?.();
+    this.hammerDown = up === 0;
     this.leg(0, -0.2, 0.15);
     this.leg(1, 0.1, 0.1);
     this.torso.rotation.set(0.2 - up * 0.12, -up * 0.2, 0);

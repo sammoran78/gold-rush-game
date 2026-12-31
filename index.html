@@ -23,7 +23,7 @@
   <ol id="goals" aria-label="This year’s goals"></ol>
   <button id="onward" hidden><kbd>N</kbd> Next year</button>
   <button id="help"><kbd>H</kbd> Show me</button>
-  <div id="side"><button id="storyButton">Journal <span id="tally"></span></button><button id="mute">Sound on</button></div>
+  <div id="side"><button id="storyButton">Journal <span id="tally"></span></button><button id="mute">Sound on</button><button id="pause" title="Pause (P)" aria-keyshortcuts="P"><span aria-hidden="true"></span>Pause</button></div>
   <p id="speed"><span id="fps">–</span> fps</p>
   <div id="low">
     <button id="act" hidden><kbd>E</kbd><span id="actText"></span></button>
@@ -50,6 +50,11 @@
     <div id="skip">Or jump to <span id="jump"></span></div>
   </div>
 </main>
+<dialog id="paused" aria-labelledby="pauseTitle">
+  <h2 id="pauseTitle">Game paused</h2>
+  <footer><button id="resume" autofocus>Resume</button></footer>
+  <p>Press <kbd>P</kbd> to pause or resume</p>
+</dialog>
 <script type="module" src="/src/main.js"></script>
 </body>
 </html>

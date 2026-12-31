@@ -4,7 +4,7 @@ import { COACH, inCamp, onRoad } from '../world/terrain.js';
 import { money, ounces } from '../core/money.js';
 import { GOLD } from '../ui/effects.js';
 import { banner } from '../ui/hud.js';
-import { play } from '../ui/sound.js';
+import { play, speak } from '../ui/sound.js';
 
 const { min, max, hypot, atan2, PI } = Math;
 const between = (a, b) => a + Math.random() * (b - a);
@@ -17,7 +17,7 @@ export const trouble = {
   huntEvents() {
     const shout = (text) => { if (!this.game.s.licence) this.fx.pop(text, this.hunt.x, this.valley.height(this.hunt.x, this.hunt.z) + 3.2, this.hunt.z); };
     return {
-      warn: () => { play('alarm'); banner('Joe! Joe!', this.game.s.licence ? 'Troopers are coming to check licences' : 'That’s the diggers’ warning: troopers are coming!'); this.redraw(); },
+      warn: () => { speak('mate1-joe'); banner('Joe! Joe!', this.game.s.licence ? 'Troopers are coming to check licences' : 'That’s the diggers’ warning: troopers are coming!'); this.redraw(); },
       start: () => { play('spot'); this.redraw(); },
       spot: () => { if (!this.game.s.licence) play('spot'); shout('You there! Stop!'); },
       lose: () => { if (!this.game.s.licence) play('phew'); shout('Where did they go?'); },

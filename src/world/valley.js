@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import { toon, mesh, merge, part, place, ball, still } from './shapes.js';
 import { model, gum, eurekaFlag } from './models.js';
-import { Terrain, creekAt, WATER, COACH, HILL, HOME, SWING, FIRES, byCamp, inCamp, byCreek, onRoad } from './terrain.js';
+import { Terrain, creekAt, WATER, COACH, HILL, HOME, ANVIL, SWING, FIRES, byCamp, inCamp, byCreek, onRoad } from './terrain.js';
 import { horse } from '../actors/horse.js';
 
 const { sin, cos, min, max, atan2, hypot, abs, PI } = Math;
@@ -203,7 +203,7 @@ export class Valley {
     this.put(store, -6.6, -4, 1.7, 0, store === 'store');
     this.put('camp', -1.6, -5, 1.7, 0, true);
     this.put('forge', -9.9, -3, 0.65);
-    this.put('anvil', -10.4, -1.5, 0.4);
+    this.put('anvil', ANVIL.x, ANVIL.z, 0.4);
     TENTS.slice(0, tents).forEach(([x, z, t]) => this.put('tentShut', x, z, 1.6, t, true));
     WINDLASSES.slice(0, windlasses).forEach(([x, z, t]) => { this.put('windlass', x, z, 1, t); this.land.dig(x + 1.6, z + 1.1, 0.9, 0.5); });
     SHEEP.slice(0, sheep).forEach(([x, z], i) => this.put('sheep', x, z, 0.5, i * 1.7));

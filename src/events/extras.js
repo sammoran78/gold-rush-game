@@ -29,7 +29,7 @@ export const extras = {
   swingEvents() {
     return { landed: (metres, splash, across) => {
       const { you, game } = this, far = Math.round(metres * 10) / 10, best = !splash && game.record('leap', far);
-      if (splash) { play('splash'); this.fx.burst(26, you.x, WATER + 0.1, you.z, WET, { up: 5, out: 3, size: 0.1, life: 0.7 }); }
+      if (splash) { this.fx.burst(26, you.x, WATER + 0.1, you.z, WET, { up: 5, out: 3, size: 0.1, life: 0.7 }); }
       this.fx.pop(splash ? 'Splash!' : `${far} metres!${best ? ' Your best yet!' : ''}`, you.x, you.at.y + 2.3, you.z, best);
       if (across && !splash) game.did('swing');
       this.redraw();
@@ -119,7 +119,7 @@ export const extras = {
   // ---- The creek feeds you while it is clean, and shows what the digging does to it
   creekEvents() {
     return {
-      flick: (y) => { play('splash'); this.fx.burst(6, y.x, WATER + 0.1, y.z, WET, { up: 2, out: 1.2, size: 0.08, life: 0.4 }); },
+      flick: (y) => { play('flick'); this.fx.burst(6, y.x, WATER + 0.1, y.z, WET, { up: 2, out: 1.2, size: 0.08, life: 0.4 }); },
       caught: (y) => {
         this.game.catchYabby();
         play('coin');

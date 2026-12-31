@@ -19,10 +19,11 @@ import { FollowCamera } from './ui/camera.js';
 import { Cards } from './ui/cards.js';
 import { drawHud } from './ui/hud.js';
 import { wake, doze, setMuted } from './ui/sound.js';
+import { advanceTimers } from './ui/timers.js';
 import { music } from './ui/music.js';
 import { snap, photo, forget } from './ui/album.js';
 import { bush } from './ui/bush.js';
-import { creekAt } from './world/terrain.js';
+import { creekAt, HOME } from './world/terrain.js';
 
 await document.fonts.load('700 20px Rokkitt');
 const $ = (id) => document.getElementById(id);
@@ -44,7 +45,11 @@ const fx = new Effects(scene, view.camera, $('game'), (x, z) => valley.height(x,
 let play = null, started = false, dirty = true, unsaved = false;
 function keep() { if (play && unsaved && !play.game.s.over) save(play.game.s); unsaved = false; }
 const redraw = () => (dirty = true);
-const cards = new Cards((open) => { input.off = open || !started; input.clear(); if (!open) $('view').focus({ preventScroll: true }); });
+const cards = new Cards((open) => {
+  input.off = open || !started;
+  input.clear();
+  if (!open) $('view').focus({ preventScroll: true });
+});
 const nextYear = () => { if (play.stayed && !play.chased && !cards.now && !play.trip && !play.evening.on && !play.oath.on) play.turnYear(); };
 const help = () => { if (!cards.now && !play.trip && !play.evening.on && !play.oath.on) play.showWay(); };
 const input = new Input($('view'), {
@@ -125,7 +130,35 @@ function resize() {
   view.resize(w, h);
 }
 addEventListener('resize', resize);
-addEventListener('visibilitychange', () => { keep(); doze(document.hidden); }); // quiet when you switch tabs
+const paused = $('paused');
+let animations = [];
+function togglePause() {
+  if (!started || cards.now) return;
+  input.clear();
+  if (paused.open) {
+    paused.close();
+    input.off = false;
+    $('view').focus({ preventScroll: true });
+    for (const animation of animations) animation.play();
+    animations = [];
+    last = since = performance.now();
+    frames = 0;
+  } else {
+    input.off = true;
+    animations = $('game').getAnimations({ subtree: true }).filter((a) => a.playState === 'running');
+    for (const animation of animations) animation.pause();
+    paused.showModal();
+    keep();
+  }
+  doze(paused.open || document.hidden);
+}
+$('pause').addEventListener('click', togglePause);
+$('resume').addEventListener('click', togglePause);
+paused.addEventListener('cancel', (e) => { e.preventDefault(); togglePause(); });
+addEventListener('keydown', (e) => {
+  if (e.code === 'KeyP' && !e.repeat && !e.ctrlKey && !e.metaKey && !e.altKey) togglePause();
+});
+addEventListener('visibilitychange', () => { keep(); doze(document.hidden || paused.open); });
 resize();
 
 const lane = Array.from({ length: 12 }, () => document.createElement('i')); // notes on their way
@@ -177,8 +210,10 @@ function drawPanels() {
 
 let clock = 0, last = performance.now(), posed = -1, frames = 0, since = last, slow = 0;
 function frame(ms) {
+  if (paused.open) return requestAnimationFrame(frame);
   const dt = Math.min(0.1, Math.max(0, (ms - last) / 1000));
   last = ms;
+  advanceTimers(dt);
   if (play) {
     if (!cards.now) for (let left = dt; left > 0 && !cards.now; left -= 0.034) play.tick(Math.min(left, 0.034), input);
     const t = Math.floor(play.clock * FPS_POSE) / FPS_POSE;
@@ -187,8 +222,15 @@ function frame(ms) {
     const scene = play.trip ?? [play.evening, play.oath].find((s) => s.on);
     if (scene) scene.look(view.camera, dt); else view.move(dt, play.you, !!play.panning || play.dog.happy > 0.3);
     drawPanels();
-    bush(dt, { night: valley.night, dusk: play.day > 0.68 || play.day < 0.08, trees: valley.standing.length / 46, creek: Math.max(0, 1 - Math.abs(play.you.z - creekAt(play.you.x)) / 9), clean: play.game.year < 1854, on: sound < 2 && !cards.now && !play.trip && !play.evening.on && !play.chased && play.weather.much < 0.3 });
-    music({ chased: (play.trip ? play.trip.music.chased : play.chased) && !cards.now, creek: play.trip ? 0 : Math.max(play.weather.much * 1.5, 1 - Math.abs(play.you.z - creekAt(play.you.x)) / 11), dusk: play.day > 0.78, on: sound === 0 && !play.evening.on, quiet: !!cards.now });
+    const { x, z } = play.you, bank = Math.abs(z - creekAt(x));
+    bush(dt, { night: valley.night, dusk: play.day > 0.68 || play.day < 0.08, trees: valley.standing.length / 46, creek: Math.max(0, 1 - bank / 9), clean: play.game.year < 1854, on: sound < 2 && !cards.now && !play.trip && !play.evening.on && !play.chased && play.weather.much < 0.3 });
+    music({
+      chased: (play.trip ? play.trip.music.chased : play.chased) && !cards.now,
+      creek: play.trip ? 0 : Math.max(0, 1 - bank / 10),
+      rain: play.trip ? 0 : play.weather.much,
+      fire: play.trip ? 0 : play.evening.on ? 1 : Math.max(0, 1 - Math.hypot(x - HOME.x, z - HOME.z) / 6),
+      on: sound === 0 && !play.evening.on && !play.oath.on, quiet: !!cards.now,
+    });
   } else scenery(clock);
   clock += dt;
   valley.tick(clock);
@@ -210,4 +252,4 @@ valley.add({ garden: true });
 valley.land.dig(3.1, 5.6, 1.2, 0.8);
 requestAnimationFrame(frame);
 // A way in for automated play-throughs
-if (location.hash === '#test') window.test = { get play() { return play; }, cards, view, valley, input, renderer, scene, skip(t) { for (let i = 0; i < t * 30 && !cards.now; i++) play.tick(1 / 30, input); } };
+if (location.hash === '#test') window.test = { get play() { return play; }, cards, view, valley, input, renderer, scene, skip(t) { for (let i = 0; i < t * 30 && !paused.open && !cards.now; i++) play.tick(1 / 30, input); } };

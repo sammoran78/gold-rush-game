@@ -5,6 +5,7 @@ import { deed, story as told } from '../core/diary.js';
 import { photo } from './album.js';
 import { MONEY, WORDS } from '../core/words.js';
 import { FINDS } from '../core/finds.js';
+import { speak, stopVoice } from './sound.js';
 
 const $ = (id) => document.getElementById(id);
 const el = (tag, props = {}, ...kids) => { const e = Object.assign(document.createElement(tag), props); e.append(...kids); return e; };
@@ -27,7 +28,7 @@ export class Cards {
       if (this.now.buttons.length === 1) { e.preventDefault(); this.press(0); }
     });
   }
-  // { kind, title, text, more, source, year, list, buttons: [[label, action, { note, off }]] }
+  // { kind, title, text, more, source, year, list, recording, buttons: [[label, action, { note, off }]] }
   show(card) {
     this.queue.push({ buttons: [['Carry on']], ...card });
     if (!this.now) this.next();
@@ -35,6 +36,8 @@ export class Cards {
   next() {
     globalThis.speechSynthesis?.cancel();
     const c = (this.now = this.queue.shift() ?? null);
+    stopVoice();
+    if (c?.recording) speak(c.recording);
     $('card').hidden = !c;
     this.since = performance.now();
     if (c) {
@@ -65,6 +68,7 @@ export class Cards {
 function readAloud(words) {
   const b = el('button', { className: 'aloud', textContent: 'Read aloud' });
   b.addEventListener('click', () => {
+    stopVoice();
     speechSynthesis.cancel();
     const u = new SpeechSynthesisUtterance(words);
     u.lang = 'en-AU';

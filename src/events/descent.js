@@ -41,9 +41,9 @@ export class Descent {
     const { play: { you, game, fx, view }, shaft } = this;
     if (what === 'open') return;
     const near = [(x + you.x * 2) / 3, 0.9, (z + you.z * 2) / 3];
-    if (what === 'rock') { sound('clink'); view.shake = 0.1; return fx.pop('Solid rock', x, 1.9, z); }
+    if (what === 'rock') { sound('clunk'); view.shake = 0.1; return fx.pop('Solid rock', x, 1.9, z); }
     game.tire(1.2);
-    sound(what === 'clay' ? 'dig' : what === 'wet' ? 'splash' : 'clink');
+    sound(what === 'clay' ? 'dig' : what === 'wet' ? 'wade' : 'clink');
     view.shake = 0.08;
     fx.burst(12, ...near, what === 'wet' ? WET : what === 'clay' ? ['#a8693c', '#8f5631'] : ['#c9bfa9', '#8f8472'], { up: 4, out: 2.2, size: 0.15 });
     if (what === 'wet') fx.pop('Water! The candle sputters', x, 1.9, z);

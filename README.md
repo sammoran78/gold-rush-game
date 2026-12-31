@@ -27,3 +27,17 @@ Most school Chromebooks are slow, so keep each view under about 50 draw calls an
 ## What is real
 
 Text under `real` in `chapters.js`, the text in `finds.js`, and the `FACT` in `shaft.js`, `drive.js` and `evening.js`, `RIVER` in `creek.js`, `STORY` in `welcome.js`, `MONEY` in `words.js`, and `VOTE.real` in `chapters.js`, are sourced. So is the oath in `oath.js`, though the sunset is not. These are made up for play: gold, food, clothing and camp prices, energy amounts, the cradle's price, new rushes and runaway sheep, when troopers and bushrangers turn up, the eel pool and the year the eels run out, everything Lee Wing and the Wadawurrung woman say in `tales.js` (the facts under `more` there are sourced), how much a fine takes, how often the scales are wrong, the escort's 45-second trip, one licence a year instead of one a month, a licence lasting four hunts, hiding from troopers in holes, yabbies in the creek, the rope swing, the lost newcomers, the two rules you vote on in 1855, how the nugget is dug out, the horse and its price, how long a candle lasts and the half share of a shaft’s gold, the coach stage and its pay, races, rain making digging easier, the campfire waltz, the magpie, the rainbow, the hard choices and what comes of them, the free meal, and everything people say. The Wadawurrung and Chinese characters are placeholders until consultants have reviewed them.
+
+## Pausing
+
+Click **Pause** or press **P** during play. Choose **Resume**, press **P** again or press **Escape** to continue. The game clock, sound and timed effects all wait for you.
+
+## Game audio
+
+The sound button cycles through all sound, music off and silent. Music off keeps speech, effects and the notes you play at the campfire. Dialogue stays on screen, and the cards still have their separate browser-based Read aloud option.
+
+The anvil gets louder as you approach, timed to the smith’s hammer. Solid rock makes a blunt clunk in the valley and down the shaft. A till bell marks gold payments, including when the escort returns.
+
+The original instrumental music, effects and character performances in `src/audio/` were generated with Sound, edited and encoded as mono Opus in Ogg files. Vite embeds them in the offline HTML. Web Audio decodes them on demand and keeps only four recent voice clips in memory. `src/ui/music.js` handles fades, weather and distance from the water and fire. `src/ui/sound.js` handles playback and lowers the background during dialogue. The wildlife calls in `bush.js` still use synthesis.
+
+For a yearly line in `src/actors/cast.js`, use `src/audio/voices/<id>-<year>.ogg`. For a specific reply, pass its clip name without the extension as the third argument to `say`, or as `recording` on a card. Check the matching audio whenever you change the words. Missing recordings leave the text in place. Dynamic prices, passing remarks and characters awaiting consultation have no automatic voice.

@@ -1,44 +1,53 @@
-// A bush waltz made up for this game, a faster beat for chases, and the sounds of the valley.
-// Notes are booked a moment ahead, so the music keeps time even when the picture is slow.
-import { note, hum, audio, hz } from './sound.js';
-import { BEAT, CHORDS, BARS, MELODY } from '../core/tune.js';
+import { audio, load, source } from './sound.js';
 
-const CHASE = [-24, -24, -21, -24, -19, -24, -21, -17], REST = 24;
-let next = 0, step = 0, chasing = false, bird = 6;
+// Fade each layer independently. Keep silent layers stopped, including while
+// decoding, if the player has already left the scene.
+const layers = new Map();
+let restUntil = 0;
+function level(name, volume, fade = 0.24) {
+  const ctx = audio();
+  let layer = layers.get(name);
+  if (!volume) {
+    if (!layer) return;
+    layers.delete(name);
+    layer.gain?.setTargetAtTime(0, ctx.currentTime, fade);
+    layer.node?.stop(ctx.currentTime + fade * 5);
+    return;
+  }
+  if (layer) {
+    if (Math.abs(layer.volume - volume) > 0.004) {
+      layer.volume = volume;
+      layer.gain?.setTargetAtTime(volume, ctx.currentTime, fade);
+    }
+    return;
+  }
+  layer = { volume };
+  layers.set(name, layer);
+  start(name, layer, ctx, fade);
+}
 
-// Call every frame. `creek` is how close the water is, from 0 to 1.
-export function music({ chased, creek, dusk, on, quiet }) {
+async function start(name, layer, ctx, fade) {
+  const buffer = await load(name);
+  if (!buffer || layer !== layers.get(name)) return;
+  Object.assign(layer, source(buffer, 0));
+  if (name === 'waltz') {
+    layer.node.onended = () => {
+      if (layers.get(name) !== layer) return;
+      layers.delete(name);
+      restUntil = ctx.currentTime + 24; // give the valley some quiet between verses
+    };
+  } else layer.node.loop = true;
+  layer.gain.setTargetAtTime(layer.volume, ctx.currentTime, fade);
+  layer.node.start();
+}
+
+export function music({ chased, creek, rain, fire, on, quiet }) {
   const ctx = audio();
   if (!ctx) return;
-  const now = ctx.currentTime;
-  hum(quiet ? 0 : 0.012 + creek * 0.05);
-  if (!quiet && now > bird) { bird = now + 7 + Math.random() * 14; dusk ? crickets(now) : magpie(now); }
-  if (chased !== chasing || next < now - 1) { chasing = chased; step = 0; next = now + 0.1; }
-  if (!on) { next = now + 0.2; step = 0; return; }
-  while (next < now + 0.35) {
-    if (chasing) {
-      const n = CHASE[step % CHASE.length];
-      note(hz(n), next, 0.16, 0.13, 'sawtooth');
-      if (step % 4 === 2) note(hz(n + 24), next, 0.1, 0.05, 'square');
-      next += 0.17;
-      step++;
-      continue;
-    }
-    const verse = Math.floor(step / 48) % 2, beat = step % 48, chord = CHORDS[BARS[Math.floor(beat / 3)]];
-    if (beat % 3) for (const n of chord.slice(1)) note(hz(n), next, 0.22, 0.022, 'triangle');
-    else note(hz(chord[0]), next, 0.5, 0.075, 'triangle');
-    for (const [at, n, len] of MELODY.list) if (at === beat && n !== null) {
-      const up = verse ? 12 : 0;
-      note(hz(n + up), next, len * BEAT * 0.95, 0.04, 'triangle');
-      note(hz(n + up) * 1.004, next, len * BEAT * 0.9, 0.012, 'square'); // two reeds, slightly apart, like a concertina
-    }
-    next += BEAT;
-    if (++step % 96 === 0) next += REST; // then leave the bush some quiet
-  }
+  level('creek', quiet ? 0 : creek * 0.42);
+  level('rain', quiet ? 0 : rain * 0.14);
+  level('fire', quiet ? 0 : fire * 0.52);
+  if (chased) restUntil = Math.max(restUntil, ctx.currentTime + 3);
+  level('chase', on && chased ? 0.18 : 0, 0.08);
+  level('waltz', on && !chased && ctx.currentTime >= restUntil ? (quiet ? 0.055 : 0.115) : 0, 0.1);
 }
-// A magpie's warble
-function magpie(t) {
-  const base = 900 + Math.random() * 300;
-  for (let i = 0; i < 5; i++) note(base * [1, 1.5, 1.25, 1.7, 1.2][i], t + i * 0.13, 0.15, 0.02, 'sine', base * [1.4, 1.1, 1.6, 1.3, 0.9][i]);
-}
-function crickets(t) { for (let i = 0; i < 9; i++) note(3900, t + i * 0.09 + (i > 4 ? 0.3 : 0), 0.04, 0.008, 'square'); }

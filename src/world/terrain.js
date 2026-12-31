@@ -36,6 +36,7 @@ function grain() {
 
 // Where things are in the valley
 export const COACH = { x: 18.5, z: 16.5 }, HILL = { x: 13.5, z: 3.5 }, HOME = { x: 5.2, z: 9.2, turn: -2.45 };
+export const ANVIL = { x: -10.4, z: -1.5 };
 export const SWING = { x: 11.4, z: -4.6 }; // the rope swing hangs over the near bank of the creek
 export const inCamp = (x, z, r = 7.5) => hypot((x + 9) * 0.8, z + 1.5) < r;
 export const FIRES = [[0.9, 0.9, 1.1], [1.5, 1.5, 1.1], [1.7, 1.8, 1.1], [0.2, 2.6, 1.1]]; // by your camp, at each level: across, forward, height of smoke

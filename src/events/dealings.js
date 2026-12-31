@@ -11,6 +11,7 @@ import { SCALES } from '../core/scales.js';
 import { NAMES } from '../core/names.js';
 import { MONEY } from '../core/words.js';
 import { HOMES, HORSE, HORSE_FROM } from '../core/home.js';
+import { after } from '../ui/timers.js';
 import { money, ounces, spoken } from '../core/money.js';
 import { GOLD, DUST } from '../ui/effects.js';
 import { banner, bump } from '../ui/hud.js';
@@ -45,7 +46,7 @@ export const dealings = {
         ...(next ? [[`${next.name}, ${money(next.price)}`, () => {
           if (!game.build()) return play('no');
           valley.home(s.home);
-          play('cheer');
+          play('build');
           bump('cash');
           this.fx.burst(40, HOME.x, valley.height(HOME.x, HOME.z) + 1.2, HOME.z, GOLD, { up: 6, out: 4, size: 0.1 });
           const a = atan2(you.x - HOME.x, you.z - HOME.z); // step back from the new walls
@@ -68,11 +69,11 @@ export const dealings = {
     this.cards.show({ kind: 'menu names', title, text: '', buttons: NAMES[pet].map((name) => [name, () => { this.game.name(pet, name); then(name); }]) });
   },
   recruit(who) { // off they go to the claim, to wait for you there
-    this.say(who.body, 'Count me in! See you at the red flag.');
+    this.say(who.body, 'Count me in! See you at the red flag.', who.id + '-recruit');
     play('cheer');
     this.game.track('help', 1, who.id);
     const n = this.team++, a = [2.3, -2.3, 3.6][n] ?? 0, x = HILL.x + sin(a) * 3.4, z = HILL.z + cos(a) * 3.4;
-    setTimeout(() => {
+    after(() => {
       if (this.game.year !== 1858) return;
       this.fx.burst(14, who.at[0], this.valley.height(who.at[0], who.at[1]) + 0.5, who.at[1], DUST, { up: 2.5, out: 1.5, size: 0.14, life: 0.7 });
       who.at = [x, z, atan2(HILL.x - x, HILL.z - z)];
@@ -81,18 +82,18 @@ export const dealings = {
       who.body.shadow.position.set(x, this.valley.height(x, z) + 0.04, z);
     }, 2200);
   },
-  chat(who) { this.say(who.body, who.says[this.game.year]); },
+  chat(who) { this.say(who.body, who.says[this.game.year], who.id + '-' + this.game.year); },
   hear(who, tale) { // part of someone's own story
     const { game } = this;
     play('speck', 2);
     this.cards.show({ title: tale.title, text: tale.text, more: tale.more, source: tale.source, buttons: [[tale.button ?? 'Carry on', () => { game.track('tale', 1, who.id); if (tale.on) game.track(tale.on); }]] });
   },
-  buy(who, ok, thanks, tooDear) {
-    if (!ok) { play('no'); return this.say(who.body, tooDear); }
-    play('cheer');
+  buy(who, ok, thanks, tooDear, { success, refusal, sound = 'coin' } = {}) {
+    if (!ok) { play('no'); return this.say(who.body, tooDear, refusal); }
+    play(sound);
     bump('cash');
     this.fx.burst(30, this.you.x, this.you.at.y + 1.4, this.you.z, GOLD, { up: 6, out: 3, size: 0.09 });
-    this.say(who.body, thanks);
+    this.say(who.body, thanks, success);
     this.you.strong = this.game.s.steel;
   },
   sold(who, pence, words) {
@@ -100,9 +101,12 @@ export const dealings = {
       this.game.s.told = true;
       this.cards.show({ title: `You earned ${money(pence)}`, text: MONEY.text, more: `So ${spoken(pence)}. A meal costs ${money(FOODS.damper.price)}.`, source: MONEY.source, buttons: [['Got it']] });
     }
-    play('coin');
-    bump('cash');
-    if (pence) this.noticed();
+    if (pence) {
+      // The escort pays on return. The other buyers pay here and now.
+      if (who.id === 'guard') play('coin');
+      else { play('sale'); bump('cash'); }
+      this.noticed();
+    }
     this.say(who.body, words);
     return pence;
   },
@@ -112,13 +116,13 @@ export const dealings = {
       game.acceptHelp();
       play('eat');
       bump('energy');
-      this.say(who.body, 'You poor thing! Eat this. Just this once, mind. Sell me some gold and buy your own next time.');
+      this.say(who.body, 'You poor thing! Eat this. Just this once, mind. Sell me some gold and buy your own next time.', 'keeper-help');
     }];
     if (game.hungry && s.specks && who.id === 'keeper') return this.trade(who);
     const meal = who.sells && this.food(who), tale = taleOf(who.id, year);
     if (game.hungry && meal) return meal;
     if (tale && !this.danger && !game.seen('tale', who.id)) return [tale.on === 'support' ? 'Help Lee Wing' : 'Talk', () => this.hear(who, tale)];
-    if (who.signs && game.wants('sign') && !game.seen('sign', who.id)) return ['Ask for a signature', () => { this.say(who.body, who.says[1853]); play('speck', 2); game.track('sign', 1, who.id); }];
+    if (who.signs && game.wants('sign') && !game.seen('sign', who.id)) return ['Ask for a signature', () => { this.chat(who); play('speck', 2); game.track('sign', 1, who.id); }];
     if (who.digs && game.wants('help') && !game.seen('help', who.id)) return ['Ask them to join you', () => this.recruit(who)];
     if (who.id === 'keeper' && !s.specks) return meal;
     if (who.sells && who.id !== 'keeper' && s.energy < s.health - 15 && meal) return meal;
@@ -130,8 +134,8 @@ export const dealings = {
       case 'keeper':
         return this.trade(who);
       case 'smith':
-        if (!s.steel) return [`New steel, ${money(STEEL)}`, () => this.buy(who, game.buySteel(), 'There! She’ll cut through clay like butter.', `New steel is ${money(STEEL)}. Come back when you’ve sold some gold.`)];
-        if (!s.cradle && year >= 1852) return [`Cradle, ${money(CRADLE)}`, () => this.buy(who, game.buyCradle(), 'Rock it like a baby and the gold stays behind.', `A cradle is ${money(CRADLE)}. It washes twice as much dirt.`)];
+        if (!s.steel) return [`New steel, ${money(STEEL)}`, () => this.buy(who, game.buySteel(), 'There! She’ll cut through clay like butter.', `New steel is ${money(STEEL)}. Come back when you’ve sold some gold.`, { success: 'smith-steel', sound: 'forge' })];
+        if (!s.cradle && year >= 1852) return [`Cradle, ${money(CRADLE)}`, () => this.buy(who, game.buyCradle(), 'Rock it like a baby and the gold stays behind.', `A cradle is ${money(CRADLE)}. It washes twice as much dirt.`, { success: 'smith-cradle', refusal: 'smith-cost' })];
         return null;
       case 'officer':
         if (game.licenceFee && !s.licence) return [`Licence, ${money(game.licenceFee)}`, () => {
@@ -141,15 +145,15 @@ export const dealings = {
         }];
         if (year >= 1855 && !s.right) return [`Miner’s right, ${money(RIGHT)}`, () => {
           const ok = game.buyRight();
-          this.buy(who, ok, 'That’s good for a whole year.', 'It’s one pound for the whole year. Come back when you have it.');
-          if (ok) this.cards.show({ kind: 'paper', title: 'Your miner’s right', text: 'It costs £1 for a whole year, not a month. You may dig for gold, and now you have a vote.', buttons: [['Keep it safe']] });
+          this.buy(who, ok, 'That’s good for a whole year.', 'It’s one pound for the whole year. Come back when you have it.', { refusal: 'officer-cost' });
+          if (ok) this.cards.show({ kind: 'paper', recording: 'officer-right', title: 'Your miner’s right', text: 'It costs £1 for a whole year, not a month. You may dig for gold, and now you have a vote.', buttons: [['Keep it safe']] });
         }];
         return null;
       case 'guard':
         if (!s.specks || s.sent) return null;
         return [`Send gold, fee ${money(game.fee)}`, () => {
           const got = game.sendEscort();
-          if (!got) { play('no'); return this.say(who.body, 'The fee would eat all of that. Bring me more.'); }
+          if (!got) { play('no'); return this.say(who.body, 'The fee would eat all of that. Bring me more.', 'guard-fee'); }
           this.sold(who, got, `Locked in the strongbox. You’ll get ${money(got)} when we’re back.`);
         }];
       case 'buyer':
@@ -186,11 +190,13 @@ export const dealings = {
       if (!game.eat(id)) { play('no'); return this.say(who.body, `That’s ${money(FOODS[id].price)}. Come back when you have it.`); }
       play('eat');
       bump('energy');
-      this.say(who.body, FOODS[id].health > 0 ? 'That’ll do you good.' : game.s.health < 70 ? 'You look poorly. You need fresh food, not more mutton.' : 'There you are. Eat up.');
+      if (FOODS[id].health > 0) this.say(who.body, 'That’ll do you good.');
+      else if (game.s.health < 70) this.say(who.body, 'You look poorly. You need fresh food, not more mutton.', 'keeper-food');
+      else this.say(who.body, 'There you are. Eat up.', 'keeper-eat');
     };
     if (who.id !== 'keeper') return [`${FOODS[list[0]].name}, ${money(FOODS[list[0]].price)}`, eat(list[0])];
     return ['Buy food and clothes', () => this.cards.show({
-      kind: 'menu', title: 'General store', text: `“${who.says[game.year]}” You have ${money(game.s.pence)}.`,
+      kind: 'menu', title: 'General store', recording: 'keeper-' + game.year, text: `“${who.says[game.year]}” You have ${money(game.s.pence)}.`,
       buttons: [...list.map((id) => { const f = FOODS[id]; return [`${f.name}, ${money(f.price)}`, eat(id), { note: f.note, off: game.s.pence < f.price }]; }), ['Clothes and boots', () => this.wares(who)], ['Not now']],
     })];
   },
@@ -202,7 +208,9 @@ export const dealings = {
       bump('cash');
       this.dress();
       this.fx.burst(24, this.you.x, this.you.at.y + 1.2, this.you.z, GOLD, { up: 5, out: 2.4, size: 0.08 });
-      this.say(who.body, id === 'top' ? 'Well, look at you!' : id === 'bandana' ? 'Your dog looks very fine.' : 'That suits you.');
+      if (id === 'top') this.say(who.body, 'Well, look at you!', 'keeper-hat');
+      else if (id === 'bandana') this.say(who.body, 'Your dog looks very fine.', 'keeper-dog');
+      else this.say(who.body, 'That suits you.', 'keeper-wear');
     };
     this.cards.show({
       kind: 'menu wares', title: 'Clothes and boots', text: `You have ${money(game.s.pence)}.`,

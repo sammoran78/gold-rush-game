@@ -73,7 +73,7 @@ kbd{font:inherit;background:var(--cream);border-radius:9px;min-width:38px;paddin
   .touch.l :first-child{grid-column:2}.touch.l :nth-child(2){grid-column:1}
   #low{left:210px;right:100px}
 }
-@media(pointer:coarse){#help kbd{display:none}#help{padding:9px 14px 6px}}@media(max-width:700px){#top div{font-size:20px;min-height:40px}#speed{display:none}#start dl{font-size:20px}body{font-size:19px}#side{top:auto;bottom:320px;display:none}}
+@media(pointer:coarse){#help kbd{display:none}#help{padding:9px 14px 6px}}@media(max-width:700px){#top div{font-size:20px;min-height:40px}#speed{display:none}#start dl{font-size:20px}body{font-size:19px}#side>button:not(#pause){display:none}}
 @media(prefers-reduced-motion:reduce){.pop{animation-duration:1.3s;animation-timing-function:step-end}}
 
 #top #year{background:var(--ink);color:var(--gold);padding:7px 18px 5px;font-size:28px}
@@ -142,3 +142,28 @@ footer button:disabled{background:#dcc9a2;box-shadow:none;color:#6a5c49;cursor:d
 .oath #banner{top:50%}.oath #hint,.oath #top{visibility:hidden}
 .records dl{grid-template-columns:1fr auto!important}.records h3{margin:0 0 8px;font-size:22px}.records dt{color:inherit!important;font-weight:500!important}.records dd{font-weight:700!important}
 #no3d{max-width:460px;margin:0;background:var(--cream);border-radius:22px;padding:14px 22px 10px}
+
+#pause{display:flex;align-items:center;gap:7px}
+#pause span{width:10px;height:13px;border-inline:3px solid var(--gold);margin-bottom:3px}
+#paused{background:var(--cream);color:var(--ink);border:0;border-radius:22px;text-align:center;padding:28px 38px 22px}
+#paused::backdrop{background:rgba(43,26,20,.55)}
+#paused h2{font-size:36px;margin:0 0 18px}
+#paused p{font-size:17px;font-weight:500;margin:24px 0 0}
+#paused kbd{background:#ead7ae;font-weight:700;min-width:28px;padding:4px 7px 1px}
+#resume:focus-visible{outline-color:var(--ink);outline-offset:6px}
+@media(max-width:1000px){
+  #side{top:63px;right:148px}
+  :is(.away,.hauling,.singing,.oath) #side{right:14px}
+  :is(.away,.hauling) #side>button:not(#pause){display:none}
+}
+@media(max-width:700px){
+  #side{top:14px;right:12px}
+  #top{right:102px}
+  #top div,#top #year{font-size:17px;min-height:36px;padding:5px 8px 3px;gap:4px}
+  #top .dot{width:15px;height:15px}
+  #top #paperBox,#top div:has(#bucket){padding-left:8px!important}
+  #bucket i{width:9px;height:17px}#bucket.big i{width:5px}
+  #help{top:62px;padding:10px 12px 7px}#help kbd{display:none}
+  #energy{top:103px}#energy[hidden]~#goals{top:103px}
+}
+@media(pointer:coarse){#side #pause{min-height:42px}#paused p{display:none}#paused{padding-bottom:34px}}

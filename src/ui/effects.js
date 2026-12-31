@@ -54,6 +54,6 @@ export class Effects {
     e.style.left = `${at[0]}%`;
     e.style.top = `${at[1]}%`;
     this.layer.append(e);
-    setTimeout(() => e.remove(), 1300);
+    e.addEventListener('animationend', () => e.remove(), { once: true });
   }
 }
