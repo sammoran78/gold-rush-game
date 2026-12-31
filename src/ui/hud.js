@@ -1,0 +1,35 @@
+// The panels round the edge of the screen.
+import { money, ounces } from '../core/money.js';
+
+const $ = (id) => document.getElementById(id);
+export const bump = (id) => $(id).animate([{ transform: 'scale(1.35)' }, { transform: 'none' }], { duration: 260, easing: 'ease-out' });
+
+export function drawHud(game, { danger, message }) {
+  const { s } = game;
+  $('year').textContent = game.year;
+  $('gold').textContent = ounces(s.specks);
+  $('cash').textContent = money(s.pence);
+  $('bucket').innerHTML = Array.from({ length: game.full }, (_, i) => `<i class="${i < s.load ? 'on' : ''}"></i>`).join('');
+  $('bucket').classList.toggle('big', game.full > 5);
+  $('paperBox').hidden = game.year !== 1854;
+  $('paper').textContent = s.licence ? `${s.licence} hunt${s.licence > 1 ? 's' : ''}` : 'none';
+  $('paperBox').classList.toggle('none', !s.licence);
+  $('goals').replaceChildren(...game.goals.map((g) => {
+    const li = document.createElement('li');
+    li.className = g.done ? 'done' : g.open ? '' : 'later';
+    li.textContent = g.text;
+    if (g.need > 1 && !g.done && g.on !== 'gold') li.append(` (${g.have}/${g.need})`);
+    if (g.on === 'gold' && !g.done && g.have) li.append(` (${(g.have / 100).toFixed(2)})`);
+    return li;
+  }));
+  $('hint').textContent = message ?? game.hint;
+  $('hint').classList.toggle('danger', danger);
+}
+
+export function banner(big, small) {
+  const b = $('banner');
+  b.replaceChildren(Object.assign(document.createElement('b'), { textContent: big }), Object.assign(document.createElement('span'), { textContent: small }));
+  b.hidden = false;
+  clearTimeout(banner.timer);
+  banner.timer = setTimeout(() => (b.hidden = true), 3600);
+}

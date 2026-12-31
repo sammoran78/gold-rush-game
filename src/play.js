@@ -1,0 +1,347 @@
+// Joins the rules to the valley: what your shovel hits, who you can talk to, hunts, bushrangers and the turn of the years.
+import { Person } from './actors/person.js';
+import { Player } from './actors/player.js';
+import { Dog, Kangaroos } from './actors/animals.js';
+import { Hunt, HIDE } from './actors/trooper.js';
+import { Ambush } from './actors/bushrangers.js';
+import { CAST, YOU, TROOPER, ROBBERS, here } from './actors/cast.js';
+import { GoldSpots } from './world/gold.js';
+import { creekAt, WATER, COACH, HILL, inCamp, byCreek, onRoad } from './world/terrain.js';
+import { CHAPTERS, STEEL, CRADLE, LICENCE, RIGHT, EUREKA } from './core/chapters.js';
+import { money, ounces } from './core/money.js';
+import { GOLD, DUST, WET } from './ui/effects.js';
+import { banner, bump } from './ui/hud.js';
+import { play } from './ui/sound.js';
+import { storyList } from './ui/cards.js';
+import * as THREE from 'three';
+import { toon, merge, part, ball } from './world/shapes.js';
+
+const { sin, cos, max, min, hypot, atan2, random, floor, PI } = Math;
+const between = (a, b) => a + random() * (b - a);
+const ROCK = 1.8; // how deep you can dig before you hit solid rock
+const LOADED = 8; // bushrangers want at least this many specks
+
+export class Play {
+  constructor({ game, valley, view, fx, cards, redraw }) {
+    Object.assign(this, { game, valley, view, fx, cards, redraw, clock: 0, panning: null, talk: null, robAt: 0, huntAt: Infinity, caught: false, turnAt: Infinity });
+    const H = (x, z) => valley.height(x, z);
+    this.spots = new GoldSpots(valley);
+    this.person = (look, x = 0, z = 0, face = 0) => {
+      const p = new Person({ action: 'idle', ...look });
+      p.shadow = valley.shadow(0.42);
+      p.root.rotation.y = face;
+      p.stand.position.set(x, 0, z);
+      valley.scene.add(p.stand);
+      return p;
+    };
+    this.cast = CAST.map((who) => ({ ...who, body: this.person(who.look, ...who.at) }));
+    this.you = new Player(this.person(YOU), valley, {
+      strike: (x, z) => this.strike(x, z),
+      jump: () => play('jump'),
+      land: (y) => { play('land'); fx.burst(7, this.you.x, y + 0.05, this.you.z, DUST, { up: 1.8, out: 2, size: 0.1, life: 0.45, g: 5 }); },
+      step: (wet) => { play(wet ? 'splash' : 'step'); if (!wet) fx.burst(2, this.you.x, this.you.at.y + 0.05, this.you.z, DUST, { up: 1.2, out: 0.7, size: 0.09, life: 0.4, g: 3 }); },
+    });
+    this.dog = new Dog(valley, { bark: (d) => { play('bark'); fx.pop('Woof!', d.x, H(d.x, d.z) + 1.4, d.z); } });
+    this.roos = new Kangaroos(valley);
+    this.hunt = new Hunt(valley.scene, this.person(TROOPER), {
+      H: (x, z) => max(H(x, z), WATER - 0.4) + min(1.4, valley.land.depth(x, z)), // the horse steps over holes
+      solid: valley.solid, you: this.you.at, hidden: () => this.hidden, slow: (x, z) => byCreek(x, z, 2.4), on: this.huntEvents(),
+    });
+    this.gang = new Ambush(ROBBERS.map((r) => this.person(r)), {
+      H, solid: valley.solid, you: this.you.at, dog: this.dog,
+      safe: () => !game.s.specks || inCamp(this.you.x, this.you.z) || hypot(this.you.x - COACH.x, this.you.z - COACH.z) < 3.5, on: this.gangEvents(),
+    });
+    this.nugget = new THREE.Mesh(merge([[0, 0, 0, 0.5], [0.42, 0.1, 0.1, 0.34], [-0.4, 0.08, -0.05, 0.36], [0.1, 0.3, -0.12, 0.33], [-0.12, -0.16, 0.26, 0.32], [0.62, -0.08, -0.1, 0.2]].map(([x, y, z, r], i) => part(ball(r, 8), ['#ffc93c', '#ffb82a', '#ffd95c'][i % 3], [x, y, z], [i, i, 0], [1, 0.8, 0.9]))), toon);
+    this.nugget.visible = false;
+    valley.scene.add(this.nugget);
+    game.on('goal', (g) => { play('cheer'); fx.pop(`✓ ${g.text}`, this.you.x, this.you.at.y + 2.6, this.you.z, true); })
+      .on('chapterDone', () => { this.turnAt = this.clock + 3; })
+      .on('escortBack', (pence) => { play('coin'); bump('cash'); banner('The escort got through', `Your gold sold for ${money(pence)} in Melbourne`); });
+    this.enterYear();
+  }
+  get hidden() { return !this.you.air && this.valley.land.depth(this.you.x, this.you.z) > HIDE && !!this.idle && !this.panning; }
+  get danger() { return (this.hunt.active && !this.game.s.licence) || this.gang.chasing; }
+  get chased() { return (this.hunt.chasing && !this.game.s.licence) || this.gang.chasing; }
+  get message() { // overrides the usual hint
+    if (this.gang.chasing) return 'Bushrangers! Swerve round them, and let your dog help';
+    if (!this.hunt.active) return null;
+    if (this.game.s.licence) return 'Licence hunt! You have your paper, so you’re safe';
+    return this.hidden ? 'Stay down until the trooper rides off' : 'No licence! Run, or jump into a deep hole and stay still';
+  }
+
+  // ---- The years
+  enterYear() {
+    const { game, valley } = this, { year } = game;
+    this.hunt.stop();
+    this.gang.stop();
+    Object.assign(this, { panning: null, talk: null, caught: false, turnAt: Infinity, robAt: 0, huntAt: year === 1854 ? this.clock + 25 : Infinity });
+    this.nugget.visible = false;
+    valley.show(game.chapter.valley);
+    valley.add({ garden: year >= 1852, escort: year >= 1852, coach: year >= 1853 });
+    this.staff = this.cast.filter((w) => here(w, year));
+    for (const w of this.cast) w.body.stand.visible = w.body.shadow.visible = false;
+    for (const w of this.staff) {
+      const [x, z, face] = w.at;
+      if (w.look.action === 'dig') valley.land.dig(x + sin(face) * 1.1, z + cos(face) * 1.1, 1.1, 0.7);
+      w.body.stand.visible = w.body.shadow.visible = true;
+      w.body.stand.position.y = valley.height(x, z);
+      w.body.shadow.position.set(x, valley.height(x, z) + 0.04, z);
+      valley.solid.push({ x, z, r: 0.45 });
+    }
+    this.spots.reset(year === 1851 ? { x: 5.6, z: -2.4 } : null);
+    this.roos.show(max(0, 5 - floor((year - 1851) * 1.3)));
+    this.you.put(0, 3, PI);
+    this.you.strong = game.s.steel;
+    Object.assign(this.dog, { x: 1.6, z: 3.6, spot: null });
+    this.view.jumpTo(this.you);
+  }
+  yearCard(button = 'Start') {
+    const { year, title, real } = this.game.chapter;
+    this.cards.show({ kind: 'year', year, title: real.headline, text: real.text, source: real.source, buttons: [[`${button} “${title}”`]] });
+  }
+  turnYear() { // when this year's goals are done and nothing is chasing you
+    this.turnAt = Infinity;
+    if (this.game.advance()) { this.enterYear(); play('cheer'); return this.yearCard('Start'); }
+    const { s } = this.game;
+    this.cards.show({
+      kind: 'year', year: 1858, title: 'You lived through the gold rush', text: `You found ${ounces(s.found)} of gold of your own between 1851 and 1858. Who do you think did best out of the rush: the diggers, the shopkeepers, or someone else? And who lost the most?`,
+      buttons: [['See the whole story', () => this.story()], ['Keep digging']],
+    });
+  }
+  story() { this.cards.show({ kind: 'long', title: 'Your story so far', list: storyList(this.game.s.chapter), buttons: [['Back to the game']] }); }
+
+  // ---- Digging
+  strike(x, z) {
+    const { game, valley: { land }, fx, spots, you } = this, { steel } = game.s, y = you.at.y;
+    const final = game.year === 1858 && hypot(x - HILL.x, z - HILL.z) < 2.4;
+    if (byCreek(x, z, 3) || inCamp(x, z) || hypot(x, z) > 25 || hypot(x - COACH.x, z - COACH.z) < 3.2 || (game.year === 1854 && hypot(x - HILL.x, z - HILL.z) < 3.5)) {
+      play('no');
+      return fx.pop(inCamp(x, z) ? 'Not in the camp!' : 'Can’t dig here', x, y + 1.2, z);
+    }
+    const was = land.depth(x, z), gold = spots.at(x, z);
+    if (was > ROCK) {
+      play('clink');
+      this.view.shake = 0.1;
+      if (gold) spots.move(gold);
+      this.dog.spot = null;
+      return fx.pop(gold ? 'This hole’s worked out' : 'Solid rock', x, y + 1, z);
+    }
+    if (gold && game.s.load >= game.full) { play('no'); return fx.pop('Bucket full', x, y + 1.2, z); } // don't waste good dirt
+    land.dig(x, z, steel ? 1.5 : 1.15, steel ? 0.62 : 0.38);
+    const top = land.height(x, z), deep = land.depth(x, z);
+    play(was > 1 ? 'clink' : 'dig');
+    this.view.shake = 0.09;
+    fx.burst(steel ? 20 : 13, x, top + 0.2, z, was > 1 ? ['#c9bfa9', '#a79c88'] : was > 0.45 ? ['#d79b45', '#c08436'] : ['#8a5230', '#6b3d22'], { up: 5, out: 2.4, size: 0.15 });
+    if (deep > ROCK && was <= ROCK) {
+      if (final && game.wants('nugget')) return this.findNugget(x, z);
+      game.track('bedrock', 1, `${Math.round(x / 3)},${Math.round(z / 3)}`);
+    }
+    if (game.s.load >= game.full) return fx.pop('Bucket full', x, top + 1.3, z);
+    let n = 0, big = false;
+    if (gold && was > 0.3) { // gold lies in the clay and gravel, not the topsoil
+      big = was > 1.2 && steel && random() < 0.06; // a rare nugget, deep down
+      n = big ? 25 + floor(random() * 30) : min(gold.left, was > 1 ? 3 + floor(random() * 4) : 1 + floor(random() * 2));
+      gold.left -= n;
+      fx.burst(big ? 40 : 8, x, top + 0.2, z, GOLD, { up: 5.5, out: 1.2, size: 0.08, life: 1.1 });
+      play(big ? 'cheer' : 'speck', game.s.load);
+      fx.pop(big ? 'A nugget!' : 'Something’s glinting!', x, top + 1.3, z, big);
+      if (gold.left <= 0) { spots.move(gold); this.dog.spot = null; }
+    }
+    game.dig(n);
+    bump('bucket');
+  }
+  findNugget(x, z) {
+    this.nugget.position.set(x, this.valley.height(x, z), z);
+    this.nugget.visible = true;
+    this.rise = 0;
+    this.fx.burst(90, x, this.valley.height(x, z) + 0.6, z, GOLD, { up: 8, out: 3.5, size: 0.12, life: 1.6 });
+    banner('The Welcome Nugget!', '2,217 ounces, shared by 22 miners');
+    this.game.track('nugget');
+    this.turnAt = this.clock + 6;
+  }
+
+  // ---- Panning
+  startPan() {
+    const { you } = this, side = you.z > creekAt(you.x) ? 1 : -1;
+    you.at.z = creekAt(you.x) + side * 2.55;
+    you.face = side > 0 ? PI : 0;
+    this.panning = { n: 0, side: 0 };
+    this.redraw();
+  }
+  swirl(dir) { // dir 0 means whichever way is next
+    const pan = this.panning, { you, fx, game } = this;
+    if (!pan || (dir && dir === pan.side)) return;
+    pan.side = dir || (pan.side === 1 ? -1 : 1);
+    pan.n++;
+    play('splash');
+    const [x, z] = you.front(0.75), y = you.at.y;
+    fx.burst(7, x, y + 0.55, z, WET, { up: 2.6, out: 1.5, size: 0.07, life: 0.5 });
+    if (pan.n >= game.swirls) {
+      this.panning = null;
+      const n = game.wash();
+      if (n) {
+        fx.burst(12 + n * 2, x, y + 0.7, z, GOLD, { up: 5, out: 1.6, size: 0.09, life: 1.2, g: 9 });
+        for (let i = 0; i < min(n, 7); i++) setTimeout(() => play('speck', i), i * 80);
+        fx.pop(`${ounces(n)} of gold!`, x, y + 1.5, z, true);
+        bump('gold');
+      } else { play('no'); fx.pop('Only mud this time', x, y + 1.4, z); }
+    }
+    this.redraw();
+  }
+
+  // ---- People
+  say(body, text) { this.talk = { body, text, until: this.clock + 4.5 }; }
+  // What the action key does where you are standing: [label, action], or null.
+  offer() {
+    if (this.panning) return null;
+    const { you, game } = this;
+    if (game.wants('choice') && hypot(you.x - HILL.x, you.z - HILL.z) < 4) return ['Join the meeting', () => this.meeting()];
+    const who = this.staff.filter((w) => w.reach && hypot(w.at[0] - you.x, w.at[1] - you.z) < w.reach).sort((a, b) => hypot(a.at[0] - you.x, a.at[1] - you.z) - hypot(b.at[0] - you.x, b.at[1] - you.z))[0];
+    if (who) return this.business(who) ?? ['Talk', () => this.chat(who)];
+    if (byCreek(you.x, you.z, 3.4) && game.s.load) return [game.s.cradle ? 'Wash with your cradle' : 'Wash your dirt', () => this.startPan()];
+    return null;
+  }
+  chat(who) {
+    this.say(who.body, who.says[this.game.year]);
+    this.game.track('story', 1, who.id);
+  }
+  buy(who, ok, thanks, tooDear) {
+    if (!ok) { play('no'); return this.say(who.body, tooDear); }
+    play('cheer');
+    bump('cash');
+    this.fx.burst(30, this.you.x, this.you.at.y + 1.4, this.you.z, GOLD, { up: 6, out: 3, size: 0.09 });
+    this.say(who.body, thanks);
+    this.you.strong = this.game.s.steel;
+  }
+  sold(who, pence, words) {
+    play('coin');
+    bump('cash');
+    this.say(who.body, words);
+    return pence;
+  }
+  business(who) {
+    const { game } = this, { s, year } = game;
+    if (who.signs && game.wants('sign') && !game.seen('sign', who.id)) return ['Ask for a signature', () => { this.say(who.body, who.says[1853]); play('speck', 2); game.track('sign', 1, who.id); }];
+    const paying = who.id === 'officer' && !s.right && s.pence >= RIGHT;
+    if (year === 1855 && !paying && game.wants('story') && !game.seen('story', who.id) && !(who.id === 'keeper' && s.specks)) return ['Hear their story', () => this.chat(who)];
+    switch (who.id) {
+      case 'keeper':
+        return s.specks ? ['Sell your gold', () => { const n = s.specks, got = game.sellStore(); this.sold(who, got, `That’s ${ounces(n)}. Here’s ${money(got)} for it.`); }] : null;
+      case 'smith':
+        if (!s.steel) return [`New steel, ${money(STEEL)}`, () => this.buy(who, game.buySteel(), 'There! She’ll cut through clay like butter.', `New steel is ${money(STEEL)}. Come back when you’ve sold some gold.`)];
+        if (!s.cradle && year >= 1852) return [`Cradle, ${money(CRADLE)}`, () => this.buy(who, game.buyCradle(), 'Rock it like a baby and the gold stays behind.', `A cradle is ${money(CRADLE)}. It washes twice as much dirt.`)];
+        return null;
+      case 'officer':
+        if (year === 1854 && !s.licence) return [`Licence, ${money(LICENCE)}`, () => {
+          const ok = game.buyLicence();
+          this.buy(who, ok, 'Keep it on you. A trooper may ask for it.', 'One pound for one month. No licence, no digging!');
+          if (ok) this.cards.show({ kind: 'paper', title: 'Your gold licence', text: 'It costs £1 for one month. You pay the same whether you find gold or not, and you still can’t vote.', buttons: [['Keep it safe']] });
+        }];
+        if (year >= 1855 && !s.right) return [`Miner’s right, ${money(RIGHT)}`, () => {
+          const ok = game.buyRight();
+          this.buy(who, ok, 'That’s good for a whole year.', 'It’s one pound for the whole year. Come back when you have it.');
+          if (ok) this.cards.show({ kind: 'paper', title: 'Your miner’s right', text: 'It costs £1 for a whole year, not a month. You may dig for gold, and now you have a vote.', buttons: [['Keep it safe']] });
+        }];
+        return null;
+      case 'guard':
+        if (!s.specks || s.sent) return null;
+        return [`Send gold, fee ${money(game.fee)}`, () => {
+          const got = game.sendEscort();
+          if (!got) { play('no'); return this.say(who.body, 'The fee would eat all of that. Bring me more.'); }
+          this.sold(who, got, `Locked in the strongbox. You’ll get ${money(got)} when we’re back.`);
+        }];
+      case 'buyer':
+        return s.specks ? ['Sell at the Melbourne price', () => { if (this.gang.active) this.gang.flee(); const got = game.sellCity(); this.sold(who, got, `You made it! ${money(got)}, the full Melbourne price.`); }] : null;
+      default: return null;
+    }
+  }
+  meeting() {
+    const pick = (option) => () => {
+      this.cards.show({ title: 'The Eureka Stockade', text: EUREKA.after[option], more: EUREKA.real, source: EUREKA.source, buttons: [['Carry on', () => this.game.choose(option)]] });
+    };
+    this.cards.show({ title: EUREKA.title, text: EUREKA.text, buttons: Object.entries(EUREKA.options).map(([k, label]) => [label, pick(k)]) });
+  }
+
+  // ---- Trouble
+  huntEvents() {
+    const shout = (text) => { if (!this.game.s.licence) this.fx.pop(text, this.hunt.x, this.valley.height(this.hunt.x, this.hunt.z) + 3.2, this.hunt.z); };
+    return {
+      warn: () => { play('alarm'); banner('Joe! Joe!', this.game.s.licence ? 'Troopers are coming to check licences' : 'That’s the diggers’ warning: troopers are coming!'); this.redraw(); },
+      start: () => { play('spot'); this.redraw(); },
+      spot: () => { if (!this.game.s.licence) play('spot'); shout('You there! Stop!'); },
+      lose: () => { if (!this.game.s.licence) play('phew'); shout('Where did they go?'); },
+      hoof: (near) => { if (near > 0) play('hoof', near); },
+      caught: () => {
+        if (this.game.s.licence) { play('coin'); return this.say(this.hunt.rider, 'Licence? All in order. Good day to you.'); }
+        this.caught = true;
+        this.panning = null;
+        play('no');
+        const took = this.game.caught();
+        this.you.put(1.1, -1, PI + 0.6);
+        this.view.jumpTo(this.you);
+        this.cards.show({ title: 'Caught with no licence!', text: `${took ? `The fine takes your ${money(took)}.` : 'You have no money for the fine, so you spend a night in the lock-up.'} In real life the fine was up to £5, and half of it could go to the officer who caught you.`, buttons: [['Back to digging']] });
+      },
+      end: () => {
+        const what = this.game.huntOver(this.caught);
+        if (what === 'escaped') banner('You got away!', 'The trooper gave up');
+        if (what === 'expired') banner('Your licence has run out', 'Another month costs another £1');
+        this.caught = false;
+        this.huntAt = this.clock + between(60, 90);
+        this.redraw();
+      },
+    };
+  }
+  gangEvents() {
+    return {
+      spring: () => { play('alarm'); banner('Bail up!', 'Bushrangers want your gold'); this.redraw(); },
+      scared: (m) => { play('bark'); this.fx.pop('Call off that dog!', m.x, this.valley.height(m.x, m.z) + 2.3, m.z); this.redraw(); },
+      caught: () => {
+        const n = this.game.robbed();
+        this.robAt = this.clock + 40;
+        play('robbed');
+        this.fx.burst(24, this.you.x, this.you.at.y + 1, this.you.z, GOLD, { up: 5, out: 3, size: 0.09 });
+        this.cards.show({ title: 'Robbed!', text: `The bushrangers take your ${ounces(n)} of gold. Dig some more, then try again or send it with the escort.`, buttons: [['Dig up some more']] });
+      },
+      end: () => { this.robAt = this.clock + 60; play('phew'); if (this.game.s.specks) this.fx.pop('They’ve run off!', this.you.x, this.you.at.y + 2.2, this.you.z, true); this.redraw(); },
+    };
+  }
+  watchRoad() {
+    const { you, game } = this, far = hypot(you.x - COACH.x, you.z - COACH.z);
+    if (game.year < 1853 || game.year > 1854 || game.s.specks < LOADED || this.panning || this.gang.active || this.hunt.active || this.clock < this.robAt) return;
+    if (far > 9 && far < 17 && !inCamp(you.x, you.z) && onRoad(you.x, you.z, 5)) this.gang.spring(atan2(COACH.x - you.x, COACH.z - you.z));
+  }
+
+  // ---- Every moment
+  tick(dt, input) {
+    this.clock += dt;
+    const { you, game, dog, view } = this, was = this.hidden, steer = input.steer;
+    this.idle = input.idle;
+    you.move(dt, { steer, camera: view.yaw, dig: input.dig, still: !!this.panning, aim: input.dig && this.spots.at(...you.front()) });
+    view.follow(dt, steer, you.moving);
+    dog.move(dt, you, you.face, this.spots, { foe: this.gang.closest, seek: !this.panning && !this.gang.chasing && game.s.load < game.full && game.s.specks < 5 && game.year !== 1858 });
+    this.roos.move(dt, you);
+    game.tick(dt);
+    this.watchRoad();
+    this.gang.move(dt);
+    if (this.clock > this.huntAt && !this.gang.active) { this.huntAt = Infinity; this.hunt.warn(); }
+    this.hunt.move(dt);
+    this.fx.move(dt);
+    if (this.nugget.visible) {
+      this.rise = min(1, this.rise + dt * 0.5);
+      this.nugget.position.y = this.valley.height(this.nugget.position.x, this.nugget.position.z) + 0.3 + this.rise * 2.6;
+      this.nugget.rotation.y += dt * 1.5;
+    }
+    if (this.talk && (this.clock > this.talk.until || hypot(this.talk.body.stand.position.x - you.x, this.talk.body.stand.position.z - you.z) > 4.5)) this.talk = null;
+    if (this.hunt.active && this.hidden !== was) this.redraw();
+    if (this.clock > this.turnAt && !this.danger && !this.panning && !this.talk) this.turnYear();
+  }
+  pose(t) {
+    const { you } = this;
+    you.pose(t, this.panning ? { action: 'pan', t: this.panning.n * 0.32 + t * 0.25 } : this.hunt.active && this.hidden ? { action: 'hide', t } : null);
+    for (const w of this.staff) if (hypot(w.at[0] - you.x, w.at[1] - you.z) < 24) w.body.pose(t);
+    this.dog.pose(t);
+    this.hunt.pose(t);
+    this.gang.pose(t);
+    this.valley.pose(t);
+  }
+}

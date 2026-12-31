@@ -1,0 +1,67 @@
+// You: running, jumping, and swinging a shovel. What a shovelful means is decided elsewhere.
+import { WATER } from '../world/terrain.js';
+
+const { sin, cos, max, min, hypot, atan2, PI } = Math;
+const clamp = (v, a, b) => min(b, max(a, v));
+const angle = (a) => atan2(sin(a), cos(a));
+const EDGE = 25.5, REACH = 1.15;
+
+export class Player {
+  constructor(person, valley, on) { // on: { strike(x, z), step(wet), jump(), land() }
+    Object.assign(this, { person, valley, on, at: person.stand.position, face: PI, vy: 0, air: false, squash: 0, run: 0, swing: 0, bitten: false, stride: 0, moving: false, strong: false });
+  }
+  get x() { return this.at.x; }
+  get z() { return this.at.z; }
+  front(d = REACH) { return [this.at.x + sin(this.face) * d, this.at.z + cos(this.face) * d]; }
+  put(x, z, face = this.face) { this.at.set(x, this.valley.height(x, z), z); this.face = face; this.air = false; this.swing = 0; }
+  jump() {
+    if (this.air) return;
+    this.vy = 7.2;
+    this.air = true;
+    this.on.jump();
+  }
+  // steer: { x, y } from the keys, camera: where the view points, dig: is the button held, still: busy panning
+  move(dt, { steer, camera, dig, still, aim }) {
+    const { at, valley } = this, digging = !still && !this.air && (dig || this.swing > 0);
+    this.moving = !still && !digging && !!(steer.x || steer.y);
+    if (this.moving) {
+      const want = camera + atan2(-steer.x, steer.y), wet = valley.height(at.x, at.z) < WATER - 0.1, v = wet ? 3 : 6;
+      this.face += angle(want - this.face) * min(1, dt * 14);
+      at.x += sin(want) * v * dt;
+      at.z += cos(want) * v * dt;
+      this.run += dt * (wet ? 0.8 : 1.35);
+      this.stride += dt;
+      if (this.stride > 0.27 && !this.air) { this.stride = 0; this.on.step(wet); }
+    }
+    const d = hypot(at.x, at.z);
+    if (d > EDGE) { at.x *= EDGE / d; at.z *= EDGE / d; }
+    for (const o of valley.solid) {
+      const q = hypot(at.x - o.x, at.z - o.z), r = o.r + 0.3;
+      if (q < r && q > 0) { at.x = o.x + ((at.x - o.x) / q) * r; at.z = o.z + ((at.z - o.z) / q) * r; }
+    }
+    const floor = max(valley.height(at.x, at.z), WATER - 0.55);
+    if (this.air) {
+      this.vy -= 20 * dt;
+      at.y += this.vy * dt;
+      if (at.y <= floor && this.vy < 0) { this.air = false; this.squash = 0.22; this.on.land(floor); }
+    } else if (at.y - floor > 0.7) { this.air = true; this.vy = 0; }
+    if (!this.air) at.y += (floor - at.y) * min(1, dt * 16);
+
+    if (digging) { // one swing: down, bite, lift
+      this.swing += dt * (this.strong ? 2.1 : 1.65);
+      if (this.swing > 0.22 && !this.bitten) { this.bitten = true; this.on.strike(...this.front()); }
+      if (this.swing >= 1) { this.swing = 0; this.bitten = false; }
+      if (aim && this.swing < 0.05) this.face += clamp(angle(atan2(aim.x - at.x, aim.z - at.z) - this.face), -0.2, 0.2) * 0.3;
+    }
+    this.digging = digging;
+    this.squash = max(0, this.squash - dt * 1.6);
+  }
+  pose(t, special) { // special: 'pan' or 'hide'
+    const { person } = this, q = this.air ? clamp(this.vy * 0.018, -0.08, 0.12) : -this.squash;
+    person.root.rotation.y = this.face;
+    person.root.scale.set(1.05 * (1 - q * 0.6), 1.05 * (1 + q), 1.05 * (1 - q * 0.6));
+    person.shadow.position.set(this.at.x, this.valley.height(this.at.x, this.at.z) + 0.05, this.at.z);
+    person.action = special?.action ?? (this.digging ? 'dig' : this.air || this.moving ? 'walk' : 'idle');
+    person.pose(special ? special.t : person.action === 'walk' ? (this.air ? 0.18 : Math.floor(this.run * 16) / 16) : person.action === 'dig' ? this.swing / 0.55 : t);
+  }
+}

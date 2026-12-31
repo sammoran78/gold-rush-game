@@ -1,0 +1,109 @@
+// The story, year by year. Everything under `real` happened; each one names its source.
+// A goal counts events from the rules: { on: event name, count, text, hint, cost }.
+// A goal marked `last` opens only when the others are done.
+import { POUND, SHILLING } from './money.js';
+
+export const STEEL = 2.5 * SHILLING; // sourced: 2s 6d a tool point in 1852
+export const CRADLE = 10 * SHILLING; // made up for play
+export const LICENCE = POUND, RIGHT = POUND;
+
+export const CHAPTERS = [
+  {
+    year: 1851,
+    title: 'The rush begins',
+    real: {
+      headline: 'Gold is found near Ballarat',
+      text: 'In August 1851, gold was found at Buninyong and then Ballarat. By October, about 1,000 cradles were at work near Ballarat.',
+      source: ['National Museum of Australia', 'https://nma.gov.au/defining-moments/resources/gold-rushes'],
+    },
+    goals: [
+      { id: 'first-gold', on: 'gold', count: 5, text: 'Wash your first gold', hint: 'Follow your dog and dig where it barks' },
+      { id: 'first-sale', on: 'sale', text: 'Sell it at the general store', hint: 'Take your gold to the general store' },
+      { id: 'steel', on: 'steel', cost: STEEL, text: 'Put new steel on your shovel', hint: 'Ask the shovel maker for new steel' },
+    ],
+    valley: { trees: 46, tents: 1, windlasses: 0, sheep: 5, wear: 0, mud: 0, store: 'store', smith: 'smith' },
+  },
+  {
+    year: 1852,
+    title: 'The world arrives',
+    real: {
+      headline: 'Almost 100,000 newcomers',
+      text: 'Victoria’s population grew by almost 100,000 in a single year. Every digger had to pay 30 shillings a month for a licence, whether they found gold or not.',
+      source: ['Gold rushes of the 1850s, Governor of Victoria', 'https://www.governor.vic.gov.au/sites/default/files/2024-04/gold_rushes_of_the_1850s.pdf'],
+    },
+    goals: [
+      { id: 'cradle', on: 'cradle', cost: CRADLE, text: 'Buy a cradle', hint: 'Buy a cradle from the shovel maker' },
+      { id: 'gold-1852', on: 'gold', count: 20, text: 'Wash 0.20 oz of gold', hint: 'Follow your dog and dig where it barks' },
+      { id: 'escort', on: 'escort', gold: 8, text: 'Send gold with the escort', hint: 'Take your gold to the escort cart by the commissioner’s tent' },
+    ],
+    valley: { trees: 36, tents: 4, windlasses: 1, sheep: 2, wear: 0.3, mud: 0.25, store: 'store', smith: 'smith' },
+  },
+  {
+    year: 1853,
+    title: 'Trouble on the roads',
+    real: {
+      headline: 'The McIvor escort robbery',
+      text: 'On 20 July 1853, bushrangers held up a gold escort and took more than 2,000 ounces. In August, over 5,000 Bendigo diggers signed a petition for a cheaper licence, and their delegates came to Ballarat.',
+      source: ['Eurekapedia', 'https://eurekapedia.org/Eureka_Timeline'],
+    },
+    goals: [
+      { id: 'bedrock', on: 'bedrock', count: 2, text: 'Dig 2 holes down to solid rock', hint: 'Keep digging one hole until you hit rock' },
+      { id: 'petition', on: 'sign', count: 3, text: 'Get 3 names on the petition', hint: 'Ask the diggers and the shovel maker to sign' },
+      { id: 'coach', on: 'coach', gold: 8, text: 'Carry gold to the Melbourne coach', hint: 'Follow the track to the Melbourne coach, and watch for bushrangers' },
+    ],
+    valley: { trees: 26, tents: 7, windlasses: 3, sheep: 0, wear: 0.6, mud: 0.6, store: 'storeTimber', smith: 'smith' },
+  },
+  {
+    year: 1854,
+    title: 'Eureka',
+    real: {
+      headline: 'Licence hunts and the Eureka flag',
+      text: 'The licence now cost £1 a month. From September 1854, troopers were ordered to hunt for licences twice a week. On 29 November, diggers raised the Eureka flag on Bakery Hill and some burned their licences.',
+      source: ['Eurekapedia', 'https://eurekapedia.org/Eureka_Timeline'],
+    },
+    goals: [
+      { id: 'hunt', on: 'safe', text: 'Escape a licence hunt, or pay £1', hint: 'Dig gold, and listen for the diggers’ warning: “Joe!”' },
+      { id: 'gold-1854', on: 'gold', count: 20, text: 'Wash 0.20 oz of gold', hint: 'Follow your dog and dig where it barks' },
+      { id: 'eureka', on: 'choice', last: true, text: 'Go to the meeting at the flag', hint: 'Join the crowd under the blue flag' },
+    ],
+    valley: { trees: 16, tents: 10, windlasses: 5, sheep: 0, wear: 0.85, mud: 0.85, store: 'storeTimber', smith: 'smithTimber', flag: true },
+  },
+  {
+    year: 1855,
+    title: 'A fairer deal',
+    real: {
+      headline: 'The miner’s right',
+      text: 'The hated licence was abolished in 1855. Instead, a miner’s right cost £1 for a whole year and gave its owner a vote. In November, the Eureka leader Peter Lalor was elected to parliament.',
+      source: ['Eurekapedia', 'https://eurekapedia.org/Eureka_Timeline'],
+    },
+    goals: [
+      { id: 'right', on: 'right', cost: RIGHT, text: 'Buy a miner’s right', hint: 'Buy a miner’s right at the commissioner’s tent' },
+      { id: 'stories', on: 'story', count: 4, text: 'Hear how 4 people’s lives have changed', hint: 'Talk to people around the camp' },
+    ],
+    valley: { trees: 11, tents: 8, windlasses: 6, sheep: 0, wear: 0.95, mud: 1, store: 'storeTimber', smith: 'smithBig' },
+  },
+  {
+    year: 1858,
+    title: 'The Welcome Nugget',
+    real: {
+      headline: 'A giant nugget at Ballarat',
+      text: 'In 1858, a group of 22 miners at Ballarat found the Welcome Nugget. It weighed 2,217 ounces, or 63 kilograms, and sold for more than £10,000.',
+      source: ['State Library Victoria', 'https://ergo.slv.vic.gov.au/explore-history/golden-victoria/finding-gold/richest-discoveries'],
+    },
+    goals: [{ id: 'welcome', on: 'nugget', text: 'Dig up the Welcome Nugget', hint: 'Go to the red flag and dig right down to the rock' }],
+    valley: { trees: 8, tents: 5, windlasses: 6, sheep: 0, wear: 1, mud: 1, store: 'storeTimber', smith: 'smithBig', marker: true },
+  },
+];
+
+// The choice under the flag. Both lead to the same true ending: nobody plays the battle.
+export const EUREKA = {
+  title: 'What will you do?',
+  text: 'The diggers want a vote, and an end to the licence and the hunts. Some are building a stockade. Soldiers are on their way.',
+  options: { join: 'Stand with the diggers', stay: 'Stay at my claim' },
+  after: {
+    join: 'You swear to stand with the diggers, but you’re away fetching food when it happens.',
+    stay: 'You stay at your claim. Just before dawn, you hear the shooting.',
+  },
+  real: 'On 3 December 1854, soldiers and police attacked the Eureka Stockade at dawn. It was over in about 20 minutes. At least 22 miners and five soldiers died. Thirteen diggers were tried for treason, and none was found guilty of it.',
+  source: ['National Museum of Australia', 'https://nma.gov.au/defining-moments/resources/eureka-stockade'],
+};

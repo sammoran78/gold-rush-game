@@ -1,22 +1,24 @@
-# gold-rush-game
+# Gold Rush
 
-A browser game about the Victorian gold rush, for Years 5–6 on school Chromebooks.
-
-This is the main screen design, in the 2.5D look: toon-shaded 3D people, buildings and trees on painted ground, seen from a fixed 45 degree camera.
+A 3D browser game about the Victorian gold rush, for Years 5–6 on school Chromebooks. You dig near Ballarat from 1851 to 1858, and each year has goals and a real event.
 
 - `npm install`, then `npm run dev` to work on it
-- `npm run build` writes two self-contained pages: `dist/index.html` (the screen seen from above) and `dist/dig.html` (the 3D digging test)
+- `npm test` checks the rules and the story
+- `npm run build` writes the whole game to one file, `dist/index.html`
 
-| File | What it does |
+## How it fits together
+
+| Folder | What is in it |
 | --- | --- |
-| `src/shapes.js` | The shared toon shading and basic shapes |
-| `src/character.js` | Builds the 3D people and poses their animations |
-| `src/world.js` | Builds the 3D tents, shops, trees and tools, and the creek channel |
-| `src/paint.js` | Paints the ground |
-| `src/towns.js` | The creek in 1851, 1853 and 1854: buildings, people, speech and panel text |
-| `src/main.js` | Lays out the scene, camera, walking and controls |
-| `src/dig.js` | The 3D digging test: controls, camera, dog, kangaroos, digging, panning and selling |
-| `src/hunt.js` | Licence hunts: the mounted trooper, searching, chasing and giving up |
-| `src/rob.js` | Bushrangers who ambush you on the Melbourne road |
-| `src/terrain.js` | Ground that can be dug, with layers of soil |
-| `src/sound.js` | Sound effects made in code |
+| `src/core/` | The rules, with no graphics. `chapters.js` holds every year, goal, real event and source. `rules.js` handles digging, selling, buying, hunts and progress. `money.js` and `save.js` do what they say |
+| `src/world/` | The valley: diggable ground, scenery for each year, and where gold is hidden |
+| `src/actors/` | You, the townspeople and what they say (`cast.js`), the dog and kangaroos, the trooper, the bushrangers |
+| `src/ui/` | Panels, cards, controls, camera, effects, sound and styles |
+| `src/play.js` | Joins the rules to the valley |
+| `src/main.js` | Start screen and the clock |
+
+To change the story, edit `src/core/chapters.js` for years, goals and facts, and `src/actors/cast.js` for what people say.
+
+## What is real
+
+Text under `real` in `chapters.js` is sourced. These are made up for play: gold prices, the cradle's price, the escort's 45-second trip, a licence lasting four hunts, hiding from troopers in holes, and everything people say. The Wadawurrung and Chinese characters are placeholders until consultants have reviewed them.

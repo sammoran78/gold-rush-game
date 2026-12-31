@@ -6,6 +6,16 @@ export const SIZE = 60, CELL = 0.4, N = SIZE / CELL, HALF = SIZE / 2;
 export const creekAt = (x) => -10 + 2.2 * Math.sin(x * 0.16);
 export const WATER = -0.5, DEEPEST = 1.9;
 const { sin, cos, hypot, min, max } = Math;
+const TONES = ['#c98a55', '#d49a62', '#9fa04f', '#8a9447'].map((t) => new THREE.Color(t));
+
+// Where things are in the valley
+export const COACH = { x: 18.5, z: 16.5 }, HILL = { x: 13.5, z: 3.5 };
+export const inCamp = (x, z, r = 7.5) => hypot((x + 9) * 0.8, z + 1.5) < r;
+export const byCreek = (x, z, d) => Math.abs(z - creekAt(x)) < d;
+export const onRoad = (x, z, d) => { // the track from the camp to the Melbourne coach
+  const t = min(1, max(0, (x * COACH.x + (z - 1) * (COACH.z - 1)) / (COACH.x ** 2 + (COACH.z - 1) ** 2)));
+  return hypot(x - COACH.x * t, z - 1 - (COACH.z - 1) * t) < d;
+};
 const smooth = (a, b, x) => { const t = min(1, max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
 
 function wild(x, z) {
@@ -23,17 +33,11 @@ export class Terrain {
     const n = (N + 1) ** 2;
     this.first = new Float32Array(n);
     this.h = new Float32Array(n);
-    const pos = new Float32Array(n * 3), color = new Float32Array(n * 3), idx = [], c = new THREE.Color();
-    const tones = ['#c98a55', '#d49a62', '#9fa04f', '#8a9447'].map((t) => new THREE.Color(t));
+    const pos = new Float32Array(n * 3), color = new Float32Array(n * 3), idx = [];
     for (let j = 0; j <= N; j++) for (let i = 0; i <= N; i++) {
       const k = at(i, j), x = i * CELL - HALF, z = j * CELL - HALF, h = wild(x, z);
       this.first[k] = this.h[k] = h;
       pos.set([x, h, z], k * 3);
-      const patch = sin(x * 0.45 + sin(z * 0.3) * 2) + cos(z * 0.5 + x * 0.15) + 0.5 * sin(x * 1.7) * sin(z * 1.5);
-      const u = Math.min(1, Math.max(0, (x * 18.5 + (z - 1) * 15.5) / (18.5 ** 2 + 15.5 ** 2))), road = hypot(x - 18.5 * u, z - 1 - 15.5 * u) < 1.2; // the track to the Melbourne coach
-      const worn = road || hypot((x + 9) * 0.8, z + 1.5) < 6 || Math.abs(z - creekAt(x)) < 3.1;
-      c.copy(tones[worn ? (patch > 0.4 ? 1 : 0) : patch > 0.5 ? 3 : patch > -0.5 ? 2 : patch > -1.2 ? 1 : 0]);
-      c.toArray(color, k * 3);
       if (i < N && j < N) idx.push(k, at(i, j + 1), at(i + 1, j), at(i + 1, j), at(i, j + 1), at(i + 1, j + 1));
     }
     const g = (this.geo = new THREE.BufferGeometry());
@@ -42,7 +46,6 @@ export class Terrain {
     g.setAttribute('color', new THREE.BufferAttribute(color, 3));
     g.setAttribute('dug', new THREE.BufferAttribute(new Float32Array(n), 1));
     g.setIndex(idx);
-    this.refresh(0, N, 0, N);
     const m = toon.clone();
     m.uniforms.fogFar.value = toon.uniforms.fogFar.value;
     m.vertexShader = m.vertexShader.replace('void main() {', 'attribute float dug; varying float deep; varying vec3 w; void main() { deep = dug; w = position;');
@@ -56,6 +59,21 @@ export class Terrain {
           if (e > 1.1) base = mix(vec3(0.42, 0.37, 0.3), vec3(0.7, 0.62, 0.48), step(0.35, sin(w.x * 17.0) * sin(w.z * 19.0)));`)
       .replace('c * (', 'base * (');
     this.mesh = new THREE.Mesh(g, m);
+  }
+
+  // Fill in every hole and repaint the ground. `wear` runs from 0, grassy, to 1, bare earth.
+  reset(wear) {
+    this.h.set(this.first);
+    const { color } = this.geo.attributes, c = new THREE.Color();
+    for (let j = 0; j <= N; j++) for (let i = 0; i <= N; i++) {
+      const x = i * CELL - HALF, z = j * CELL - HALF;
+      const patch = sin(x * 0.45 + sin(z * 0.3) * 2) + cos(z * 0.5 + x * 0.15) + 0.5 * sin(x * 1.7) * sin(z * 1.5) - wear * 1.7;
+      const worn = onRoad(x, z, 1.2) || inCamp(x, z, 6) || Math.abs(z - creekAt(x)) < 3.1 + wear;
+      c.copy(TONES[worn ? (patch > 0.4 - wear * 1.7 ? 1 : 0) : patch > 0.5 ? 3 : patch > -0.5 ? 2 : patch > -1.2 ? 1 : 0]);
+      color.setXYZ(at(i, j), c.r, c.g, c.b);
+    }
+    color.needsUpdate = true;
+    this.refresh(0, N, 0, N);
   }
 
   height(x, z) {

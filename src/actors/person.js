@@ -1,6 +1,6 @@
 // Toon-shaded 3D people, built from simple shapes and posed in code.
 import * as THREE from 'three';
-import { V, part, mesh, cyl, ball, box, cap } from './shapes.js';
+import { V, part, mesh, cyl, ball, box, cap } from '../world/shapes.js';
 
 const DOWN = V(0, -1, 0);
 const { sin, cos, max, min, PI } = Math;
@@ -39,9 +39,7 @@ export class Person {
     this.phase = o.phase ?? 0;
     this.action = o.action ?? 'idle';
     this.root = new THREE.Group();
-    // Leaning people back shows faces that a true 45 degree view would hide under hats.
-    this.stand = new THREE.Group();
-    this.stand.rotation.x = this.o.upright ? 0 : -0.42;
+    this.stand = new THREE.Group(); // where they are; root is which way they face
     this.stand.add(this.root);
     this.hips = new THREE.Group();
     this.torso = new THREE.Group();

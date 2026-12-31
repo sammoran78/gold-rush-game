@@ -33,7 +33,8 @@ export class Ambush {
     this.w.on.spring(this.men[0]);
   }
   flee() { for (const m of this.men) if (m.state !== 'off') m.state = 'flee'; this.t = 0; }
-  show() { for (const m of this.men) m.who.stand.visible = m.who.blob.visible = m.state !== 'off'; }
+  stop() { for (const m of this.men) m.state = 'off'; this.show(); }
+  show() { for (const m of this.men) m.who.stand.visible = m.who.shadow.visible = m.state !== 'off'; }
   move(dt) {
     if (!this.active) return;
     const { you, dog, H, solid, on } = this.w;
@@ -69,7 +70,7 @@ export class Ambush {
       m.who.action = moving ? 'walk' : 'idle';
       m.who.stand.position.set(m.x, y, m.z);
       m.who.root.rotation.y = m.face;
-      m.who.blob.position.set(m.x, y + 0.05, m.z);
+      m.who.shadow.position.set(m.x, y + 0.05, m.z);
       m.who.pose(moving ? Math.floor(m.run * 16) / 16 : t);
     }
   }
