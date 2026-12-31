@@ -41,7 +41,7 @@ export class Person {
     this.root = new THREE.Group();
     // Leaning people back shows faces that a true 45 degree view would hide under hats.
     this.stand = new THREE.Group();
-    this.stand.rotation.x = -0.42;
+    this.stand.rotation.x = this.o.upright ? 0 : -0.42;
     this.stand.add(this.root);
     this.hips = new THREE.Group();
     this.torso = new THREE.Group();

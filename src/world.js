@@ -76,7 +76,7 @@ function shop(w, d, big, face = -0.42) {
   return turn(p, face);
 }
 
-function gum(tall) {
+export function gum(tall, fine = 16, puff = 1) { // puff: how rounded the leaf clumps are
   const h = tall ? 3.5 : 2.9, B = '#e6d9be', p = [];
   p.push(part(cyl(0.12, 0.2, h * 0.62, 9), B, [0.05, h * 0.31, 0], [0, 0, -0.05]));
   p.push(part(cyl(0.2, 0.3, 0.16, 9), '#cdbb98', [0, 0.07, 0]));
@@ -86,9 +86,9 @@ function gum(tall) {
   for (const t of tips) p.push(rod(fork, t, 0.065, B));
   const greens = ['#7d8a48', '#6b7a3f', '#8d9a54', '#6f7f42', '#98a45e'];
   tips.forEach((t, i) => p.push( // wide, flat clumps with gaps between, as on a river gum
-    part(ball(0.7, 16), greens[i], [t[0], t[1] + 0.1, t[2]], [0, i, 0.06 * (i - 2)], [1.12, 0.4, 0.9]),
-    part(ball(0.42, 14), greens[(i + 2) % 5], [t[0] * 1.35 + 0.22, t[1] - 0.1, t[2] * 1.3 + 0.25], [0, i, 0], [1.1, 0.42, 1]),
-    part(ball(0.36, 14), greens[(i + 4) % 5], [t[0] - 0.42, t[1] + 0.02, t[2] + 0.36], [0, i, 0], [1.1, 0.42, 1]),
+    part(ball(0.7, fine), greens[i], [t[0], t[1] + 0.1, t[2]], [0, i, 0.06 * (i - 2)], [1.12, 0.4 * puff, 0.9]),
+    part(ball(0.42, fine - 2), greens[(i + 2) % 5], [t[0] * 1.35 + 0.22, t[1] - 0.1, t[2] * 1.3 + 0.25], [0, i, 0], [1.1, 0.42 * puff, 1]),
+    ...(fine < 12 ? [] : [part(ball(0.36, 14), greens[(i + 4) % 5], [t[0] - 0.42, t[1] + 0.02, t[2] + 0.36], [0, i, 0], [1.1, 0.42, 1])]),
   ));
   return p;
 }
@@ -168,16 +168,17 @@ function board([lines, x, y, z, w, h, face]) {
   const at = place([0, 0, 0], [0, face, 0]).multiply(place([x, y, z])); // measured from the front wall
   const plank = part(box(w + 0.06, h + 0.06, 0.07), DARK);
   plank.applyMatrix4(at);
-  const text = new THREE.PlaneGeometry(w, h).translate(0, 0, 0.045).applyMatrix4(at).applyMatrix4(LEAN);
+  const text = new THREE.PlaneGeometry(w, h).translate(0, 0, 0.045).applyMatrix4(at);
   return { plank, text, map: texture(c) };
 }
 
 const built = {};
-export function model(name) {
+export function model(name, lean = LEAN) {
   const b = (built[name] ??= (() => {
     const [parts, info] = MODELS[name]();
     const sign = info.sign && board(info.sign);
-    return { geo: merge(sign ? [...parts, sign.plank] : parts).applyMatrix4(LEAN), sign, info };
+    sign?.text.applyMatrix4(lean);
+    return { geo: merge(sign ? [...parts, sign.plank] : parts).applyMatrix4(lean), sign, info };
   })());
   const m = new THREE.Mesh(b.geo, toon.clone()); // its own material, so it can fade when someone walks behind it
   if (b.sign) m.add(new THREE.Mesh(b.sign.text, new THREE.MeshBasicMaterial({ map: b.sign.map, transparent: true })));

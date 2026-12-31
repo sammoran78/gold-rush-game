@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Gold rush digging test</title>
+<meta name="claude:search" content="A playable 3D test for a gold rush game. Run and jump around a creek valley in a cartoon style, follow your dog, dig real holes in the ground, wash the dirt in the creek, then sell the gold and improve your shovel.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+:root{color-scheme:light;--ink:#2b1a14;--cream:#fff6df;--gold:#ffc93c}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;overflow:hidden;background:#7fb0c0}
+body{font:700 22px/1.2 Rokkitt,Rockwell,Georgia,serif;color:var(--ink);user-select:none;-webkit-user-select:none}
+button{font:inherit;color:inherit;border:0;cursor:pointer;touch-action:none}
+[hidden]{display:none!important}
+:focus-visible{outline:4px solid #fff;outline-offset:2px}
+#game{position:relative;width:100%;height:100%}
+#view{display:block;width:100%;height:100%;touch-action:none}
+#top{position:absolute;top:14px;left:14px;display:flex;flex-wrap:wrap;gap:8px}
+#top div{display:flex;align-items:center;gap:9px;background:var(--cream);border-radius:24px;padding:7px 18px 5px 9px;min-height:46px;font-size:25px}
+#top span{display:inline-block}
+.dot{width:28px;height:28px;border-radius:50%;background:var(--gold);box-shadow:inset -4px -4px 0 #e09a1c}
+.dot.coin{background:#cfd6d6;box-shadow:inset -4px -4px 0 #95a0a2}
+#bucket{display:flex!important;gap:4px}
+#bucket i{width:15px;height:24px;border-radius:4px;background:#dcc9a2}
+#bucket i.on{background:#8a5230}
+#low{position:absolute;left:14px;right:14px;bottom:16px;display:flex;flex-direction:column;align-items:center;gap:16px;pointer-events:none}
+#low>*{pointer-events:auto}
+#goal{background:var(--ink);color:var(--cream);border-radius:24px;padding:11px 24px 8px;max-width:100%;text-align:center;text-wrap:balance}
+#act{background:var(--gold);border-radius:28px;min-height:54px;padding:6px 26px 4px 10px;font-size:26px;display:flex;align-items:center;gap:12px;box-shadow:0 5px 0 #b97a12;white-space:nowrap}
+kbd{font:inherit;background:var(--cream);border-radius:9px;min-width:38px;padding:5px 10px 2px;text-align:center;display:inline-block}
+#act kbd{border-radius:20px}
+#pan{width:min(430px,100%);background:var(--cream);border-radius:22px;padding:14px 20px 16px;text-align:center;font-size:25px}
+#pan div{height:20px;border-radius:10px;background:#dcc9a2;margin-top:10px;overflow:hidden}
+#fill{display:block;height:100%;width:0;background:var(--gold);border-radius:10px;transition:width .15s}
+#bubble{position:absolute;transform:translate(-50%,-100%);background:#fff;border-radius:18px;padding:12px 20px 9px;width:max-content;max-width:min(330px,80vw);text-align:center}
+#bubble::after{content:"";position:absolute;left:50%;bottom:-9px;width:20px;height:20px;background:#fff;transform:translateX(-50%) rotate(45deg);z-index:-1}
+.pop{position:absolute;transform:translate(-50%,-50%);color:#fff;font-size:27px;-webkit-text-stroke:6px var(--ink);paint-order:stroke fill;pointer-events:none;white-space:nowrap;animation:up 1.3s ease-out forwards}
+.pop.big{font-size:44px;color:var(--gold)}
+@keyframes up{0%{transform:translate(-50%,0) scale(.4)}18%{transform:translate(-50%,-40%) scale(1.15)}30%{transform:translate(-50%,-50%) scale(1)}75%{opacity:1}100%{transform:translate(-50%,-150%);opacity:0}}
+#side{position:absolute;top:14px;right:14px;display:flex;gap:8px;align-items:center;font-size:18px}
+#side>*{background:rgba(43,26,20,.72);color:var(--cream);border-radius:20px;padding:9px 16px 6px;margin:0}
+#start{position:absolute;inset:0;display:grid;place-content:center;justify-items:center;gap:18px;padding:16px;background:rgba(43,26,20,.42);width:100%;cursor:pointer}
+#start h1{margin:0;font-size:clamp(46px,9vw,92px);line-height:.95;color:var(--gold);-webkit-text-stroke:12px var(--ink);paint-order:stroke fill;text-align:center}
+#start dl{margin:0;background:var(--cream);border-radius:20px;padding:18px 26px;display:grid;grid-template-columns:auto auto;gap:10px 18px;align-items:center;font-size:24px}
+#start dt{display:flex;gap:6px}#start kbd{background:#ead7ae}
+#start dd{margin:0;text-align:left}#start dt{align-items:center}
+#start p{margin:0;background:var(--gold);border-radius:28px;padding:13px 32px 9px;font-size:28px;box-shadow:0 5px 0 #b97a12}
+.touch{display:none}
+@media(pointer:coarse){
+  .touch{display:flex;position:absolute;bottom:80px;gap:8px}.touch.l{left:12px;display:grid;grid-template-columns:repeat(3,60px)}.touch.r{right:12px;flex-direction:column}
+  .touch button{min-width:60px;min-height:60px;background:rgba(255,246,223,.85);border-radius:18px}
+  .touch.l :first-child{grid-column:2}.touch.l :nth-child(2){grid-column:1}
+  #low{left:210px;right:100px}
+}
+@media(max-width:700px){#top div{font-size:20px;min-height:40px}#side p{display:none}#start dl{font-size:20px}body{font-size:19px}#side{top:auto;bottom:320px;display:none}}
+@media(prefers-reduced-motion:reduce){.pop{animation-duration:1.3s;animation-timing-function:step-end}}
+</style>
+</head>
+<body>
+<main id="game">
+  <canvas id="view" aria-label="A gold rush valley. Use the arrow keys to run, Space to jump, F or a click to dig, and E to use things."></canvas>
+  <div id="top">
+    <div><i class="dot"></i><span id="gold"></span></div>
+    <div><i class="dot coin"></i><span id="cash"></span></div>
+    <div style="padding-left:18px">Bucket <span id="bucket"></span></div>
+  </div>
+  <div id="side"><p><span id="fps">–</span> frames a second</p><button id="mute">Sound on</button></div>
+  <div id="low">
+  <button id="act" hidden><kbd>E</kbd><span id="actText"></span></button>
+  <div id="pan" hidden>Swirl the pan! <kbd>←</kbd> <kbd>→</kbd> <kbd>←</kbd> <kbd>→</kbd><div><i id="fill"></i></div></div>
+  <div id="goal"></div>
+  </div>
+  <div id="bubble" role="status" hidden></div>
+  <div class="touch l"><button data-hold="u" aria-label="Forward">↑</button><button data-hold="l" aria-label="Left">←</button><button data-hold="d" aria-label="Back">↓</button><button data-hold="r" aria-label="Right">→</button></div>
+  <div class="touch r"><button data-hold="jump">Jump</button><button data-hold="dig">Dig</button></div>
+  <button id="start">
+    <h1>Gold Rush</h1>
+    <dl>
+      <dt><kbd>↑</kbd><kbd>↓</kbd><kbd>←</kbd><kbd>→</kbd></dt><dd>Run</dd>
+      <dt><kbd>Space</kbd></dt><dd>Jump</dd>
+      <dt><kbd>F</kbd> or click</dt><dd>Dig (hold it down)</dd>
+      <dt><kbd>E</kbd></dt><dd>Wash, sell and buy</dd>
+    </dl>
+    <p>Start digging</p>
+  </button>
+</main>
+<script type="module" src="/src/dig.js"></script>
+</body>
+</html>
