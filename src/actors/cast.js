@@ -32,7 +32,7 @@ export const CAST = [
     },
   },
   {
-    id: 'officer', at: [-0.3, -2.7, 0.1], reach: 2.6,
+    id: 'officer', at: [-0.3, -2.7, 0.1], reach: 2.6, route: [[-0.3, -2.7], [-3.4, -2.2]], pace: 1.1,
     look: { ...uniform, action: 'idle', skin: '#e2a57c', hair: '#8b8078', beard: '#8b8078', size: 1.08 },
     says: {
       1851: 'I’ve come to collect the licence money.', 1852: 'Thirty shillings a month, gold or no gold.', 1853: 'A petition? I’ll pass it on.',
@@ -56,7 +56,7 @@ export const CAST = [
     },
   },
   {
-    id: 'guard', from: 1852, at: [4.7, -3.4, -0.2], reach: 2.7,
+    id: 'guard', from: 1852, at: [4.7, -3.4, -0.2], reach: 2.7, route: [[4.7, -3.4], [6.4, -2.2], [2.6, -2.4]], pace: 1.3,
     look: { ...uniform, skin: '#c98d66', hair: '#3a261c', phase: 1.3 },
     says: {
       1852: 'We take gold to Melbourne under guard, for one shilling an ounce.', 1853: 'After the McIvor robbery, we ride with our eyes open.', 1854: 'One shilling an ounce, and it gets there.',
@@ -89,7 +89,7 @@ export const CAST = [
     says: { 1853: 'The gold’s getting deeper. I wind the rope, you dig, and we share.', 1854: 'I’ll wind you up fast if I hear “Joe!”', 1855: 'We spent weeks on one shaft and found nothing. The next one paid for it all.', 1858: 'The companies have steam engines now. I still trust my own two arms.' },
   },
   {
-    id: 'annie', from: 1852, at: [8.8, 11.6, 3.8], reach: 2.2,
+    id: 'annie', from: 1852, at: [8.8, 11.6, 3.8], reach: 2.2, route: [[8.8, 11.6], [12.8, 11.2], [11.6, 8]], pace: 3.2,
     look: { shirt: '#c9583f', trousers: '#c9583f', skirt: '#c9583f', skin: '#e8b490', hair: '#a8662f', bun: true, apron: '#f3e6c8', braces: false, size: 0.72, phase: 0.3 },
     says: { 1852: 'I’m Annie. I bet I can beat you to that flag!', 1853: 'Ma says a tent is fine until it rains.', 1854: 'I can hear the troopers’ horses before anyone.', 1855: 'There’s a school now. I’d rather race.', 1858: 'I’m nearly grown, but I’m still faster than you.' },
   },
@@ -101,4 +101,5 @@ export const CAST = [
     says: {},
   })),
 ];
+// `route` is a short walk someone does while you are busy elsewhere, at `pace` metres a second.
 export const here = (who, year) => year >= (who.from ?? 0) && year <= (who.to ?? 9999);

@@ -47,11 +47,12 @@ export const trouble = {
       scared: (m, slam) => { play(slam ? 'cheer' : 'bark'); this.fx.pop(slam ? 'Crikey!' : 'Call off that dog!', m.x, this.valley.height(m.x, m.z) + 2.3, m.z); this.redraw(); },
       caught: () => {
         const n = this.game.robbed();
-        this.robAt = this.clock + 40;
+        const over = this.gang.robbed > 1; // twice is enough for one year
+        this.robAt = over ? Infinity : this.clock + 40;
         this.breather(30);
         play('robbed');
         this.fx.burst(24, this.you.x, this.you.at.y + 1, this.you.z, GOLD, { up: 5, out: 3, size: 0.09 });
-        this.cards.show({ title: 'Robbed!', text: `The bushrangers take your ${ounces(n)} of gold. Dig some more, then try again or send it with the escort.`, buttons: [['Dig up some more']] });
+        this.cards.show({ title: 'Robbed!', text: `The bushrangers take ${ounces(n)} of gold, but they miss the ${ounces(this.game.s.specks)} hidden in your boot. ${over ? 'Troopers are watching the road now, so the way to the coach is clear.' : 'Next time, swerve and sprint, or jump and dig to slam them. Your dog will help too.'}`, buttons: [['Carry on']] });
       },
       end: () => { this.robAt = this.clock + 60; play('phew'); if (this.game.s.specks) this.fx.pop('They’ve run off!', this.you.x, this.you.at.y + 2.2, this.you.z, true); this.redraw(); },
     };

@@ -19,6 +19,7 @@ import { GOLD, DUST, WET } from './ui/effects.js';
 import { banner, bump } from './ui/hud.js';
 import { play } from './ui/sound.js';
 import { storyList, thenAndNow, wordList, recordList, shelf, badgeList, starList, copyStory } from './ui/cards.js';
+import { stroll, steps } from './events/stroll.js';
 import { Oath } from './events/oath.js';
 import { Evening } from './events/evening.js';
 import { Race } from './events/race.js';
@@ -175,15 +176,15 @@ export class Play {
     this.askAt = this.clock + (game.waiting?.echo ? 25 : between(55, 80));
     this.team = 0;
     this.staff = this.cast.filter((w) => here(w, year));
-    for (const w of this.staff) { w.body.action = w.look.action ?? 'idle'; w.at = CAST.find((c) => c.id === w.id).at; w.body.root.rotation.y = w.at[2]; } // back where they belong
+    for (const w of this.staff) { w.body.action = w.look.action ?? 'idle'; w.at = CAST.find((c) => c.id === w.id).at; w.body.root.rotation.y = w.at[2]; w.stop = 0; } // back where they belong
     for (const w of this.cast) w.body.stand.visible = w.body.shadow.visible = false;
     for (const w of this.staff) {
       const [x, z, face] = w.at;
       if (w.look.action === 'dig') valley.land.dig(x + sin(face) * 1.1, z + cos(face) * 1.1, 1.1, 0.7);
       w.body.stand.visible = w.body.shadow.visible = true;
-      w.body.stand.position.y = valley.height(x, z);
+      w.body.stand.position.set(x, valley.height(x, z), z);
       w.body.shadow.position.set(x, valley.height(x, z) + 0.04, z);
-      valley.solid.push({ x, z, r: 0.45 });
+      valley.solid.push((w.solid = { x, z, r: 0.45 }));
     }
     this.spots.reset(year === 1851 ? { x: 5.6, z: -2.4 } : null, game.s.rule);
     this.day = 0.1;
@@ -514,6 +515,7 @@ export class Play {
     this.creekLife(dt);
     this.haul.tick(dt);
     if (this.clock > this.askAt && this.turnAt === Infinity) this.ask();
+    stroll(this, dt);
     this.notice();
     if ((this.twinkle = (this.twinkle ?? 0) - dt) < 0) { // something buried glints when you are near
       this.twinkle = 0.45;
@@ -552,7 +554,7 @@ export class Play {
     this.swing.pose();
     you.lean = this.swing.on ? -this.swing.a : 0;
     you.pose(t, this.swing.on ? { action: 'hang', t: this.swing.v } : this.oath.on ? { action: this.oath.option === 'join' ? 'kneel' : 'idle', t } : this.haul.on ? { action: 'heave', t: 0.4 - this.haul.tug * 0.8 } : steed.ridden ? { action: 'ride', t } : this.faintAt !== null ? { action: 'faint', t } : this.evening.on ? { action: 'squeeze', t } : this.panning ? (this.game.s.cradle ? { action: 'rock', t: (this.panning.t * ROCKING) / 4.2 } : { action: 'pan', t: this.panning.n * 0.32 + t * 0.25 }) : this.dog.happy > 0.4 ? { action: 'pat', t } : this.hunt.active && this.hidden ? { action: 'hide', t } : null);
-    for (const w of this.staff) if (hypot(w.at[0] - you.x, w.at[1] - you.z) < 24) w.body.pose(t);
+    for (const w of this.staff) if (hypot(w.at[0] - you.x, w.at[1] - you.z) < 24 && !(this.race.state === 'run' && w === this.race.runner)) w.body.pose(steps(w, t));
     const grey = Math.round(this.weather.much * 20) / 20;
     if (Math.abs(this.day - (this.lit ?? 9)) > 0.002 || grey !== this.grey) this.valley.daylight((this.lit = this.day), (this.grey = grey));
     this.weather.pose(this.clock, this.view.camera);

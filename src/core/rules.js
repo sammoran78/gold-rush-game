@@ -290,7 +290,7 @@ export class Game {
   }
   take() { const n = this.s.specks; this.s.specks = 0; return n; }
   earn(pence) { this.s.pence += pence; this.emit('change'); }
-  robbed() { this.did('robbed'); const n = this.take(); this.emit('change'); return n; }
+  robbed() { this.did('robbed'); const n = Math.ceil(this.s.specks / 2); this.s.specks -= n; this.emit('change'); return n; } // the rest is hidden in your boot
 
   // ---- Buying
   buy(price, set, event) {
