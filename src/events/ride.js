@@ -9,7 +9,7 @@ import { play as sound } from '../ui/sound.js';
 const SHOUT = { log: 'Crunch!', hole: 'Splash! A pothole', sheep: 'Baa!' };
 
 export class Ride {
-  constructor(play) { Object.assign(this, { play, world: new Road(play.valley), readyAt: 0, told: false, best: null, hoof: 0 }); }
+  constructor(play) { Object.assign(this, { play, world: new Road(play.valley), readyAt: 0, told: false, hoof: 0 }); }
   get name() { return 'coach'; }
   get scene() { return this.world.scene; }
   get music() { return { chased: this.drive.clock > 0 }; }
@@ -54,9 +54,8 @@ export class Ride {
     if (drive.done) this.end();
   }
   end() {
-    const { drive, play } = this, { pay, bags, mail, quick, clock } = drive, first = !this.told, record = this.best === null || pay > this.best;
+    const { drive, play } = this, { pay, bags, mail, quick, clock } = drive, first = !this.told, record = play.game.record('coach', pay);
     this.told = true;
-    this.best = Math.max(pay, this.best ?? 0);
     this.readyAt = play.clock + REST;
     play.back();
     play.game.reward(pay);

@@ -90,6 +90,7 @@ export class Evening {
     this.stop();
     play.game.cheerUp(round(LIFT * share));
     play.game.did('song');
+    play.game.record('notes', best);
     sound('cheer');
     bump('energy');
     play.cards.show({

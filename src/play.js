@@ -18,7 +18,7 @@ import { money, ounces } from './core/money.js';
 import { GOLD, DUST, WET } from './ui/effects.js';
 import { banner, bump } from './ui/hud.js';
 import { play } from './ui/sound.js';
-import { storyList, thenAndNow, wordList, shelf, badgeList, starList, copyStory } from './ui/cards.js';
+import { storyList, thenAndNow, wordList, recordList, shelf, badgeList, starList, copyStory } from './ui/cards.js';
 import { Oath } from './events/oath.js';
 import { Evening } from './events/evening.js';
 import { Race } from './events/race.js';
@@ -31,6 +31,7 @@ import { toon, merge, part, ball } from './world/shapes.js';
 import { dealings, EVENING } from './events/dealings.js';
 import { Steed, SEAT } from './actors/steed.js';
 import { Newcomer } from './events/newcomer.js';
+import { records } from './core/records.js';
 import { kindOf } from './core/title.js';
 import { Haul, Welcome } from './events/welcome.js';
 import { RopeSwing, SWING_ENDS } from './actors/swing.js';
@@ -72,6 +73,7 @@ export class Play {
         if (big) fx.burst(12, this.you.x, this.you.at.y, this.you.z, GOLD, { up: 4, out: 3, size: 0.08, life: 0.6 });
         else if (n === 2) fx.pop('Press Jump as you land to go higher', this.you.x, this.you.at.y + 3, this.you.z);
         if (n === 4) fx.pop('“Oi! I’m sleeping in here!”', this.you.x, this.you.at.y + 0.4, this.you.z);
+        game.record('bounces', n);
         if (n === 5) game.did('bounce');
       },
       land: (y) => { this.yabbies.pounce(this.you); play('land'); fx.burst(7, this.you.x, y + 0.05, this.you.z, DUST, { up: 1.8, out: 2, size: 0.1, life: 0.45, g: 5 }); },
@@ -235,7 +237,7 @@ export class Play {
     const { s } = this.game;
     this.cards.show({
       kind: 'long', title: 'Your journal', buttons: [['Back to the game']],
-      list: [wordList(), badgeList(this.game.badges), shelf(s.finds, (f) => { this.cards.press(0); this.showFind(f, 'Back', () => this.story()); }), storyList(s.chapter, s.diary), copyStory(s)],
+      list: [recordList(records(s)), wordList(), badgeList(this.game.badges), shelf(s.finds, (f) => { this.cards.press(0); this.showFind(f, 'Back', () => this.story()); }), storyList(s.chapter, s.diary), copyStory(s)],
     });
   }
   showFind(f, label, then) { this.cards.show({ kind: 'find', art: f.art, title: f.name, text: f.text, source: f.source, buttons: [[label, then]] }); }

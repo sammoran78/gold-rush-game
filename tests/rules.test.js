@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { records } from '../src/core/records.js';
 import { story } from '../src/core/diary.js';
 import { Game, ESCORT_TIME, FINE } from '../src/core/rules.js';
 import { CHAPTERS } from '../src/core/chapters.js';
@@ -368,4 +369,12 @@ test('once your dog has a name, the hints use it', () => {
   assert.equal(g.hint, 'Follow your dog and dig where it barks');
   g.name('dog', 'Biscuit');
   assert.equal(g.hint, 'Follow Biscuit and dig where it barks');
+});
+
+test('records only change when you beat them', () => {
+  const g = new Game();
+  assert.equal(g.record('leap', 6.1), true);
+  assert.equal(g.record('leap', 5), false);
+  g.s.found = 120;
+  assert.deepEqual(records(g.s), [['Gold found', '1.20 oz'], ['Longest jump from the rope swing', '6.1 metres']]);
 });

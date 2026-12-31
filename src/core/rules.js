@@ -20,7 +20,7 @@ const fresh = () => ({
   chapter: 0, load: 0, inLoad: 0, specks: 0, pence: 0, found: 0,
   steel: false, cradle: false, licence: 0, right: false, sent: null, choice: null, finished: false,
   finds: [], stars: {}, diary: [], perfect: 0, streak: 0, dug: 0, owned: [], wearing: {}, home: 0, sales: 0, fines: 0,
-  energy: FULL, health: FULL, starving: null, over: false, helped: false, chosen: {}, yabbies: {}, river: false, told: false, leap: 0, rule: null, names: {}, horse: false,
+  energy: FULL, health: FULL, starving: null, over: false, helped: false, chosen: {}, yabbies: {}, river: false, told: false, records: {}, rule: null, names: {}, horse: false,
   progress: {}, seen: [],
 });
 const CHEAPEST = Math.min(...Object.values(FOODS).map((f) => f.price));
@@ -215,6 +215,7 @@ export class Game {
     this.s.streak = perfect ? this.s.streak + 1 : 0;
     const n = this.s.inLoad && this.s.inLoad + (perfect ? Math.min(5, 1 + this.s.streak) : 0);
     if (perfect && n) this.s.perfect++;
+    this.record('streak', this.s.streak);
     if (this.s.streak === 3) this.did('streak');
     this.s.load = this.s.inLoad = 0;
     this.s.specks += n;
@@ -320,6 +321,11 @@ export class Game {
     this.did('escaped');
     this.track('safe');
     return 'escaped';
+  }
+  record(id, n) { // true if it beats your best
+    if (n <= (this.s.records[id] ?? 0)) return false;
+    this.s.records = { ...this.s.records, [id]: n };
+    return true;
   }
   vote(rule) { // only with a miner’s right
     if (!this.s.right || !this.wants('vote')) return false;

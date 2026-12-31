@@ -28,10 +28,9 @@ export const extras = {
   },
   swingEvents() {
     return { landed: (metres, splash, across) => {
-      const { you, game } = this, far = Math.round(metres * 10) / 10, best = far > game.s.leap;
+      const { you, game } = this, far = Math.round(metres * 10) / 10, best = !splash && game.record('leap', far);
       if (splash) { play('splash'); this.fx.burst(26, you.x, WATER + 0.1, you.z, WET, { up: 5, out: 3, size: 0.1, life: 0.7 }); }
-      if (best) game.s.leap = far;
-      this.fx.pop(splash ? 'Splash!' : `${far} metres!${best ? ' Your best yet!' : ''}`, you.x, you.at.y + 2.3, you.z, best && !splash);
+      this.fx.pop(splash ? 'Splash!' : `${far} metres!${best ? ' Your best yet!' : ''}`, you.x, you.at.y + 2.3, you.z, best);
       if (across && !splash) game.did('swing');
       this.redraw();
     } };
