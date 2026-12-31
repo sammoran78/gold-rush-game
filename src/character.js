@@ -1,0 +1,315 @@
+// Toon-shaded 3D people, built from simple shapes and posed in code.
+import * as THREE from 'three';
+import { mergeGeometries, mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js';
+
+const ramp = new THREE.DataTexture(new Uint8Array([105, 185, 255]), 3, 1, THREE.RedFormat);
+ramp.minFilter = ramp.magFilter = THREE.NearestFilter;
+ramp.needsUpdate = true;
+const toon = new THREE.MeshToonMaterial({ vertexColors: true, gradientMap: ramp });
+
+// The ink line is a slightly fatter dark copy of each part, seen only from behind.
+export const ink = new THREE.MeshBasicMaterial({ color: 0x2b1a14, side: THREE.BackSide });
+ink.onBeforeCompile = (s) => {
+  s.vertexShader = s.vertexShader.replace(
+    '#include <begin_vertex>',
+    'vec3 transformed = position + normal * 0.022;',
+  );
+};
+
+const V = (x, y, z) => new THREE.Vector3(x, y, z);
+const DOWN = V(0, -1, 0);
+const { sin, cos, max, min, PI } = Math;
+
+// [geometry, colour, position, rotation, scale]
+function part(geo, color, p = [0, 0, 0], r = [0, 0, 0], s = [1, 1, 1]) {
+  const g = geo.index ? geo.toNonIndexed() : geo.clone();
+  g.deleteAttribute('uv');
+  g.applyMatrix4(
+    new THREE.Matrix4().compose(V(...p), new THREE.Quaternion().setFromEuler(new THREE.Euler(...r)), V(...s)),
+  );
+  const c = new THREE.Color(color);
+  const a = new Float32Array(g.attributes.position.count * 3);
+  for (let i = 0; i < a.length; i += 3) c.toArray(a, i);
+  g.setAttribute('color', new THREE.BufferAttribute(a, 3));
+  return g;
+}
+
+function mesh(parts) {
+  const geo = mergeGeometries(parts);
+  const hull = geo.clone();
+  hull.deleteAttribute('normal');
+  hull.deleteAttribute('color');
+  const welded = mergeVertices(hull, 1e-4);
+  welded.computeVertexNormals();
+  const m = new THREE.Mesh(geo, toon);
+  const line = new THREE.Mesh(welded, ink);
+  m.add(line);
+  return m;
+}
+
+const cyl = (a, b, h, n = 14) => new THREE.CylinderGeometry(a, b, h, n);
+const ball = (r) => new THREE.SphereGeometry(r, 16, 12);
+const box = (x, y, z) => new THREE.BoxGeometry(x, y, z);
+const cap = (r, h) => new THREE.CapsuleGeometry(r, h, 4, 12);
+
+const THIGH = 0.36, SHIN = 0.4, UPPER = 0.27, FORE = 0.27, STAND = THIGH + SHIN + 0.04;
+const WOOD = '#9a6a3c', STEEL = '#8d979a';
+
+const props = {
+  pan: () => mesh([
+    part(cyl(0.27, 0.17, 0.09, 20), STEEL),
+    part(cyl(0.2, 0.2, 0.012, 20), '#b9a273', [0, 0.045, 0]),
+    part(cyl(0.1, 0.1, 0.012, 12), '#8d6a3c', [0.04, 0.05, 0.03]),
+  ]),
+  shovel: () => mesh([
+    part(cyl(0.022, 0.022, 1.0, 8), WOOD, [0, 0.1, 0]),
+    part(box(0.18, 0.04, 0.04), WOOD, [0, 0.61, 0]),
+    part(box(0.2, 0.27, 0.025), STEEL, [0, -0.5, 0]),
+  ]),
+  hammer: () => mesh([
+    part(cyl(0.02, 0.02, 0.42, 8), WOOD, [0, 0, 0.13], [PI / 2, 0, 0]),
+    part(box(0.1, 0.2, 0.1), '#5b6064', [0, 0, 0.35]),
+  ]),
+  cradle: () => mesh([
+    part(box(0.5, 0.2, 0.95), WOOD, [0, 0.2, 0.1]),
+    part(box(0.42, 0.02, 0.8), '#b98d4f', [0, 0.31, 0.15]),
+    part(box(0.46, 0.22, 0.4), '#b07c48', [0, 0.41, -0.18]),
+    part(box(0.36, 0.02, 0.3), '#6d5537', [0, 0.525, -0.18]),
+    part(cyl(0.022, 0.022, 0.4, 8), WOOD, [0, 0.7, -0.4]),
+    part(cap(0.05, 0.4), '#7d532e', [0, 0.07, -0.2], [0, 0, PI / 2]),
+    part(cap(0.05, 0.4), '#7d532e', [0, 0.07, 0.4], [0, 0, PI / 2]),
+  ]),
+};
+
+export class Person {
+  constructor(o) {
+    this.o = o;
+    this.phase = o.phase ?? 0;
+    this.action = o.action ?? 'idle';
+    this.root = new THREE.Group();
+    // Leaning people back shows faces that a true 45 degree view would hide under hats.
+    this.stand = new THREE.Group();
+    this.stand.rotation.x = -0.42;
+    this.stand.add(this.root);
+    this.hips = new THREE.Group();
+    this.torso = new THREE.Group();
+    this.head = new THREE.Group();
+    this.root.add(this.hips);
+    this.hips.add(this.torso);
+    this.torso.add(this.head);
+    this.head.position.y = 0.6;
+    this.build();
+    this.root.scale.setScalar(o.size ?? 1);
+  }
+
+  build() {
+    const { shirt, trousers, skin, hair, hat, apron, beard, braces = true, skirt, bun } = this.o;
+    const body = [
+      part(cap(0.19, 0.26), shirt, [0, 0.3, 0], [0, 0, 0], [1.08, 1, 0.8]),
+      part(cyl(0.2, 0.19, 0.16), trousers, [0, 0.02, 0], [0, 0, 0], [1, 1, 0.82]),
+      part(cyl(0.075, 0.085, 0.14), skin, [0, 0.55, 0]),
+    ];
+    if (this.o.scarf) body.push(part(cyl(0.1, 0.13, 0.07), this.o.scarf, [0, 0.52, 0.01]));
+    if (braces && !apron)
+      for (const x of [-0.095, 0.095])
+        body.push(part(box(0.036, 0.4, 0.02), '#3d2a22', [x, 0.28, 0.152], [-0.04, 0, 0]));
+    if (apron) body.push(part(cyl(0.165, 0.2, 0.42, 14), apron, [0, 0.2, 0.035], [0, 0, 0], [1, 1, 0.85]));
+    this.torso.add(mesh(body));
+    if (skirt) {
+      this.skirt = mesh([
+        part(cyl(0.19, 0.42, 0.7, 18), skirt, [0, -0.34, 0]),
+        ...(apron ? [part(cyl(0.17, 0.33, 0.55, 14), apron, [0, -0.27, 0.075])] : []),
+      ]);
+      this.hips.add(this.skirt);
+    } else if (apron) this.hips.add(mesh([part(cyl(0.19, 0.23, 0.3, 14), apron, [0, -0.13, 0.03])]));
+
+    const h = [
+      part(ball(0.2), skin, [0, 0.17, 0], [0, 0, 0], [0.92, 1.05, 0.95]),
+      part(ball(0.035), skin, [0, 0.15, 0.2]),
+      part(ball(0.045), skin, [-0.185, 0.16, 0]),
+      part(ball(0.045), skin, [0.185, 0.16, 0]),
+      part(ball(0.02), '#2b1a14', [-0.07, 0.185, 0.175], [0, 0, 0], [1, 1.5, 0.8]),
+      part(ball(0.02), '#2b1a14', [0.07, 0.185, 0.175], [0, 0, 0], [1, 1.5, 0.8]),
+      part(ball(0.205), hair, [0, 0.2, -0.035], [0, 0, 0], [0.96, 1, 0.92]),
+    ];
+    if (beard) h.push(part(ball(0.15), beard, [0, 0.055, 0.075], [0, 0, 0], [1, 0.95, 0.85]));
+    if (bun) h.push(part(ball(0.095), hair, [0, 0.33, -0.16]));
+    if (hat) {
+      h.push(
+        part(cyl(0.32, 0.34, 0.03, 22), hat, [0, 0.31, -0.02], [-0.14, 0, 0]),
+        part(cyl(0.16, 0.215, 0.18, 16), hat, [0, 0.39, -0.01]),
+        part(cyl(0.215, 0.22, 0.045, 16), '#3d2a22', [0, 0.32, -0.005]),
+      );
+    }
+    this.head.add(mesh(h));
+
+    this.legs = [-1, 1].map((s) => {
+      const thigh = new THREE.Group(), shin = new THREE.Group();
+      thigh.position.set(s * 0.105, 0, 0);
+      shin.position.y = -THIGH;
+      thigh.add(mesh([part(cap(0.092, THIGH - 0.06), trousers, [0, -THIGH / 2, 0])]), shin);
+      shin.add(mesh([
+        part(cap(0.078, SHIN - 0.16), trousers, [0, -0.13, 0]),
+        part(cyl(0.09, 0.085, 0.22), '#4a2f22', [0, -0.26, 0]),
+        part(cap(0.075, 0.12), '#4a2f22', [0, -0.365, 0.06], [PI / 2, 0, 0], [1, 1, 0.8]),
+      ]));
+      this.hips.add(thigh);
+      return { thigh, shin };
+    });
+
+    this.arms = [-1, 1].map((s) => {
+      const upper = new THREE.Group(), fore = new THREE.Group();
+      upper.position.set(s * 0.235, 0.46, 0);
+      fore.position.y = -UPPER;
+      upper.add(mesh([part(cap(0.07, UPPER - 0.07), shirt, [0, -UPPER / 2, 0])]), fore);
+      fore.add(mesh([
+        part(cap(0.055, FORE - 0.1), skin, [0, -FORE / 2, 0]),
+        part(cyl(0.074, 0.07, 0.09), shirt, [0, -0.05, 0]),
+        part(ball(0.068), skin, [0, -FORE, 0]),
+      ]));
+      this.torso.add(upper);
+      return { upper, fore, side: s };
+    });
+    this.props = {};
+  }
+
+  prop(name) {
+    if (!this.props[name]) {
+      this.props[name] = props[name]();
+      (name === 'cradle' ? this.root : this.torso).add(this.props[name]);
+    }
+    return this.props[name];
+  }
+
+  // Bend one arm so its hand lands on a point given in torso space.
+  reach(i, target) {
+    const { upper, fore, side } = this.arms[i];
+    const S = upper.position;
+    const d = target.clone().sub(S);
+    const len = min(max(d.length(), 0.12), UPPER + FORE - 0.005);
+    d.normalize();
+    const a = Math.acos((UPPER ** 2 + len ** 2 - FORE ** 2) / (2 * UPPER * len));
+    const pole = V(side * 0.7, -0.6, -0.5);
+    pole.addScaledVector(d, -pole.dot(d)).normalize();
+    const e = d.clone().multiplyScalar(cos(a)).addScaledVector(pole, sin(a));
+    upper.quaternion.setFromUnitVectors(DOWN, e);
+    const f = d.multiplyScalar(len).addScaledVector(e, -UPPER).normalize();
+    fore.quaternion.setFromUnitVectors(DOWN, f).premultiply(upper.quaternion.clone().invert());
+  }
+
+  leg(i, hip, knee) {
+    this.legs[i].thigh.rotation.x = hip;
+    this.legs[i].shin.rotation.x = knee;
+  }
+
+  pose(time) {
+    const t = time + this.phase;
+    const { hips, torso, head } = this;
+    for (const p of Object.values(this.props)) p.visible = false;
+    hips.position.set(0, STAND, 0);
+    torso.rotation.set(0, 0, 0);
+    head.rotation.set(0, 0, 0);
+    this.leg(0, 0, 0);
+    this.leg(1, 0, 0);
+    this[this.action](t);
+  }
+
+  idle(t) {
+    const b = sin(t * 2);
+    this.torso.rotation.x = 0.02 + b * 0.015;
+    this.head.rotation.set(-0.12, sin(t * 0.7) * 0.35, 0);
+    if (this.o.carry) return this.carry(b * 0.01);
+    this.reach(0, V(-0.31, -0.03 + b * 0.008, 0.07));
+    this.reach(1, V(0.31, -0.03 + b * 0.008, 0.07));
+  }
+
+  carry(y) {
+    const p = this.prop(this.o.carry);
+    p.visible = true;
+    p.position.set(0, 0.14 + y, 0.36);
+    p.rotation.set(0.12, 0, 0);
+    this.reach(0, V(-0.25, 0.14 + y, 0.33));
+    this.reach(1, V(0.25, 0.14 + y, 0.33));
+  }
+
+  walk(t) {
+    const p = t * 8.5, s = sin(p), c = cos(p);
+    this.leg(0, -s * 0.62, 0.12 + max(0, c) * 0.95);
+    this.leg(1, s * 0.62, 0.12 + max(0, -c) * 0.95);
+    this.hips.position.y = STAND - 0.015 - s * s * 0.055;
+    this.torso.rotation.set(0.1, s * 0.13, c * 0.03);
+    this.head.rotation.set(-0.1, -s * 0.1, 0);
+    if (this.skirt) this.skirt.rotation.set(s * 0.05, 0, c * 0.04);
+    if (this.o.carry) return this.carry(Math.abs(c) * 0.02);
+    this.reach(0, V(-0.29, 0.02, s * 0.26 + 0.06));
+    this.reach(1, V(0.29, 0.02, -s * 0.26 + 0.06));
+  }
+
+  crouch() {
+    this.hips.position.y = 0.44;
+    this.leg(0, -1.42, 2.0);
+    this.leg(1, -1.36, 1.94);
+  }
+
+  pan(t) {
+    this.crouch();
+    this.torso.rotation.x = 0.42;
+    this.head.rotation.x = -0.3;
+    const x = sin(t * 5) * 0.06, z = cos(t * 5) * 0.045;
+    const p = this.prop('pan');
+    p.visible = true;
+    p.position.set(x, 0.1, 0.44 + z);
+    p.rotation.set(-0.3 + z * 2, 0, x * 2.2);
+    this.reach(0, V(x - 0.25, 0.1, 0.4 + z));
+    this.reach(1, V(x + 0.25, 0.1, 0.4 + z));
+  }
+
+  dig(t) {
+    const k = (t * 0.55) % 1;
+    const ease = (a, b) => { const u = min(1, max(0, (k - a) / (b - a))); return u * u * (3 - 2 * u); };
+    const push = ease(0, 0.22) - ease(0.3, 0.55), lift = ease(0.3, 0.55) - ease(0.78, 1), toss = ease(0.55, 0.68) - ease(0.78, 1);
+    this.hips.position.y = STAND - 0.07 - push * 0.05;
+    this.leg(0, -0.5, 0.45);
+    this.leg(1, 0.12, 0.35);
+    this.torso.rotation.set(0.38 + push * 0.22 - lift * 0.22, toss * 0.75, 0);
+    this.head.rotation.x = -0.25;
+    const p = this.prop('shovel');
+    p.visible = true;
+    p.position.set(0, 0.03 - push * 0.13 + lift * 0.1, 0.36 + lift * 0.05);
+    p.rotation.set(-0.75 - lift * 0.55, 0, 0.18);
+    p.updateMatrix();
+    this.reach(1, V(0, 0.4, 0).applyMatrix4(p.matrix));
+    this.reach(0, V(0, -0.02, 0).applyMatrix4(p.matrix));
+  }
+
+  hammer(t) {
+    const k = (t * 1.1) % 1;
+    const up = k < 0.6 ? sin((k / 0.6) * PI / 2) : max(0, 1 - (k - 0.6) / 0.14);
+    this.leg(0, -0.2, 0.15);
+    this.leg(1, 0.1, 0.1);
+    this.torso.rotation.set(0.2 - up * 0.12, -up * 0.2, 0);
+    this.head.rotation.x = -0.12;
+    const p = this.prop('hammer');
+    const hand = V(0.2, 0.12 + up * 0.42, 0.42 - up * 0.16);
+    p.visible = true;
+    p.position.copy(hand);
+    p.rotation.set(0.25 - up * 1.5, -0.25, 0);
+    this.reach(1, hand);
+    this.reach(0, V(-0.16, 0.12, 0.38));
+  }
+
+  rock(t) {
+    const r = sin(t * 4.2) * 0.17;
+    this.leg(0, -0.35, 0.3);
+    this.leg(1, 0.15, 0.2);
+    this.hips.position.y = STAND - 0.04;
+    this.torso.rotation.set(0.5, 0, -r * 0.35);
+    this.head.rotation.x = -0.35;
+    const p = this.prop('cradle');
+    p.visible = true;
+    p.position.set(0, 0, 0.95);
+    p.rotation.z = r;
+    this.reach(0, V(-0.02 - r * 0.8, 0.12, 0.42));
+    this.reach(1, V(0.26, 0.1, 0.36));
+  }
+}
