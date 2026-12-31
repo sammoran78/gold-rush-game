@@ -32,13 +32,13 @@ function gable(w, wall, peak, depth, walls, roof, over = 0.12) {
       [s * (Math.cos(a) * ext) / 2, peak + 0.03 - (Math.sin(a) * ext) / 2, 0], [0, 0, -s * a])),
   ];
 }
-const CANVAS = '#cdbf9e', FLY = '#dccfac';
+const CANVAS = '#cdbf9e+1', FLY = '#dccfac+1'; // canvas glows when there is a lamp inside
 
 function tent(open, face = -0.5) {
   const w = 1.15, d = 2.3, f = d / 2;
   const p = gable(w, 0.75, 1.95, d, CANVAS, FLY, 0.08);
   if (open) {
-    p.push(part(slab([[-0.52, 0], [0.52, 0], [0, 1.5]], 0.02), '#4b3226', [0, 0, f + 0.02]));
+    p.push(part(slab([[-0.52, 0], [0.52, 0], [0, 1.5]], 0.02), '#4b3226+2', [0, 0, f + 0.02]));
     for (const s of [-1, 1]) p.push(part(slab([[s * 0.72, 0], [s * 0.44, 0], [s * 0.2, 0.78], [0, 1.55]], 0.04), FLY, [0, 0, f + 0.05]));
   } else p.push(part(box(0.03, 1.5, 0.03), '#bfae86', [0, 0.78, f + 0.01]));
   p.push(rod([0, 1.9, f + 0.06], [0, 2.15, f + 0.06], 0.03, DARK));
@@ -61,7 +61,7 @@ function shop(w, d, big, face = -0.42) {
   p.push(part(box(0.66, 1.2, 0.05), DARK, [dx, 0.6, f + 0.03]), part(box(0.52, 1.1, 0.05), HOLE, [dx, 0.55, f + 0.05]));
   for (const x of big ? [w * 0.18, w * 0.68] : [w * 0.45])
     p.push(
-      part(box(0.58, 0.58, 0.05), DARK, [x, 0.85, f + 0.03]), part(box(0.46, 0.46, 0.05), '#ffdf8c', [x, 0.85, f + 0.05]),
+      part(box(0.58, 0.58, 0.05), DARK, [x, 0.85, f + 0.03]), part(box(0.46, 0.46, 0.05), '#ffdf8c+2', [x, 0.85, f + 0.05]),
       part(box(0.05, 0.46, 0.06), DARK, [x, 0.85, f + 0.06]), part(box(0.46, 0.05, 0.06), DARK, [x, 0.85, f + 0.06]),
     );
   if (big) {
@@ -113,7 +113,7 @@ const smithExtras = (z) => [-1.7, -1.35, -1].flatMap((x) => shovel(x, z));
 
 const campfire = (x, z) => [
   ...[0, 1, 2, 3, 4, 5].map((i) => part(ball(0.11, 6), '#8b7e74', [x + sin(i * 1.05) * 0.36, 0.06, z + cos(i * 1.05) * 0.36])),
-  part(new THREE.ConeGeometry(0.17, 0.45, 7), '#ff7a2e', [x, 0.24, z]), part(new THREE.ConeGeometry(0.09, 0.28, 7), '#ffe08a', [x, 0.2, z + 0.1]),
+  part(new THREE.ConeGeometry(0.17, 0.45, 7), '#ff7a2e+2', [x, 0.24, z]), part(new THREE.ConeGeometry(0.09, 0.28, 7), '#ffe08a+2', [x, 0.2, z + 0.1]),
   ...[0, 2.1, 4.2].map((a) => rod([x + sin(a) * 0.5, 0, z + cos(a) * 0.5], [x, 1.05, z], 0.025, WOOD, 5)), part(cyl(0.11, 0.1, 0.16, 9), IRON, [x, 0.62, z]),
 ];
 const chimney = (x, h) => [part(box(0.55, h * 0.55, 0.6), '#8b7e74', [x, h * 0.27, -0.2]), part(box(0.36, h * 0.5, 0.4), '#a2958a', [x, h * 0.75, -0.2])];
@@ -133,8 +133,8 @@ const MODELS = {
     part(box(1.05, 0.72, 0.7), '#8b7e74', [0, 0.36, 0]), part(box(1.15, 0.1, 0.8), '#a2958a', [0, 0.75, 0]),
     ...[[-0.3, 0.2], [0.2, 0.42], [-0.1, 0.55], [0.35, 0.16]].map(([x, y]) => part(box(0.26, 0.13, 0.02), '#75695f', [x, y, 0.35])),
     part(ball(0.36, 12), '#3b2a24', [0, 0.8, 0], [0, 0, 0], [1, 0.3, 0.8]),
-    part(new THREE.ConeGeometry(0.2, 0.55, 8), '#ff7a2e', [0, 1.1, 0]), part(new THREE.ConeGeometry(0.13, 0.34, 8), '#ff9a3c', [0.17, 1, 0.08], [0, 0, -0.25]),
-    part(new THREE.ConeGeometry(0.11, 0.34, 8), '#ffe08a', [0, 1.03, 0.14]),
+    part(new THREE.ConeGeometry(0.2, 0.55, 8), '#ff7a2e+2', [0, 1.1, 0]), part(new THREE.ConeGeometry(0.13, 0.34, 8), '#ff9a3c', [0.17, 1, 0.08], [0, 0, -0.25]),
+    part(new THREE.ConeGeometry(0.11, 0.34, 8), '#ffe08a+2', [0, 1.03, 0.14]),
   ], {}],
   anvil: () => [[
     part(cyl(0.24, 0.28, 0.42), '#8d5f38', [0, 0.21, 0]), part(cyl(0.25, 0.25, 0.02), PALE, [0, 0.43, 0]),

@@ -1,25 +1,21 @@
 // A tune by the campfire: play along on a squeezebox, and the neighbours come to dance.
 import * as THREE from 'three';
 import { Song, BEAT, BARS, CHORDS } from '../core/tune.js';
-import { HOME } from '../world/terrain.js';
+import { HOME, FIRES, byCamp } from '../world/terrain.js';
 import { GOLD, DUST } from '../ui/effects.js';
 import { banner, bump } from '../ui/hud.js';
 import { play as sound } from '../ui/sound.js';
 
-const { sin, cos, min, max, abs, floor, round } = Math;
+const { sin, min, max, abs, floor, round } = Math;
 // The Wadawurrung and Chinese characters are left out of this invented scene until consultants have reviewed them.
 const GUESTS = ['annie', 'keeper', 'smith', 'winder', 'mate3', 'mate1'], ROOM = 4;
 const PLACES = [[1.5, 0.5], [2.8, -0.1], [-2.7, 0.1], [2.1, 1.7]]; // beside the fire: across, and towards you
 const LIFT = 16; // energy for a perfect tune; made up for play
 const DUSK = 0.76;
-export const FIRES = [[0.9, 0.9, 1.1], [1.5, 1.5, 1.1], [1.7, 1.8, 1.1], [0.2, 2.6, 1.1]]; // by your camp, at each level: across, forward, height of smoke
 export const FACT = {
   text: 'Diggers sang around their campfires almost every night, to forget the hard and boring work. Flutes and accordions were the instruments you heard most.',
   source: ['A “Roaring Decade”, ANU Press', 'https://press-files.anu.edu.au/downloads/press/p27481/mobile/ch01.html'],
 };
-// A spot near your camp, given as steps to its right and out from its door.
-export const byCamp = (across, out) => [HOME.x + across * cos(HOME.turn) + out * sin(HOME.turn), HOME.z - across * sin(HOME.turn) + out * cos(HOME.turn)];
-
 export class Evening {
   constructor(play) { Object.assign(this, { play, song: null, told: false, eye: new THREE.Vector3(), aim: new THREE.Vector3() }); }
   get on() { return !!this.song; }

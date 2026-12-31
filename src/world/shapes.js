@@ -9,6 +9,8 @@ export const toon = new THREE.ShaderMaterial({
   vertexColors: true,
   uniforms: {
     opacity: { value: 1 },
+    night: { value: 0 }, // 1 when lamps and fires are lit
+    fires: { value: [new THREE.Vector4(), new THREE.Vector4()] }, // x, z, and how bright: your campfire and the forge
     time: { value: 0 }, // for the wind and the drifting shadows of clouds
     fogFar: { value: 1e6 }, // distance at which things melt into the haze
     haze: { value: new THREE.Color('#f3dcae') },
@@ -19,11 +21,11 @@ export const toon = new THREE.ShaderMaterial({
   },
   vertexShader: `
     varying vec3 n; varying vec3 c; varying float far;
-    uniform float time;
+    uniform float time, night; uniform vec4 fires[2];
     // The shade of passing clouds, worked out for each corner of a shape, so it costs nothing per dot on the screen
     float cloud(vec2 p) {
-      float v = sin(p.x * 0.13 + time * 0.16) + sin(p.y * 0.15 - time * 0.09 + p.x * 0.06) + 0.4 * sin(p.x * 0.31 - p.y * 0.27 + time * 0.1);
-      return 1.0 - 0.24 * smoothstep(0.75, 1.15, v);
+      float v = sin(p.x * 0.13 + time * 0.16) + sin(p.y * 0.15 - time * 0.09 + p.x * 0.16);
+      return 1.0 - 0.24 * clamp((v - 0.7) * 2.5, 0.0, 1.0);
     }
     #ifdef LAMP
       uniform vec4 lamp; varying float lit;
@@ -33,6 +35,8 @@ export const toon = new THREE.ShaderMaterial({
     #endif
     void main() {
       c = color;
+      float shine = floor(c.r * 0.5); // a red over 2 marks something that lights up at night: see part()
+      c.r -= shine * 2.0;
       vec4 p = vec4(position, 1.0);
       vec3 m = normal;
       #ifdef BONES
@@ -52,7 +56,12 @@ export const toon = new THREE.ShaderMaterial({
       #endif
       n = mat3(modelMatrix) * m;
       #ifndef LAMP
-        c *= cloud((modelMatrix * p).xz);
+        vec3 at = (modelMatrix * p).xyz;
+        c *= cloud(at.xz);
+        float warm = 0.0; // light on whatever is near a fire
+        if (night > 0.0) for (int i = 0; i < 2; i++) { vec2 d = at.xz - fires[i].xy; warm += fires[i].z / (1.0 + dot(d, d) * 0.35); }
+        c *= 1.0 + vec3(3.2, 1.3, 0.2) * warm;
+        c = mix(c, vec3(3.6, 1.45, 0.3) * (0.3 + color.rgb - vec3(shine * 2.0, 0.0, 0.0)), min(1.0, shine * 0.7) * night); // lit from inside
       #endif
       #ifdef LAMP
         lit = distance((modelMatrix * p).xyz, lamp.xyz) / lamp.w;
@@ -71,7 +80,7 @@ export const toon = new THREE.ShaderMaterial({
       vec3 N = normalize(n);
       float d = dot(N, sunDir), band = d > 0.3333 ? 1.0 : d > -0.3333 ? 0.7255 : 0.4118;
       gl_FragColor = vec4(c * (sun * band + mix(earth, sky, N.y * 0.5 + 0.5)), opacity);
-      gl_FragColor.rgb = mix(gl_FragColor.rgb, haze, smoothstep(fogFar * 0.45, fogFar, far) * 0.8);
+      gl_FragColor.rgb = mix(gl_FragColor.rgb, haze, clamp((far / fogFar - 0.5) * 2.2, 0.0, 1.0) * 0.8);
       #ifdef LAMP
         gl_FragColor.rgb *= vec3(1.12, 0.94, 0.72) * (0.07 + 0.93 * (1.0 - smoothstep(0.35, 1.0, lit)));
       #endif
@@ -122,11 +131,13 @@ export const place = (p = [0, 0, 0], r = [0, 0, 0], s = [1, 1, 1]) =>
   new THREE.Matrix4().compose(V(...p), new THREE.Quaternion().setFromEuler(new THREE.Euler(...r)), V(...s));
 
 // One coloured piece: shape, colour, position, rotation, scale.
+// End a colour with +1 (soft) or +2 (bright) to make it light up at night.
 export function part(geo, color, p, r, s) {
   const g = geo.index ? geo.toNonIndexed() : geo.clone();
   g.deleteAttribute('uv');
   g.applyMatrix4(place(p, r, s));
-  const c = new THREE.Color(color);
+  const [hex, shine = 0] = `${color}`.split('+'), c = new THREE.Color(hex);
+  c.r += shine * 2;
   const a = new Float32Array(g.attributes.position.count * 3);
   for (let i = 0; i < a.length; i += 3) c.toArray(a, i);
   g.setAttribute('color', new THREE.BufferAttribute(a, 3));
@@ -137,7 +148,7 @@ export const merge = (parts) => mergeGeometries(parts);
 export const mesh = (parts, material = toon) => new THREE.Mesh(merge(parts), material);
 
 // Small things get fewer sides, because nobody can see them.
-const sides = (r) => (r < 0.04 ? 6 : r < 0.1 ? 8 : r < 0.18 ? 10 : 12);
+const sides = (r) => (r < 0.05 ? 5 : r < 0.1 ? 7 : r < 0.18 ? 10 : 12);
 export const cyl = (a, b, h, n = sides(Math.max(a, b))) => new THREE.CylinderGeometry(a, b, h, n);
 export const ball = (r, n = sides(r)) => new THREE.SphereGeometry(r, n, Math.round(n * 0.75));
 export const box = (x, y, z) => new THREE.BoxGeometry(x, y, z);

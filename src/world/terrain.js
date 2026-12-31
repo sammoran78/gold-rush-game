@@ -37,6 +37,9 @@ function grain() {
 // Where things are in the valley
 export const COACH = { x: 18.5, z: 16.5 }, HILL = { x: 13.5, z: 3.5 }, HOME = { x: 5.2, z: 9.2, turn: -2.45 };
 export const inCamp = (x, z, r = 7.5) => hypot((x + 9) * 0.8, z + 1.5) < r;
+export const FIRES = [[0.9, 0.9, 1.1], [1.5, 1.5, 1.1], [1.7, 1.8, 1.1], [0.2, 2.6, 1.1]]; // by your camp, at each level: across, forward, height of smoke
+// A spot near your camp, given as steps to its right and out from its door.
+export const byCamp = (across, out) => [HOME.x + across * cos(HOME.turn) + out * sin(HOME.turn), HOME.z - across * sin(HOME.turn) + out * cos(HOME.turn)];
 export const byCreek = (x, z, d) => Math.abs(z - creekAt(x)) < d;
 export const onRoad = (x, z, d) => { // the track from the camp to the Melbourne coach
   const t = min(1, max(0, (x * COACH.x + (z - 1) * (COACH.z - 1)) / (COACH.x ** 2 + (COACH.z - 1) ** 2)));
@@ -74,7 +77,7 @@ export class Terrain {
     const m = toon.clone();
     m.uniforms = { ...toon.uniforms, grain: { value: grain() } }; // shares the light with everything else
     m.vertexShader = m.vertexShader.replace('void main() {', 'attribute float dug; varying float deep; varying vec3 w; void main() { deep = dug; w = position;')
-      .replace('c *= cloud(', 'c.y = cloud('); // green in x, shade in y
+      .replace('c *= cloud(', 'c.y = cloud(').replace('c *= 1.0 + vec3(3.2, 1.3, 0.2) * warm;', 'c.z = warm;'); // green in x, shade in y, firelight in z
     m.fragmentShader = m.fragmentShader
       .replace('void main() {', `varying float deep; varying vec3 w; uniform sampler2D grain;
         void main() {
@@ -87,7 +90,7 @@ export class Terrain {
           if (e > 0.1) base = vec3(0.2, 0.075, 0.03);
           if (e > 0.55) base = vec3(0.66, 0.33, 0.075);
           if (e > 1.1) base = mix(vec3(0.42, 0.37, 0.3), vec3(0.7, 0.62, 0.48), step(0.6, texture2D(grain, w.xz * 0.6).r));`)
-      .replace('c * (', 'base * c.y * (');
+      .replace('c * (', 'base * (c.y + vec3(3.2, 1.3, 0.2) * c.z) * (');
     this.tiles = tiles.map((idx, k) => { // squares that share the same points, so the ones behind you can be skipped
       const t = new THREE.BufferGeometry(), across = SIZE / TILES;
       for (const name in g.attributes) t.setAttribute(name, g.attributes[name]);

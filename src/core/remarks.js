@@ -16,6 +16,7 @@ export const REMARKS = [
   [(g) => g.year === 1853, 'Hardly a yabby left. Look at the colour of that water.'],
   [(g) => g.s.load >= g.full, 'Full bucket? Get it to the creek!'],
   [(g) => g.s.finds.length >= 3, 'You’re the one who digs up all those odd things.'],
+  [(g, p) => p.dusk && g.year === 1854, 'See those five bright stars over the hill? That’s the Southern Cross.'],
   [(g, p) => p.dusk, 'Nearly dark. Time to put the billy on.'],
   [(g) => g.s.found >= 100, 'They say you’ve found an ounce already!'],
 ];

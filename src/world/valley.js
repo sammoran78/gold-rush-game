@@ -2,23 +2,31 @@
 import * as THREE from 'three';
 import { toon, mesh, merge, part, place, ball, still } from './shapes.js';
 import { model, gum, eurekaFlag } from './models.js';
-import { Terrain, creekAt, WATER, COACH, HILL, HOME, inCamp, byCreek, onRoad } from './terrain.js';
+import { Terrain, creekAt, WATER, COACH, HILL, HOME, FIRES, byCamp, inCamp, byCreek, onRoad } from './terrain.js';
 import { horse } from '../actors/horse.js';
 
-const { sin, cos, hypot, abs, PI } = Math;
+const { sin, cos, min, max, atan2, hypot, abs, PI } = Math;
 const shade = new THREE.MeshBasicMaterial({ color: '#2a1408', transparent: true, opacity: 0.28, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2 });
 const disc = new THREE.CircleGeometry(1, 18).rotateX(-PI / 2);
 
+// The Southern Cross, low in the sky behind the hill where the Eureka flag flies: across and up from its middle
+const CROSS = [[0, 1], [0.08, -1], [-0.62, 0.05], [0.5, 0.3], [0.32, -0.22]].map(([x, y]) => { const a = atan2(HILL.x, HILL.z) - x * 0.05, up = 0.135 + y * 0.05; return new THREE.Vector3(sin(a) * cos(up), sin(up), cos(a) * cos(up)); });
 function makeSky() {
   const sky = new THREE.Mesh(new THREE.SphereGeometry(140, 20, 12), new THREE.ShaderMaterial({
     side: THREE.BackSide, depthWrite: false,
-    uniforms: { top: { value: new THREE.Color() }, low: { value: new THREE.Color() }, sunAt: { value: new THREE.Vector3(0.35, 0.3, -0.9) } },
+    uniforms: { top: { value: new THREE.Color() }, low: { value: new THREE.Color() }, sunAt: { value: new THREE.Vector3(0.35, 0.3, -0.9) }, night: { value: 0 }, cross: { value: CROSS } },
     vertexShader: 'varying vec3 p; void main() { p = normalize(position); gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
-    fragmentShader: `uniform vec3 top, low, sunAt; varying vec3 p; void main() {
+    fragmentShader: `uniform vec3 top, low, sunAt, cross[5]; uniform float night; varying vec3 p; void main() {
       vec3 col = mix(low, top, smoothstep(-0.02, 0.42, p.y));
       float s = dot(normalize(p), sunAt);
       col = mix(col, vec3(1.0, 0.86, 0.5), smoothstep(0.96, 0.999, s) * 0.6);
       col = mix(col, vec3(1.0, 0.97, 0.82), step(0.9984, s));
+      if (night > 0.0 && p.y > 0.03) {
+        vec2 g = p.xz / (p.y + 0.35) * 19.0, cell = floor(g); // a star in some squares of a grid
+        float h = fract(sin(dot(cell, vec2(12.99, 78.23))) * 43758.5), star = step(0.86, h) * (1.0 - smoothstep(0.02, 0.05 + 0.09 * fract(h * 97.0), length(fract(g) - 0.3 - 0.4 * fract(h * vec2(31.0, 57.0)))));
+        for (int i = 0; i < 5; i++) star = max(star, smoothstep(0.99997, 0.99999, dot(normalize(p), cross[i])));
+        col = mix(col, vec3(1.0, 0.97, 0.88), star * night * smoothstep(0.03, 0.12, p.y));
+      }
       gl_FragColor = vec4(col, 1.0);
       #include <colorspace_fragment>
     }`,
@@ -27,29 +35,29 @@ function makeSky() {
   const hills = [];
   for (let i = 0; i < 22; i++) {
     const a = (i / 22) * PI * 2, d = 50 + (i % 3) * 8;
-    hills.push(part(ball(1, 12), ['#7f8f5a', '#8f9862', '#74875c'][i % 3], [sin(a) * d, -2, cos(a) * d], [0, i, 0], [13 + (i % 4) * 3, 8 + (i % 5) * 2.2, 10]));
+    hills.push(part(ball(1, 10), ['#7f8f5a', '#8f9862', '#74875c'][i % 3], [sin(a) * d, -2, cos(a) * d], [0, i, 0], [13 + (i % 4) * 3, 8 + (i % 5) * 2.2, 10]));
   }
   const puffs = [];
   for (let i = 0; i < 11; i++) {
     const a = (i / 11) * PI * 2 + (i % 3) * 0.2, d = 78 + (i % 4) * 8, y = 24 + (i % 5) * 5, w = 4 + (i % 3) * 1.6;
     for (const [dx, dy, k] of [[-1.1, 0, 0.75], [0, 0.35, 1.1], [1.15, 0, 0.8], [2, -0.15, 0.5]])
-      puffs.push(part(ball(1, 10), '#fffaf0', [sin(a + (dx * w) / d) * d, y + dy * w, cos(a + (dx * w) / d) * d], [0, a, 0], [w * k * 1.35, w * k * 0.62, w * k]));
+      puffs.push(part(ball(1, 8), '#fffaf0', [sin(a + (dx * w) / d) * d, y + dy * w, cos(a + (dx * w) / d) * d], [0, a, 0], [w * k * 1.35, w * k * 0.62, w * k]));
   }
   return [sky, mesh(hills), mesh(puffs)];
 }
 
 const makeWater = () => new THREE.Mesh(new THREE.PlaneGeometry(70, 12).rotateX(-PI / 2).translate(0, WATER, -10), new THREE.ShaderMaterial({
   transparent: true,
-  uniforms: { t: { value: 0 }, mud: { value: 0 } },
+  uniforms: { t: { value: 0 }, mud: { value: 0 }, dim: { value: new THREE.Color(1, 1, 1) } },
   vertexShader: 'varying vec2 w; void main() { w = position.xz; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
-  fragmentShader: `uniform float t, mud; varying vec2 w; void main() {
+  fragmentShader: `uniform float t, mud; uniform vec3 dim; varying vec2 w; void main() {
     float k = w.y + 10.0 - 2.2 * sin(w.x * 0.16);
     float a = sin(w.x * 1.1 + t * 1.6 + sin(k * 2.0) * 1.2) * sin(k * 3.2 + sin(w.x * 0.6 + t) * 0.8);
     vec3 col = mix(mix(vec3(0.06, 0.32, 0.36), vec3(0.34, 0.2, 0.09), mud), mix(vec3(0.12, 0.47, 0.48), vec3(0.44, 0.28, 0.13), mud), step(0.1, a));
     vec3 foam = mix(vec3(0.74, 0.91, 0.84), vec3(0.68, 0.5, 0.3), mud);
     col = mix(col, foam, step(0.86, a));
     col = mix(col, foam, step(2.02 + 0.08 * sin(w.x * 3.0 + t * 2.0), abs(k)));
-    gl_FragColor = vec4(col, 0.86);
+    gl_FragColor = vec4(col * dim, 0.86);
     #include <colorspace_fragment>
   }`,
 }));
@@ -62,8 +70,8 @@ const DAY = [
   { at: 0.2, high: 0.3, sun: '#fff0cf 2.4', sky: '#fff3dc 1.5', earth: '#b98d78 1.5', haze: '#f6dcae', top: '#4f9ac8', low: '#f2dcae' },
   { at: 0.55, high: 0.3, sun: '#fff0cf 2.4', sky: '#fff3dc 1.5', earth: '#b98d78 1.5', haze: '#f6dcae', top: '#4f9ac8', low: '#f2dcae' },
   { at: 0.72, high: 0.12, sun: '#ffc98a 2.5', sky: '#ffe0bc 1.4', earth: '#b57f70 1.4', haze: '#f6bd84', top: '#6d8fb4', low: '#fbb46c' },
-  { at: 0.84, high: -0.02, sun: '#b3a4d6 1.9', sky: '#c3bfea 1.5', earth: '#8a78a0 1.4', haze: '#a897c0', top: '#41528c', low: '#ea9a80' },
-  { at: 0.92, high: -0.1, sun: '#b3b0e0 1.8', sky: '#bcc0ee 1.5', earth: '#8a7ea8 1.4', haze: '#a39cc6', top: '#4a5c98', low: '#c99ca4' },
+  { at: 0.84, high: -0.02, sun: '#8f94dc 1.6', sky: '#a3aaea 1.35', earth: '#7668a4 1.3', haze: '#7f7ab4', top: '#22326c', low: '#e0866f' },
+  { at: 0.92, high: -0.1, sun: '#8b96e0 1.55', sky: '#9ba8ec 1.35', earth: '#6d68a8 1.3', haze: '#6f74b4', top: '#1a285c', low: '#6d6cac' },
 ].map((d) => ({ ...d, ...Object.fromEntries(['sun', 'sky', 'earth', 'haze', 'top', 'low'].map((n) => [n, tint(d[n])])) }));
 DAY.push({ ...DAY[0], at: 1.001 });
 
@@ -121,6 +129,9 @@ export class Valley {
     blend('top', this.sky.material.uniforms.top.value, 1);
     blend('low', this.sky.material.uniforms.low.value, 1);
     for (const n of ['top', 'low']) this.sky.material.uniforms[n].value.lerp(ink.set(n === 'top' ? '#7d8c94' : '#b9bfba'), wet * 0.75);
+    toon.uniforms.night.value = this.night = max(0, min(1, (when - 0.73) / 0.08, (0.995 - when) / 0.05));
+    this.water.material.uniforms.dim.value.setRGB(1 - 0.58 * this.night, 1 - 0.54 * this.night, 1 - 0.2 * this.night);
+    this.sky.material.uniforms.night.value = this.night * (1 - wet);
     this.sky.material.uniforms.sunAt.value.set(0.35, a.high + (b.high - a.high) * k, -0.9).normalize();
   }
 
@@ -212,12 +223,16 @@ export class Valley {
     this.houseSolid = { x: HOME.x, z: HOME.z, r: [0.7, 1.6, 1.7, 2][level], bouncy: level === 1 };
     this.solid.push(this.houseSolid);
     this.scene.add(this.house);
+    const [across, out] = FIRES[level];
+    toon.uniforms.fires.value[0].set(...byCamp(across, out), 0, 0);
+    toon.uniforms.fires.value[1].set(-9.9, -3, 0, 0); // the forge
   }
   tick(clock) {
     if (this.grass) this.grass.visible = !this.plain;
     this.water.material.uniforms.t.value = clock;
     toon.uniforms.time.value = Math.floor(clock * 14) / 14; // in steps, like everything else that moves
     this.clouds.rotation.y = clock * 0.004;
+    if (this.night) toon.uniforms.fires.value.forEach((f, i) => { f.z = this.night * (0.85 + 0.15 * sin(toon.uniforms.time.value * (9 + i * 2)) * sin(clock * 5.3)); });
     let n = 0;
     for (const m of this.shadows) if (m.visible) { m.updateMatrix(); this.dark.setMatrixAt(n++, m.matrix); }
     this.dark.count = n;
