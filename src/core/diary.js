@@ -1,6 +1,7 @@
 // Your own story, written down as it happens, so you can look back on it and copy it out for class.
 import { CHAPTERS } from './chapters.js';
 import { deedOf } from './dilemmas.js';
+import { kindOf } from './title.js';
 import { money, ounces } from './money.js';
 
 export const DEEDS = {
@@ -25,5 +26,5 @@ export function story(s) {
     const mine = s.diary.filter((d) => d.year === c.year).map((d) => deed(d.id));
     lines.push(`${c.year}: ${c.real.headline}`, `What really happened: ${c.real.text} (${c.real.source[0]}, ${c.real.source[1]})`, `Someone who was there: “${c.real.voice.words}” (${c.real.voice.who}, ${c.real.voice.source[1]})`, `My story: ${mine.join(' ') || 'I looked around and learned the ropes.'}`, '');
   }
-  return [...lines, `I found ${ounces(s.found)} of gold and have ${money(s.pence)}.`, '', 'To think about:', ...QUESTIONS.map((q, i) => `${i + 1}. ${q}`)].join('\n');
+  return [...lines, ...(s.finished ? [`What kind of digger was I? ${kindOf(s).name}. ${kindOf(s).why}`] : []), `I found ${ounces(s.found)} of gold and have ${money(s.pence)}.`, '', 'To think about:', ...QUESTIONS.map((q, i) => `${i + 1}. ${q}`)].join('\n');
 }

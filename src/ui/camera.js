@@ -2,6 +2,7 @@
 import * as THREE from 'three';
 
 const { sin, cos, max, min, abs, atan2, random, PI } = Math;
+const STILL = globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches; // no shaking or zooming for anyone who asks their computer for less movement
 const angle = (a) => atan2(sin(a), cos(a));
 
 export class FollowCamera {
@@ -10,11 +11,13 @@ export class FollowCamera {
     this.camera = new THREE.PerspectiveCamera(52, 1, 0.1, 160);
     this.yaw = PI;
     this.rest = 0; // after you drag the view, leave it alone for a moment
-    this.shake = 0;
+    this.jolt = 0;
     this.back = 6.4;
     this.eye = new THREE.Vector3(0, 4, 12);
     this.aim = new THREE.Vector3(0, 1.4, 3);
   }
+  get shake() { return this.jolt; }
+  set shake(much) { this.jolt = STILL ? 0 : much; }
   turn(amount) { this.yaw += amount; this.rest = 1.5; }
   // Swing round behind you as you run.
   follow(dt, steer, moving) {
@@ -42,7 +45,7 @@ export class FollowCamera {
       this.camera.position.x += (random() - 0.5) * this.shake;
       this.camera.position.y += (random() - 0.5) * this.shake;
     }
-    const wide = this.fov + player.sprint * 7; // the view widens as you sprint
+    const wide = this.fov + (STILL ? 0 : player.sprint * 7); // the view widens as you sprint
     if (Math.abs(wide - this.camera.fov) > 0.05) { this.camera.fov += (wide - this.camera.fov) * min(1, dt * 5); this.camera.updateProjectionMatrix(); }
     this.camera.lookAt(this.aim);
     this.camera.updateMatrixWorld();

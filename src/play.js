@@ -30,6 +30,7 @@ import { toon, merge, part, ball } from './world/shapes.js';
 import { dealings, EVENING } from './events/dealings.js';
 import { Steed, SEAT } from './actors/steed.js';
 import { Newcomer } from './events/newcomer.js';
+import { kindOf } from './core/title.js';
 import { Haul, Welcome } from './events/welcome.js';
 import { RopeSwing, SWING_ENDS } from './actors/swing.js';
 import { Yabbies } from './actors/yabbies.js';
@@ -210,9 +211,9 @@ export class Play {
     this.stayed = false;
     this.redraw();
     if (this.game.advance()) { this.enterYear(); play('cheer'); return this.yearCard('Start'); }
-    const { s } = this.game;
+    const { s } = this.game, kind = kindOf(s);
     this.cards.show({
-      kind: 'year ending', year: 1858, title: 'You lived through the gold rush', text: `You found ${ounces(s.found)} of gold of your own between 1851 and 1858.`, more: QUESTIONS[0],
+      kind: 'year ending', year: 1858, title: `You were ${kind.name.replace('The', 'the')}`, text: `${kind.why} You found ${ounces(s.found)} of gold of your own between 1851 and 1858.`, more: QUESTIONS[0],
       list: [thenAndNow(), starList([{ text: `${Object.values(s.stars).reduce((a, b) => a + b, 0) + this.game.stars.filter((x) => x.won).length} of ${CHAPTERS.length * 3} stars`, won: true }, { text: `${s.finds.length} of ${FINDS.length} buried finds`, won: s.finds.length === FINDS.length }, { text: `${this.game.badges.filter((b) => b.won).length} of ${this.game.badges.length} badges`, won: this.game.badges.every((b) => b.won) }])],
       buttons: [['Read your story', () => this.story()], ['Keep digging']],
     });
