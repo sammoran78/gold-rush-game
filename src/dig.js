@@ -2,10 +2,12 @@
 import * as THREE from 'three';
 import '@fontsource/rokkitt/latin-500.css';
 import '@fontsource/rokkitt/latin-700.css';
+import '@fontsource/im-fell-english/latin-400.css';
 import { Person } from './character.js';
 import { toon, mesh, merge, part, place, ball, cyl, box, cap } from './shapes.js';
 import { model, gum } from './world.js';
 import { Terrain, creekAt, WATER, HALF as EDGE } from './terrain.js';
+import { Hunt, HIDE } from './hunt.js';
 import { play, wake, setMuted, muted } from './sound.js';
 
 await document.fonts.load('700 20px Rokkitt');
@@ -107,6 +109,8 @@ building('store', -6.6, -4, 1.7);
 building('tentShut', -14.5, 2.4, 1.6);
 building('forge', -9.9, -3, 0.65);
 building('anvil', -10.4, -1.5, 0.4);
+building('camp', -1.6, -5, 1.7);
+building('stall', -14.6, -1.2, 0.9);
 
 // Round shadows under everything that moves or stands
 const dark = new THREE.MeshBasicMaterial({ color: '#2a1408', transparent: true, opacity: 0.28, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2 });
@@ -132,6 +136,16 @@ function person(o, x, z, face) {
 const you = person({ shirt: '#d8432f', trousers: '#4d6379', skin: '#e2a57c', hair: '#6b3f24', hat: '#9a6b38', scarf: '#f0c04c' }, 0, 3, PI);
 const smith = person({ action: 'hammer', shirt: '#e8dcc0', trousers: '#5a4a3d', skin: '#d79a74', hair: '#8b8078', beard: '#a49a90', apron: '#7a4a2c', size: 1.1 }, -10.95, -1.8, 0.9);
 const keeper = person({ action: 'idle', shirt: '#4f7d78', trousers: '#4f7d78', skirt: '#4f7d78', skin: '#e8b490', hair: '#7c3f22', apron: '#f0e4c8', bun: true, braces: false }, -5.3, -1.6, 0.25);
+const officer = person({ action: 'idle', shirt: '#34486b', trousers: '#ddd0b4', skin: '#e2a57c', hair: '#8b8078', beard: '#8b8078', cap: '#34486b', braces: false, size: 1.08 }, -0.3, -2.7, 0.1);
+// The Wadawurrung trader and Lee Wing are placeholders for consultants to review: names, clothes and words.
+const trader = person({ action: 'idle', shirt: '#8b5e3d', trousers: '#6b5138', skin: '#8a5a3e', hair: '#241814', cloak: '#85766a', braces: false, phase: 0.4 }, -5.4, 4.4, 0.9);
+const gardener = person({ action: 'idle', shirt: '#56708a', trousers: '#4a4f57', skin: '#dba67c', hair: '#201713', hat: '#b08a55', apron: '#cdbb92', braces: false, phase: 2 }, -14.6, -2.5, 0.2);
+const mates = [ // other diggers, who shout when troopers come
+  person({ action: 'dig', shirt: '#b8742f', trousers: '#4a4f57', skin: '#d79a74', hair: '#2f201a', hat: '#4b372b' }, 9.2, -0.4, -1),
+  person({ action: 'dig', shirt: '#8a8a55', trousers: '#5e4b3a', skin: '#c98d66', hair: '#3a261c', hat: '#6b4a30', beard: '#3a261c', phase: 0.7 }, 1.6, 10.4, 2.4),
+];
+for (const o of [officer, trader, gardener, ...mates]) solid.push({ x: o.stand.position.x, z: o.stand.position.z, r: 0.45 });
+for (const o of mates) land.dig(o.stand.position.x + sin(o.root.rotation.y) * 1.1, o.stand.position.z + cos(o.root.rotation.y) * 1.1, 1.1, 0.7);
 solid.push({ x: -10.95, z: -1.8, r: 0.45 }, { x: -5.3, z: -1.6, r: 0.45 });
 
 // Your dog
@@ -198,17 +212,28 @@ function burst(n, x, y, z, colors, { up = 4, out = 2, size = 0.12, life = 0.9, g
 const GOLD = ['#ffd84a', '#fff0a0', '#ffb91f'];
 
 // ---- The game ----
-const s = { load: 0, inLoad: 0, specks: 0, pence: 0, steel: false, mode: 'run', swirl: 0, side: 0, step: 0, sold: false, washed: false };
-const FULL = 5, PRICE = 7, STEEL = 30; // a speck is a hundredth of an ounce, worth about 7 pence; new steel is 2s 6d
+const s = { load: 0, inLoad: 0, specks: 0, pence: 0, steel: false, cradle: false, licence: 0, found: 0, hunts: 0, hidden: 0, next: Infinity, mode: 'run', swirl: 0, side: 0, step: 0, sold: false, washed: false };
+const PRICE = 7, STEEL = 30, CRADLE = 120, LICENCE = 240, MONTH = 4, FINE = 1200; // the cradle's price and a month of 4 hunts are made up for play
+const full = () => (s.cradle ? 10 : 5), swirls = () => (s.cradle ? 8 : 12);
+// a speck is a hundredth of an ounce, worth about 7 pence; new steel is 2s 6d
 const money = (d) => [d >= 240 && `£${Math.floor(d / 240)}`, d % 240 >= 12 && `${Math.floor((d % 240) / 12)}s`, (d % 12 || !d) && `${d % 12}d`].filter(Boolean).join(' ');
 function hud() {
   $('gold').textContent = `${(s.specks / 100).toFixed(2)} oz`;
   $('cash').textContent = money(s.pence);
-  $('bucket').innerHTML = Array.from({ length: FULL }, (_, i) => `<i class="${i < s.load ? 'on' : ''}"></i>`).join('');
-  $('goal').textContent = s.steel ? 'Your shovel bites deeper now. See how much gold you can find!'
-    : s.pence >= STEEL ? 'Ask the shovel maker for new steel on your shovel'
+  $('bucket').innerHTML = Array.from({ length: full() }, (_, i) => `<i class="${i < s.load ? 'on' : ''}"></i>`).join('');
+  $('paper').textContent = s.licence ? `${s.licence} hunt${s.licence > 1 ? 's' : ''}` : 'none';
+  $('paperBox').classList.toggle('none', !s.licence);
+  const lost = hunt.active && !s.licence;
+  $('goal').classList.toggle('danger', lost);
+  $('goal').textContent = lost ? (hidden() ? 'Stay down until the trooper rides off' : 'No licence! Run, or jump into a deep hole and stay still')
+    : hunt.active ? 'Licence hunt! You have your paper, so you’re safe'
+    : s.steel && !s.licence && s.pence >= LICENCE ? 'You can afford a licence. Buy one at the commissioner’s tent'
+    : s.steel && s.licence && !s.cradle ? `Save ${money(CRADLE)} for a cradle, to wash twice as much dirt`
+    : s.steel && s.cradle && s.specks < 5 && s.load < full() ? `You’ve found ${(s.found / 100).toFixed(2)} oz so far. Can you reach ${(Math.floor(s.found / 100) + 1).toFixed(0)} oz?`
+    : s.steel && s.specks < 5 && s.load < full() ? `Save ${money(LICENCE)} for a licence, or dodge the troopers`
+    : !s.steel && s.pence >= STEEL ? 'Ask the shovel maker for new steel on your shovel'
     : s.specks >= 5 ? 'Sell your gold at the general store'
-    : s.load >= FULL ? 'Your bucket is full. Wash it at the creek'
+    : s.load >= full() ? 'Your bucket is full. Wash it at the creek'
     : s.load && s.inLoad ? 'There’s gold in that dirt! Fill your bucket'
     : s.washed ? 'Dig up more dirt. Your dog can smell a good spot'
     : 'Follow your dog and dig where it barks';
@@ -235,7 +260,11 @@ const rich = (x, z) => RICH.find((g) => g.left > 0 && hypot(g.x - x, g.z - z) < 
 function offer() { // what the action key does here
   if (s.mode !== 'run') return null;
   if (near(keeper, 2.6)) return s.specks ? ['Sell your gold', sell] : ['Talk', () => say(keeper, 'Bring me gold and I’ll weigh it fairly.')];
-  if (near(smith, 2.6)) return s.steel ? ['Talk', () => say(smith, 'That edge will last you. Off you go!')] : [`New steel, ${money(STEEL)}`, buy];
+  if (near(smith, 2.6)) return s.cradle ? ['Talk', () => say(smith, 'I’ve nothing left to sell you. Off you go!')]
+    : s.steel ? [`Cradle, ${money(CRADLE)}`, buyCradle] : [`New steel, ${money(STEEL)}`, buy];
+  if (near(officer, 2.6)) return s.licence ? ['Talk', () => say(officer, 'Your licence is in order. Keep it on you.')] : [`Licence, ${money(LICENCE)}`, buyLicence];
+  if (near(trader, 2.4)) return ['Talk', () => say(trader, 'The creek ran clear before the diggers came. Look at it now.')];
+  if (near(gardener, 2.8)) return ['Talk', () => say(gardener, 'Fresh vegetables today. They sell faster than gold comes out of the ground.')];
   if (atCreek() && s.load) return ['Wash your dirt', startPan];
   return null;
 }
@@ -248,6 +277,7 @@ function sell() {
   s.pence += d;
   say(keeper, `That’s ${(s.specks / 100).toFixed(2)} ounces. Here’s ${money(d)} for it.`);
   s.specks = 0;
+  if (!s.sold) s.next = clock + 40; // the first hunt comes once you know the ropes
   s.sold = true;
   play('coin');
   bump('cash');
@@ -261,6 +291,84 @@ function buy() {
   burst(30, p.x, p.y + 1.4, p.z, GOLD, { up: 6, out: 3, size: 0.09 });
   say(smith, 'There! She’ll cut through clay like butter.');
   hud();
+}
+function buyCradle() {
+  if (s.pence < CRADLE) { play('no'); return say(smith, `A cradle is ${money(CRADLE)}. It washes twice as much dirt.`); }
+  s.pence -= CRADLE;
+  s.cradle = true;
+  play('cheer');
+  burst(30, p.x, p.y + 1.4, p.z, GOLD, { up: 6, out: 3, size: 0.09 });
+  say(smith, 'Rock it like a baby and the gold stays behind.');
+  hud();
+}
+function buyLicence() {
+  if (s.pence < LICENCE) { play('no'); return say(officer, `One pound for one month. No licence, no digging!`); }
+  s.pence -= LICENCE;
+  s.licence = MONTH;
+  play('cheer');
+  hud();
+  card('Your gold licence', 'It costs £1 and lasts one month. Diggers paid the same whether they found gold or not, and most had no vote on it.', 'Keep it safe', true);
+}
+function card(title, text, button, paper) { // stops the game until you close it
+  keys.clear();
+  s.paused = true;
+  $('card').className = paper ? 'paper' : '';
+  $('cardTitle').textContent = title;
+  $('cardText').textContent = text;
+  $('cardGo').textContent = button;
+  $('card').hidden = false;
+  $('banner').hidden = true;
+  $('cardGo').focus();
+}
+function closeCard() { $('card').hidden = true; s.paused = false; $('view').focus(); }
+$('cardGo').addEventListener('click', closeCard);
+
+// Licence hunts
+const hidden = () => !air && land.depth(p.x, p.z) > HIDE && !keys.size && s.mode === 'run';
+const hunt = new Hunt(scene, person({ action: 'ride', shirt: '#34486b', trousers: '#ddd0b4', skin: '#e2a57c', hair: '#6b3f24', cap: '#34486b', braces: false }, 0, 0, 0), blob(0.9), {
+  H: (x, z) => max(H(x, z), WATER - 0.4) + min(1.4, land.depth(x, z)), solid, you: you.stand.position, hidden,
+  slow: (x, z) => byCreek(x, z, 2.4),
+  on: {
+    warn() {
+      s.hunts++;
+      play('alarm');
+      banner('Joe! Joe!', s.licence ? 'Troopers are coming to check licences' : 'That’s the diggers’ warning: troopers are coming!');
+      hud();
+    },
+    start() { play('spot'); hud(); },
+    spot() { if (!s.licence) { play('spot'); pop('You there! Stop!', hunt.x, H(hunt.x, hunt.z) + 3.2, hunt.z); } },
+    lose() { if (!s.licence) { play('phew'); pop('Where did they go?', hunt.x, H(hunt.x, hunt.z) + 3.2, hunt.z); } },
+    hoof(near) { if (near > 0) play('hoof', near); },
+    caught() {
+      if (s.licence) { s.checked = true; play('coin'); return say(hunt.rider, 'Licence? All in order. Good day to you.'); }
+      s.caught = true;
+      s.mode = 'run';
+      $('pan').hidden = true;
+      $('goal').hidden = false;
+      const took = min(s.pence, FINE);
+      s.pence -= took;
+      play('no');
+      Object.assign(p, { x: 1.1, z: -1 });
+      p.y = H(p.x, p.z);
+      camYaw = face = PI + 0.6;
+      card('Caught with no licence!', `${took ? `The fine takes your ${money(took)}.` : 'You have no money for the fine, so you spend a night in the lock-up.'} In real life the fine was up to £5, and half of it could go to the officer who caught you.`, 'Back to digging');
+    },
+    end() {
+      if (s.licence) { s.licence--; if (!s.licence) banner('Your licence has run out', 'Another month costs another £1'); }
+      else if (!s.caught) { play('cheer'); banner('You got away!', 'The trooper gave up'); }
+      s.caught = false;
+      s.next = clock + between(70, 100);
+      hud();
+    },
+  },
+});
+hunt.rider.blob.visible = false;
+function banner(big, small) {
+  const b = $('banner');
+  b.innerHTML = `<b>${big}</b><span>${small}</span>`;
+  b.hidden = false;
+  clearTimeout(banner.t);
+  banner.t = setTimeout(() => (b.hidden = true), 3600);
 }
 function startPan() {
   s.mode = 'pan';
@@ -276,11 +384,11 @@ function swirl(dir) {
   if (s.mode !== 'pan' || dir === s.side) return;
   s.side = dir;
   s.swirl++;
-  $('fill').style.width = `${(s.swirl / 12) * 100}%`;
+  $('fill').style.width = `${(s.swirl / swirls()) * 100}%`;
   play('splash');
   const [x, z] = front(0.75);
   burst(7, x, p.y + 0.55, z, ['#bfe6dc', '#8fcfc6', '#b98d5a'], { up: 2.6, out: 1.5, size: 0.07, life: 0.5 });
-  if (s.swirl >= 12) finishPan(x, z);
+  if (s.swirl >= swirls()) finishPan(x, z);
 }
 function finishPan(x, z) {
   const n = s.inLoad;
@@ -294,6 +402,7 @@ function finishPan(x, z) {
     for (let i = 0; i < min(n, 7); i++) setTimeout(() => play('speck', i), i * 80);
     pop(n >= 14 ? `A nugget! ${(n / 100).toFixed(2)} oz` : `${n} speck${n > 1 ? 's' : ''} of gold!`, x, p.y + 1.5, z, true);
     s.specks += n;
+    s.found += n;
     bump('gold');
   } else { play('no'); pop('Only mud this time', x, p.y + 1.4, z); }
   hud();
@@ -319,22 +428,24 @@ function strike() { // the shovel hits the ground
     shake = 0.1;
     return pop(g ? 'This hole’s worked out' : 'Solid rock', x, p.y + 1, z);
   }
-  if (g && s.load >= FULL) { play('no'); return pop('Bucket full', x, p.y + 1.2, z); } // don't waste good dirt
+  if (g && s.load >= full()) { play('no'); return pop('Bucket full', x, p.y + 1.2, z); } // don't waste good dirt
   land.dig(x, z, r, s.steel ? 0.62 : 0.38);
   const y = H(x, z), layer = was > 1 ? ['#c9bfa9', '#a79c88'] : was > 0.45 ? ['#d79b45', '#c08436'] : ['#8a5230', '#6b3d22'];
   play(was > 1 ? 'clink' : 'dig');
   shake = 0.09;
   burst(s.steel ? 20 : 13, x, y + 0.2, z, layer, { up: 5, out: 2.4, size: 0.15 });
-  if (s.load >= FULL) return pop('Bucket full', x, y + 1.3, z);
+  if (s.load >= full()) return pop('Bucket full', x, y + 1.3, z);
   s.load++;
   bump('bucket');
   if (g && was > 0.3) { // gold lies in the clay and gravel, not the topsoil
-    const n = min(g.left, was > 1 ? 3 + Math.floor(random() * 4) : 1 + Math.floor(random() * 2));
+    const big = was > 1.2 && s.steel && random() < 0.06; // a rare nugget, deep down
+    const n = big ? 25 + Math.floor(random() * 30) : min(g.left, was > 1 ? 3 + Math.floor(random() * 4) : 1 + Math.floor(random() * 2));
     g.left -= n;
     s.inLoad += n;
-    burst(8, x, y + 0.2, z, GOLD, { up: 5.5, out: 1.2, size: 0.08, life: 1.1 });
+    burst(big ? 40 : 8, x, y + 0.2, z, GOLD, { up: 5.5, out: 1.2, size: 0.08, life: 1.1 });
     play('speck', s.load);
-    pop('Something’s glinting!', x, y + 1.3, z);
+    if (big) play('cheer');
+    pop(big ? 'A NUGGET!' : 'Something’s glinting!', x, y + 1.3, z, big);
     if (g.left <= 0) workedOut(g);
   }
   hud();
@@ -352,6 +463,7 @@ const MAP = { ArrowLeft: 'l', KeyA: 'l', ArrowRight: 'r', KeyD: 'r', ArrowUp: 'u
 addEventListener('keydown', (e) => {
   if (e.ctrlKey || e.metaKey) return;
   wake();
+  if (s.paused) { if (['KeyE', 'Enter', 'Space'].includes(e.code)) { e.preventDefault(); if (!e.repeat) closeCard(); } return; }
   $('start').hidden = true;
   const k = MAP[e.code];
   if (k) {
@@ -435,7 +547,7 @@ function movePlayer(dt) {
     const [x, z] = front(1.15), g = rich(x, z);
     if (g && digT < 0.05) face += clamp(angle(atan2(g.x - p.x, g.z - p.z) - face), -0.2, 0.2) * 0.3;
   }
-  you.action = s.mode === 'pan' ? 'pan' : digging ? 'dig' : air || moving ? 'walk' : 'idle';
+  you.action = s.mode === 'pan' ? 'pan' : hunt.active && hidden() ? 'hide' : digging ? 'dig' : air || moving ? 'walk' : 'idle';
   you.root.rotation.y = face;
   squash = max(0, squash - dt * 1.6);
   const q = air ? clamp(vy * 0.018, -0.08, 0.12) : -squash;
@@ -446,8 +558,8 @@ function moveDog(dt) {
   dog.bark -= dt;
   const heel = [p.x + sin(face + 2.3) * 1.5, p.z + cos(face + 2.3) * 1.5];
   if (dog.at && (dog.at.left <= 0 || hypot(dog.at.x - p.x, dog.at.z - p.z) > 26)) dog.at = null;
-  if (!dog.at && s.load < FULL && s.specks < 5) dog.at = RICH.filter((g) => g.left > 0).sort((a, b) => hypot(a.x - p.x, a.z - p.z) - hypot(b.x - p.x, b.z - p.z))[0] ?? null;
-  const lead = dog.at && s.load < FULL && s.mode === 'run';
+  if (!dog.at && s.load < full() && s.specks < 5) dog.at = RICH.filter((g) => g.left > 0).sort((a, b) => hypot(a.x - p.x, a.z - p.z) - hypot(b.x - p.x, b.z - p.z))[0] ?? null;
+  const lead = dog.at && s.load < full() && s.mode === 'run';
   let to = heel;
   if (lead) { // stay in sight: run ahead, then wait for you
     const gap = hypot(dog.x - p.x, dog.z - p.z), left = hypot(dog.at.x + 1.7 - dog.x, dog.at.z + 0.6 - dog.z);
@@ -512,7 +624,13 @@ function moveBits(dt) {
 
 const eye = new THREE.Vector3(0, 4, 12), aim = new THREE.Vector3(0, 1.4, 3);
 function moveCamera(dt) {
-  const pan = s.mode === 'pan', back = pan ? 2.7 : 6.4, up = pan ? 1.9 : 3.1, yaw = pan ? face + 2.4 : camYaw;
+  const pan = s.mode === 'pan';
+  let back = pan ? 2.7 : 6.4;
+  const up = pan ? 1.9 : 3.1, yaw = pan ? face + 2.4 : camYaw;
+  if (!pan) for (const o of solid) { // come closer rather than look through a tree or tent
+    const ox = p.x - o.x, oz = p.z - o.z, along = ox * sin(yaw) + oz * cos(yaw), aside = Math.abs(ox * cos(yaw) - oz * sin(yaw));
+    if (aside < o.r + 0.45 && along > 0.4) back = min(back, max(2.4, along - o.r - 0.6));
+  }
   const x = p.x - sin(yaw) * back, z = p.z - cos(yaw) * back;
   A.set(x, max(p.y + up, H(x, z) + 1.1), z);
   B.set(p.x + sin(yaw) * (pan ? 0 : 1.4), p.y + (pan ? 0.6 : 1.35), p.z + cos(yaw) * (pan ? 0 : 1.4));
@@ -542,17 +660,21 @@ function tick(dt) {
   moveDog(dt);
   moveRoos(dt);
   moveBits(dt);
+  if (clock > s.next) { s.next = Infinity; hunt.warn(); }
+  hunt.move(dt);
+  if (hunt.active && hidden() !== s.wasHidden) { s.wasHidden = hidden(); hud(); }
 }
 function frame(ms) {
   const dt = clamp((ms - last) / 1000, 0, 0.1);
   last = ms;
-  for (let left = dt; left > 0; left -= 0.034) tick(min(left, 0.034));
+  for (let left = s.paused || !$('start').hidden ? 0 : dt; left > 0; left -= 0.034) tick(min(left, 0.034));
   const t = Math.floor(clock * 14) / 14;
   if (t !== posed) { // stepped, hand-drawn motion
     posed = t;
     you.pose(you.action === 'walk' ? (air ? 0.18 : Math.floor(runT * 16) / 16) : you.action === 'dig' ? digT / 0.55 : you.action === 'pan' ? s.swirl * 0.32 + t * 0.25 : t);
     smith.pose(t);
-    keeper.pose(t);
+    for (const o of [keeper, officer, trader, gardener, ...mates]) o.pose(t);
+    hunt.pose(t);
     poseDog(t);
   }
   water.material.uniforms.t.value = clock;
@@ -561,7 +683,8 @@ function frame(ms) {
   moveCamera(dt);
 
   const o = offer();
-  $('act').hidden = !o;
+  $('act').hidden = !o || s.paused;
+  $('danger').style.opacity = hunt.active && !s.licence ? (hunt.chasing ? 0.75 : 0.3) : 0;
   if (o) $('actText').textContent = o[0];
   const b = $('bubble');
   if (s.talk && (clock > s.talk.until || !near(s.talk.who, 4.5))) s.talk = null;
@@ -585,4 +708,4 @@ function frame(ms) {
 }
 hud();
 requestAnimationFrame(frame);
-if (location.hash === '#test') window.test = { s, p, RICH, dog, keys, you, swirl, act, jump, info: () => ({ ...renderer.info.render, sharp }), turn: (f) => { face = camYaw = f; }, go: (x, z) => { p.x = x; p.z = z; p.y = H(x, z); }, offer: () => offer()?.[0], skip: (t) => { for (let i = 0; i < t * 30; i++) tick(1 / 30); } };
+if (location.hash === '#test') window.test = { hunt, land, hidden, closeCard, face: () => face, s, p, RICH, dog, keys, you, swirl, act, jump, info: () => ({ ...renderer.info.render, sharp }), turn: (f) => { face = camYaw = f; }, go: (x, z) => { p.x = x; p.z = z; p.y = H(x, z); }, offer: () => offer()?.[0], skip: (t) => { for (let i = 0; i < t * 30; i++) tick(1 / 30); } };

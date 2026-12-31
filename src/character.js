@@ -205,6 +205,23 @@ export class Person {
     this.reach(1, V(0.29, 0.02, -s * 0.26 + 0.06));
   }
 
+  ride() {
+    this.leg(0, -1.2, 1.15);
+    this.leg(1, -1.2, 1.15);
+    this.legs[0].thigh.rotation.z = -0.5;
+    this.legs[1].thigh.rotation.z = 0.5;
+    this.torso.rotation.x = 0.12;
+    this.reach(0, V(-0.09, 0.16, 0.36));
+    this.reach(1, V(0.09, 0.16, 0.36));
+  }
+
+  hide() { // tucked down, holding your hat
+    this.crouch();
+    this.torso.rotation.x = 0.5;
+    this.reach(0, V(-0.2, 0.68, 0.16));
+    this.reach(1, V(0.2, 0.68, 0.16));
+  }
+
   crouch() {
     this.hips.position.y = 0.44;
     this.leg(0, -1.42, 2.0);

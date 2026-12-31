@@ -16,5 +16,6 @@ This is the main screen design, in the 2.5D look: toon-shaded 3D people, buildin
 | `src/towns.js` | The creek in 1851, 1853 and 1854: buildings, people, speech and panel text |
 | `src/main.js` | Lays out the scene, camera, walking and controls |
 | `src/dig.js` | The 3D digging test: controls, camera, dog, kangaroos, digging, panning and selling |
+| `src/hunt.js` | Licence hunts: the mounted trooper, searching, chasing and giving up |
 | `src/terrain.js` | Ground that can be dug, with layers of soil |
 | `src/sound.js` | Sound effects made in code |
