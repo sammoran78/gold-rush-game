@@ -53,8 +53,9 @@ export class Play {
     });
     this.nugget = new THREE.Mesh(merge([[0, 0, 0, 0.5], [0.42, 0.1, 0.1, 0.34], [-0.4, 0.08, -0.05, 0.36], [0.1, 0.3, -0.12, 0.33], [-0.12, -0.16, 0.26, 0.32], [0.62, -0.08, -0.1, 0.2]].map(([x, y, z, r], i) => part(ball(r, 8), ['#ffc93c', '#ffb82a', '#ffd95c'][i % 3], [x, y, z], [i, i, 0], [1, 0.8, 0.9]))), toon);
     this.nugget.visible = false;
+    this.nugget.scale.setScalar(1.3);
     valley.scene.add(this.nugget);
-    game.on('goal', (g) => { play('cheer'); fx.pop(`✓ ${g.text}`, this.you.x, this.you.at.y + 2.6, this.you.z, true); })
+    game.on('goal', (g) => { play('cheer'); if (g.on !== 'nugget') fx.pop(`✓ ${g.text}`, this.you.x, this.you.at.y + 2.6, this.you.z, true); })
       .on('chapterDone', () => { this.turnAt = this.clock + 3; })
       .on('escortBack', (pence) => { play('coin'); bump('cash'); banner('The escort got through', `Your gold sold for ${money(pence)} in Melbourne`); });
     this.enterYear();
@@ -155,9 +156,9 @@ export class Play {
     this.nugget.visible = true;
     this.rise = 0;
     this.fx.burst(90, x, this.valley.height(x, z) + 0.6, z, GOLD, { up: 8, out: 3.5, size: 0.12, life: 1.6 });
-    banner('The Welcome Nugget!', '2,217 ounces, shared by 22 miners');
     this.game.track('nugget');
-    this.turnAt = this.clock + 6;
+    setTimeout(() => banner('The Welcome Nugget!', '2,217 ounces, shared by 22 miners'), 2600); // let the nugget have its moment first
+    this.turnAt = this.clock + 7.5;
   }
 
   // ---- Panning
@@ -328,7 +329,7 @@ export class Play {
     this.fx.move(dt);
     if (this.nugget.visible) {
       this.rise = min(1, this.rise + dt * 0.5);
-      this.nugget.position.y = this.valley.height(this.nugget.position.x, this.nugget.position.z) + 0.3 + this.rise * 2.6;
+      this.nugget.position.y = this.valley.height(this.nugget.position.x, this.nugget.position.z) + 0.3 + this.rise * 3;
       this.nugget.rotation.y += dt * 1.5;
     }
     if (this.talk && (this.clock > this.talk.until || hypot(this.talk.body.stand.position.x - you.x, this.talk.body.stand.position.z - you.z) > 4.5)) this.talk = null;

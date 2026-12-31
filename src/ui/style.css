@@ -84,3 +84,4 @@ kbd{font:inherit;background:var(--cream);border-radius:9px;min-width:38px;paddin
 #game:not(.playing) :is(#top,#goals,#side,#low,#speed,.touch){display:none}
 @media(max-width:700px){#goals{font-size:17px;top:104px}#card h2{font-size:30px}#card p{font-size:20px}#card .bigyear{font-size:60px}.years{font-size:14px}}
 @media(max-height:560px){#start{gap:10px}#start h1{font-size:52px}#card .bigyear{font-size:52px}#card>div{padding:18px 26px 20px}#card p{font-size:20px;margin-bottom:8px}}
+@media(max-width:1020px){#top{gap:5px}#top div{font-size:20px;min-height:42px;padding:6px 12px 4px 8px;gap:6px}#top .dot{width:22px;height:22px}#top #year{font-size:23px;padding:6px 12px 4px}#bucket.big i{width:6px}#side{gap:5px;font-size:16px}#side>*{padding:9px 11px 6px}#goals{font-size:18px}}
