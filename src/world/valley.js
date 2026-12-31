@@ -110,13 +110,15 @@ export class Valley {
   }
   height(x, z) { return this.land.height(x, z); }
   // Colour everything for a time of day, from 0 (morning) through noon and dusk to 1 (morning again).
-  daylight(when) {
+  daylight(when, wet = 0) {
     const next = DAY.findIndex((d) => d.at > when), a = DAY[next - 1], b = DAY[next], k = (when - a.at) / (b.at - a.at);
     const { sun, sky, earth, haze } = toon.uniforms, blend = (name, out, i) => out.lerpColors(a[name], b[name], k).multiplyScalar(i);
-    for (const [u, name] of [[sun, 'sun'], [sky, 'sky'], [earth, 'earth']]) u.value.setFromColor(blend(name, ink, (a[name].power + (b[name].power - a[name].power) * k) / PI));
+    for (const [u, name] of [[sun, 'sun'], [sky, 'sky'], [earth, 'earth']]) u.value.setFromColor(blend(name, ink, (a[name].power + (b[name].power - a[name].power) * k) * (1 - wet * (name === 'sun' ? 0.5 : 0.08)) / PI));
     blend('haze', haze.value, 1);
+    haze.value.lerp(ink.set('#a9b1b0'), wet * 0.7);
     blend('top', this.sky.material.uniforms.top.value, 1);
     blend('low', this.sky.material.uniforms.low.value, 1);
+    for (const n of ['top', 'low']) this.sky.material.uniforms[n].value.lerp(ink.set(n === 'top' ? '#7d8c94' : '#b9bfba'), wet * 0.75);
     this.sky.material.uniforms.sunAt.value.set(0.35, a.high + (b.high - a.high) * k, -0.9).normalize();
   }
 

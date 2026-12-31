@@ -1,5 +1,6 @@
 // Cards stop the game to tell you something or ask you to choose. They queue up, one at a time.
 import { CHAPTERS } from '../core/chapters.js';
+import { DEEDS, story as told } from '../core/diary.js';
 import { FINDS } from '../core/finds.js';
 
 const $ = (id) => document.getElementById(id);
@@ -84,8 +85,25 @@ export function shelf(have, open) {
 export function starList(stars) {
   return el('ul', { className: 'stars' }, ...stars.map((s) => el('li', { className: s.won ? 'won' : '', textContent: s.text })));
 }
-export function storyList(chapter) {
+// Copies the whole story, to paste into school work.
+export function copyStory(s) {
+  const b = el('button', { className: 'copy', textContent: 'Copy my story' });
+  b.addEventListener('click', async () => {
+    const text = told(s);
+    try { await navigator.clipboard.writeText(text); } catch { // some schools block the clipboard, so use the old way
+      const t = el('textarea', { value: text });
+      b.after(t);
+      t.select();
+      if (!document.execCommand('copy')) { b.textContent = 'Press Ctrl + C to copy'; return; }
+      t.remove();
+      b.focus();
+    }
+    b.textContent = 'Copied! Paste it into your work';
+  });
+  return b;
+}
+export function storyList(chapter, diary = []) {
   return el('ol', { className: 'story' }, ...CHAPTERS.map((c, i) => (i <= chapter
-    ? el('li', {}, el('b', { textContent: `${c.year}: ${c.real.headline}` }), el('p', { textContent: c.real.text }), link(c.real.source))
+    ? el('li', {}, el('b', { textContent: `${c.year}: ${c.real.headline}` }), el('p', { textContent: c.real.text }), link(c.real.source), ...(diary.some((d) => d.year === c.year) ? [el('p', { className: 'mine' }, el('b', { textContent: 'You: ' }), diary.filter((d) => d.year === c.year).map((d) => DEEDS[d.id]).join(' '))] : []))
     : el('li', { className: 'later' }, el('b', { textContent: `${c.year}: still to come` })))));
 }

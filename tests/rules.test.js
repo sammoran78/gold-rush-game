@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { story } from '../src/core/diary.js';
 import { Game, ESCORT_TIME, FINE } from '../src/core/rules.js';
 import { CHAPTERS } from '../src/core/chapters.js';
 import { FOODS, STARVE, WEAKEST } from '../src/core/food.js';
@@ -310,4 +311,18 @@ test('the store scales can be wrong, and checking them pays off only when they a
   assert.equal(g.checkScales(20), false);
   assert.equal(g.sellStore(14), 14 * 7);
   assert.equal(g.s.specks, 0);
+});
+
+test('your story is written down once, in your own year, and survives saving', () => {
+  const g = Game.at(1854);
+  g.caught();
+  g.caught();
+  g.s.pence = 300;
+  g.buyLicence();
+  g.choose('join');
+  const again = new Game(JSON.parse(JSON.stringify(g.s)));
+  assert.deepEqual(again.s.diary.map((d) => d.id), ['caught', 'licence', 'join']);
+  const text = story(again.s);
+  assert.match(text, /1854: .*\n.*\nMy story: A trooper caught me.*Eureka flag/);
+  assert.ok(!text.includes('1855:') && !text.includes('undefined'));
 });

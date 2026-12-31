@@ -157,7 +157,7 @@ function frame(ms) {
     if (t !== posed) play.pose((posed = t));
     if (play.under) play.mine.look(view.camera, dt, play.you, view.shake); else view.move(dt, play.you, !!play.panning || play.dog.happy > 0.3);
     drawPanels();
-    music({ chased: play.chased && !cards.now, creek: Math.max(0, 1 - Math.abs(play.you.z - creekAt(play.you.x)) / 11), dusk: play.day > 0.78, on: sound === 0, quiet: !!cards.now });
+    music({ chased: play.chased && !cards.now, creek: play.under ? 0 : Math.max(play.weather.much * 1.5, 1 - Math.abs(play.you.z - creekAt(play.you.x)) / 11), dusk: play.day > 0.78, on: sound === 0, quiet: !!cards.now });
   } else scenery(clock);
   clock += dt;
   valley.tick(clock);

@@ -11,10 +11,12 @@ export const ESCORT_FEE = 12, ESCORT_TIME = 45; // sourced: 1s an ounce. The wai
 export const MONTH = 4; // a licence lasts four hunts; made up for play
 export const FINE = 1200; // sourced: up to £5
 
+const KEPT = ['gold', 'steel', 'cradle', 'escort', 'coach', 'sign', 'bedrock', 'right', 'shaft', 'nugget']; // events that go in your story
+
 const fresh = () => ({
   chapter: 0, load: 0, inLoad: 0, specks: 0, pence: 0, found: 0,
   steel: false, cradle: false, licence: 0, right: false, sent: null, choice: null, finished: false,
-  finds: [], stars: {}, perfect: 0, dug: 0, owned: [], wearing: {}, home: 0, sales: 0, fines: 0,
+  finds: [], stars: {}, diary: [], perfect: 0, dug: 0, owned: [], wearing: {}, home: 0, sales: 0, fines: 0,
   energy: FULL, health: FULL, starving: null, over: false,
   progress: {}, seen: [],
 });
@@ -44,6 +46,7 @@ export class Game {
 
   // Count something towards this year's goals. `who` makes sure the same person only counts once.
   track(event, n = 1, who) {
+    if (KEPT.includes(event) && !(event === 'gold' && this.s.diary.some((d) => d.id === 'gold'))) this.did(event);
     if (who !== undefined) {
       const key = `${this.year}:${event}:${who}`;
       if (this.s.seen.includes(key)) return;
@@ -56,6 +59,11 @@ export class Game {
     }
     this.emit('change');
     if (this.chapterDone) this.emit('chapterDone', this.chapter);
+  }
+  // Write something you did into your story, once a year at most. The words are in diary.js.
+  did(id) {
+    if (this.s.diary.some((d) => d.id === id && d.year === this.year)) return;
+    this.s.diary = [...this.s.diary, { year: this.year, id }];
   }
   wants(event) { return this.chapter.goals.some((g) => g.on === event && !this.done(g) && this.open(g)); }
   seen(event, who) { return this.s.seen.includes(`${this.year}:${event}:${who}`); }
@@ -111,7 +119,7 @@ export class Game {
 
   // ---- Your camp
   get nextHome() { return HOMES[this.s.home + 1] ?? null; }
-  build() { return !!this.nextHome && this.buy(this.nextHome.price, () => this.s.home++, 'home'); }
+  build() { return !!this.nextHome && this.buy(this.nextHome.price, () => { this.s.home++; this.did(`home${this.s.home}`); }, 'home'); }
   rest() { // sleep until morning; you can't sleep on an empty stomach
     if (this.s.starving !== null || this.s.over) return false;
     this.s.energy = Math.min(this.s.health, this.s.energy + HOMES[this.s.home].rest);
@@ -133,7 +141,7 @@ export class Game {
   tire(n) {
     const s = this.s, before = Math.ceil(s.energy);
     s.energy = Math.max(0, s.energy - n);
-    if (s.energy <= 0 && s.starving === null) { s.starving = STARVE; this.emit('starving'); }
+    if (s.energy <= 0 && s.starving === null) { s.starving = STARVE; this.did('hungry'); this.emit('starving'); }
     if (Math.ceil(s.energy) !== before) this.emit('change');
   }
   eat(id) {
@@ -194,6 +202,7 @@ export class Game {
   // You asked to check the scales. Returns whether you caught them out.
   checkScales(said) {
     const right = said < this.s.specks;
+    if (right) this.did('scales');
     this.earn(right ? SCALES.sorry : -Math.min(SCALES.bother, this.s.pence));
     return right;
   }
@@ -238,7 +247,7 @@ export class Game {
   }
   take() { const n = this.s.specks; this.s.specks = 0; return n; }
   earn(pence) { this.s.pence += pence; this.emit('change'); }
-  robbed() { const n = this.take(); this.emit('change'); return n; }
+  robbed() { this.did('robbed'); const n = this.take(); this.emit('change'); return n; }
 
   // ---- Buying
   buy(price, set, event) {
@@ -250,12 +259,13 @@ export class Game {
   }
   buySteel() { return this.buy(STEEL, () => (this.s.steel = true), 'steel'); }
   buyCradle() { return this.buy(CRADLE, () => (this.s.cradle = true), 'cradle'); }
-  buyLicence() { return this.buy(LICENCE, () => (this.s.licence = MONTH), 'safe'); }
+  buyLicence() { return this.buy(LICENCE, () => { this.s.licence = MONTH; this.did('licence'); }, 'safe'); }
   buyRight() { return this.buy(RIGHT, () => (this.s.right = true), 'right'); }
 
   // ---- Licence hunts
   caught() { // you always keep a shilling, and after the first fine you keep two thirds, so that you can still save for a licence
     const { pence, fines } = this.s, took = Math.max(0, Math.min(pence - 12, fines ? Math.floor(pence / 3) : FINE));
+    this.did('caught');
     if (took) this.s.fines++;
     this.s.pence -= took;
     this.emit('change');
@@ -264,10 +274,11 @@ export class Game {
   huntOver(wasCaught) { // returns what happened
     if (this.s.licence) { this.s.licence--; this.emit('change'); return this.s.licence ? 'checked' : 'expired'; }
     if (wasCaught) return 'caught';
+    this.did('escaped');
     this.track('safe');
     return 'escaped';
   }
-  choose(option) { this.s.choice = option; this.track('choice'); }
+  choose(option) { this.s.choice = option; this.did(option); this.track('choice'); }
 
   // ---- What to do next: [one line of advice, the place it means]
   get hint() { return this.next[0]; }
