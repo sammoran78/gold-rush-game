@@ -11,7 +11,8 @@ export const ROBBERS = [
   { shirt: '#3c4a3a', trousers: '#4a3a2e', skin: '#e2a57c', hair: '#6b3f24', hat: '#4a3526', mask: '#3f5f8a', braces: false, size: 1.1 },
 ];
 
-// `from` and `to` are the first and last years someone is here. `signs` means they will sign the petition, and
+// `from` and `to` are the first and last years someone is here. `signs` means they will sign the petition,
+// `digs` that they will join your team in 1858, and
 // `sells` lists the food they have.
 export const CAST = [
   {
@@ -47,7 +48,7 @@ export const CAST = [
     },
   },
   {
-    id: 'gardener', from: 1852, at: [-14.6, -2.5, 0.2], reach: 2.8, sells: ['stew'],
+    id: 'gardener', from: 1852, at: [-14.6, -2.5, 0.2], reach: 3.3, sells: ['stew'],
     look: { shirt: '#56708a', trousers: '#4a4f57', skin: '#dba67c', hair: '#201713', hat: '#b08a55', apron: '#cdbb92', braces: false, phase: 2 },
     says: {
       1852: 'I’m Lee Wing. I came to dig, but everyone here needs vegetables.', 1853: 'Fresh cabbages! They sell faster than gold comes out of the ground.', 1854: 'I pay for a licence too, like everyone else.',
@@ -68,17 +69,17 @@ export const CAST = [
     says: { 1853: 'I pay Melbourne prices, if your gold gets this far.', 1854: 'Melbourne prices here!', 1855: 'You should see Melbourne. Streets of new stone buildings, all paid for with gold.', 1858: 'They say that nugget will go all the way to London.' },
   },
   {
-    id: 'mate1', at: [8.4, -2.9, -1], reach: 2.2, signs: true,
+    id: 'mate1', at: [8.4, -2.9, -1], reach: 2.2, signs: true, digs: true,
     look: { action: 'dig', shirt: '#b8742f', trousers: '#4a4f57', skin: '#d79a74', hair: '#2f201a', hat: '#4b372b' },
     says: { 1851: 'Gold lies deep, mate. Dig through the clay to the gravel.', 1852: 'I sailed for three months to stand in this mud.', 1853: 'Put my name down. Thirty shillings is too much!', 1854: 'If you hear “Joe!”, run.', 1855: 'I can vote now. First time in my life!', 1858: 'I dug right beside it for a year. A year!' },
   },
   {
-    id: 'mate2', at: [1.6, 10.4, 2.4], reach: 2.2, signs: true,
+    id: 'mate2', at: [1.6, 10.4, 2.4], reach: 2.2, signs: true, digs: true,
     look: { action: 'dig', shirt: '#8a8a55', trousers: '#5e4b3a', skin: '#c98d66', hair: '#3a261c', hat: '#6b4a30', beard: '#3a261c', phase: 0.7 },
     says: { 1851: 'I left my sheep to dig. So did my boss.', 1852: 'Ballarat’s getting crowded.', 1853: 'I’ll sign. We pay the tax but get no say.', 1854: 'They fined my brother £5 because he left his licence in his tent.', 1855: 'My brother was at the stockade. He won’t talk about it.', 1858: 'Companies own the deep mines now. I work for wages.' },
   },
   {
-    id: 'mate3', from: 1852, at: [-12.8, 9.4, 0.8], reach: 2.2, signs: true,
+    id: 'mate3', from: 1852, at: [-12.8, 9.4, 0.8], reach: 2.2, signs: true, digs: true,
     look: { action: 'dig', shirt: '#5a7390', trousers: '#5e4b3a', skin: '#a86f4b', hair: '#241814', hat: '#8a6238', phase: 1.4 },
     says: { 1852: 'I was in California for the rush there. Same mud, new hats.', 1853: 'Give me that pen. I’ll sign!', 1854: 'There’s a meeting on Bakery Hill. Look for the blue flag.', 1855: 'One pound a year, and a vote. We won that.', 1858: 'Sixty-three kilograms! Imagine finding that.' },
   },

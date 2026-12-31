@@ -18,7 +18,7 @@ test('old money reads the way it was written', () => {
 });
 
 test('every goal can be reached and every real event names a source', () => {
-  const events = new Set(['gold', 'sale', 'meal', 'steel', 'cradle', 'escort', 'bedrock', 'sign', 'coach', 'safe', 'choice', 'right', 'story', 'nugget']);
+  const events = new Set(['gold', 'sale', 'meal', 'steel', 'find', 'cradle', 'escort', 'bedrock', 'sign', 'coach', 'safe', 'choice', 'right', 'story', 'help', 'nugget']);
   const ids = CHAPTERS.flatMap((c) => c.goals.map((g) => g.id));
   assert.equal(new Set(ids).size, ids.length);
   CHAPTERS.forEach((c, i) => {
@@ -72,7 +72,10 @@ test('the same person signs only once', () => {
 
 test('licence hunts: caught, escaped, and shown a licence', () => {
   const g = Game.at(1854);
-  g.s.pence = FINE + 5;
+  g.s.pence = 100;
+  assert.equal(g.caught(), 88, 'you keep a shilling');
+  assert.equal(g.caught(), 0);
+  g.s.pence = FINE + 50;
   assert.equal(g.caught(), FINE);
   assert.equal(g.huntOver(true), 'caught');
   assert.ok(g.wants('safe'));
@@ -87,7 +90,7 @@ test('the Eureka meeting waits for the other goals', () => {
   g.choose('join');
   assert.equal(g.chapterDone, false);
   g.track('safe');
-  gold(g, 20);
+  gold(g, 30);
   assert.ok(g.wants('choice'));
   g.choose('stay');
   assert.ok(g.chapterDone);
@@ -270,6 +273,6 @@ test('clothes are bought once and then yours to change', () => {
 });
 
 test('the arrow always points at someone or somewhere real', () => {
-  const places = new Set([undefined, 'creek', 'hill', 'signer', 'teller', ...CAST.map((w) => w.id)]);
+  const places = new Set([undefined, 'creek', 'hill', 'signer', 'teller', 'helper', ...CAST.map((w) => w.id)]);
   for (const c of CHAPTERS) for (const g of c.goals) assert.ok(places.has(g.to), g.to);
 });

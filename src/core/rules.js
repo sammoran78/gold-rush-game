@@ -86,7 +86,7 @@ export class Game {
   found(id) { // true the first time
     if (this.s.finds.includes(id)) return false;
     this.s.finds = [...this.s.finds, id];
-    this.emit('change');
+    this.track('find');
     return true;
   }
   get buried() { return findsIn(this.year).filter((f) => !this.s.finds.includes(f.id)); }
@@ -217,7 +217,12 @@ export class Game {
   buyRight() { return this.buy(RIGHT, () => (this.s.right = true), 'right'); }
 
   // ---- Licence hunts
-  caught() { const took = Math.min(this.s.pence, FINE); this.s.pence -= took; this.emit('change'); return took; }
+  caught() { // you keep a shilling, so that a fine is never the end of you
+    const took = Math.max(0, Math.min(this.s.pence - 12, FINE)); 
+    this.s.pence -= took;
+    this.emit('change');
+    return took;
+  }
   huntOver(wasCaught) { // returns what happened
     if (this.s.licence) { this.s.licence--; this.emit('change'); return this.s.licence ? 'checked' : 'expired'; }
     if (wasCaught) return 'caught';

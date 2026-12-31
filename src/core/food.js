@@ -9,9 +9,9 @@ export const FOODS = {
 };
 export const FULL = 100, WEAKEST = 40; // the most energy anyone can hold, and the least a bad diet leaves you
 export const RESTED = 70; // the least you start a new chapter with
-export const DIG = 4, DIG_STEEL = 3; // energy for one shovelful
+export const DIG = 4, DIG_STEEL = 2.5; // energy for one shovelful
 export const HUNGER = 0.1; // energy lost each second just from living
-export const HUNGRY = 30; // below this you slow down
+export const HUNGRY = 36; // below this you slow down
 export const STARVE = 60; // seconds from no energy to passing out
 export const DIET = {
   text: 'Most diggers lived on mutton, damper and tea, and it made many of them ill. Chinese gardeners grew fresh vegetables, which helped prevent scurvy. Wadawurrung people sold eels to the diggers.',

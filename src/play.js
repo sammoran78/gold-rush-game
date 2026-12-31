@@ -2,6 +2,7 @@
 import { Person } from './actors/person.js';
 import { Player } from './actors/player.js';
 import { Dog, Kangaroos } from './actors/animals.js';
+import { Cockatoos } from './actors/cockatoos.js';
 import { Hunt, HIDE } from './actors/trooper.js';
 import { Ambush } from './actors/bushrangers.js';
 import { CAST, YOU, TROOPER, ROBBERS, here } from './actors/cast.js';
@@ -52,6 +53,7 @@ export class Play {
     });
     this.dog = new Dog(valley, { bark: (d) => { play('bark'); fx.pop('Woof!', d.x, H(d.x, d.z) + 1.4, d.z); } });
     this.roos = new Kangaroos(valley);
+    this.birds = new Cockatoos(valley, { fly: () => play('squawk') });
     this.hunt = new Hunt(valley.scene, this.person(TROOPER), {
       H: (x, z) => max(H(x, z), WATER - 0.4) + min(1.4, valley.land.depth(x, z)), // the horse steps over holes
       solid: valley.solid, you: this.you.at, hidden: () => this.hidden, slow: (x, z) => byCreek(x, z, 2.4), on: this.huntEvents(),
@@ -91,7 +93,7 @@ export class Play {
   get message() { // overrides the usual hint
     if (this.game.s.starving !== null && !this.chased) return this.game.s.pence >= FOODS.damper.price ? 'You’re starving! Buy food at the camp' : 'You’re starving! Sell or wash any gold you have, then eat';
     if (this.gang.chasing) return 'Bushrangers! Swerve round them, and let your dog help';
-    if (!this.hunt.active) return null;
+    if (!this.hunt.active) return this.rush && this.game.s.load < this.game.full ? 'A new rush! Dig there for double gold' : null;
     if (this.game.s.licence) return 'Licence hunt! You have your paper, so you’re safe';
     return this.hidden ? 'Stay down until the trooper rides off' : 'No licence! Run, or jump into a deep hole and stay still';
   }
@@ -105,7 +107,9 @@ export class Play {
     this.nugget.visible = false;
     valley.show(game.chapter.valley);
     valley.add({ garden: year >= 1852, escort: year >= 1852, coach: year >= 1853 });
+    this.team = 0;
     this.staff = this.cast.filter((w) => here(w, year));
+    for (const w of this.staff) { w.at = CAST.find((c) => c.id === w.id).at; w.body.root.rotation.y = w.at[2]; } // back where they belong
     for (const w of this.cast) w.body.stand.visible = w.body.shadow.visible = false;
     for (const w of this.staff) {
       const [x, z, face] = w.at;
@@ -117,6 +121,9 @@ export class Play {
     }
     this.spots.reset(year === 1851 ? { x: 5.6, z: -2.4 } : null);
     this.day = 0.1;
+    this.rush = null;
+    this.rushAt = this.clock + between(45, 70);
+    this.birds.settle();
     this.dog.trail = null;
     this.stayed = false;
     this.buried = game.buried.map((find) => ({ find, ...(this.spots.somewhere() ?? { x: 6, z: 15 }) }));
@@ -196,7 +203,6 @@ export class Play {
       return fx.pop(inCamp(x, z) ? 'Not in the camp!' : 'Can’t dig here', x, y + 1.2, z);
     }
     const was = land.depth(x, z), gold = spots.at(x, z);
-    if (!(gold && was <= ROCK && game.s.load >= game.full) && !game.work()) return;
     if (was > ROCK) {
       play('clink');
       this.view.shake = 0.1;
@@ -205,6 +211,7 @@ export class Play {
       return fx.pop(gold ? 'This hole’s worked out' : 'Solid rock', x, y + 1, z);
     }
     if (gold && game.s.load >= game.full) { play('no'); return fx.pop('Bucket full', x, y + 1.2, z); } // don't waste good dirt
+    if (!game.work()) return; // hitting rock costs nothing, so a worked-out hole can't starve you
     land.dig(x, z, steel ? 1.5 : 1.15, steel ? 0.62 : 0.38);
     const top = land.height(x, z), deep = land.depth(x, z);
     play(was > 1 ? 'clink' : 'dig');
@@ -220,7 +227,7 @@ export class Play {
     let n = 0, big = false;
     if (gold && was > 0.3) { // gold lies in the clay and gravel, not the topsoil
       big = was > 1.2 && steel && random() < 0.06; // a rare nugget, deep down
-      n = big ? 25 + floor(random() * 30) : min(gold.left, was > 1 ? 3 + floor(random() * 4) : 1 + floor(random() * 2));
+      n = big ? 25 + floor(random() * 30) : min(gold.left, (was > 1 ? 3 + floor(random() * 4) : 1 + floor(random() * 2)) * (gold.rich ? 2 : 1));
       gold.left -= n;
       fx.burst(big ? 40 : 8, x, top + 0.2, z, GOLD, { up: 5.5, out: 1.2, size: 0.08, life: 1.1 });
       play(big ? 'cheer' : 'speck', game.s.load);
@@ -289,6 +296,20 @@ export class Play {
     if (this.still > 1 && this.clock > (this.patted ?? 0) && !this.danger && hypot(this.dog.x - you.x, this.dog.z - you.z) < 2.6) return ['Pat your dog', () => this.pat()];
     return null;
   }
+  recruit(who) { // off they go to the claim, to wait for you there
+    this.say(who.body, 'Count me in! See you at the red flag.');
+    play('cheer');
+    this.game.track('help', 1, who.id);
+    const n = this.team++, a = [2.3, -2.3, 3.6][n] ?? 0, x = HILL.x + sin(a) * 3.4, z = HILL.z + cos(a) * 3.4;
+    setTimeout(() => {
+      if (this.game.year !== 1858) return;
+      this.fx.burst(14, who.at[0], this.valley.height(who.at[0], who.at[1]) + 0.5, who.at[1], DUST, { up: 2.5, out: 1.5, size: 0.14, life: 0.7 });
+      who.at = [x, z, atan2(HILL.x - x, HILL.z - z)];
+      who.body.root.rotation.y = who.at[2];
+      who.body.stand.position.set(x, this.valley.height(x, z), z);
+      who.body.shadow.position.set(x, this.valley.height(x, z) + 0.04, z);
+    }, 2200);
+  }
   pat() {
     const { dog, you, fx } = this;
     this.patted = this.clock + 25;
@@ -322,6 +343,7 @@ export class Play {
     if (game.hungry && s.specks && who.id === 'keeper') return this.trade(who);
     if (game.hungry && who.sells) return this.food(who);
     if (who.signs && game.wants('sign') && !game.seen('sign', who.id)) return ['Ask for a signature', () => { this.say(who.body, who.says[1853]); play('speck', 2); game.track('sign', 1, who.id); }];
+    if (who.digs && game.wants('help') && !game.seen('help', who.id)) return ['Ask them to join you', () => this.recruit(who)];
     const paying = who.id === 'officer' && !s.right && s.pence >= RIGHT;
     if (year === 1855 && !paying && game.wants('story') && !game.seen('story', who.id) && !(who.id === 'keeper' && s.specks)) return ['Hear their story', () => this.chat(who)];
     if (who.id === 'keeper' && !s.specks) return this.food(who);
@@ -402,6 +424,29 @@ export class Play {
     this.cards.show({ title: EUREKA.title, text: EUREKA.text, buttons: Object.entries(EUREKA.options).map(([k, label]) => [label, pick(k)]) });
   }
 
+  // ---- A new rush: word spreads of a rich spot, and for a short while it pays double
+  rushes(dt) {
+    const { game, spots, you } = this, { rush } = this;
+    if (rush) {
+      rush.left -= dt;
+      if (rush.left > 0 && rush.spot.rich && rush.spot.left > 0) return;
+      this.rush = null;
+      rush.spot.rich = false;
+      this.rushAt = this.clock + between(80, 120);
+      if (rush.left <= 0) this.fx.pop('The rush is over', you.x, you.at.y + 2.4, you.z);
+      return this.redraw();
+    }
+    if (this.clock < this.rushAt || game.year === 1851 || game.year === 1858 || this.danger || this.panning || this.hunt.active) return;
+    const spot = spots.spots.filter((g) => g.left > 0 && hypot(g.x - you.x, g.z - you.z) > 7)[0];
+    if (!spot) return;
+    Object.assign(spot, { left: 40, rich: true });
+    this.rush = { spot, left: 50 };
+    this.dog.spot = spot;
+    play('spot');
+    banner('A new rush!', 'Someone’s struck gold! Follow the arrow');
+    this.redraw();
+  }
+
   // ---- Trouble
   huntEvents() {
     const shout = (text) => { if (!this.game.s.licence) this.fx.pop(text, this.hunt.x, this.valley.height(this.hunt.x, this.hunt.z) + 3.2, this.hunt.z); };
@@ -454,11 +499,12 @@ export class Play {
   // Where the golden arrow points: [x, z], or null when there is nowhere particular to go.
   get target() {
     const { game, you } = this, to = this.panning || this.gang.chasing || (this.hunt.active && !game.s.licence) ? null : game.next[1];
+    if (this.rush && !this.panning && !this.danger && game.s.load < game.full) return [this.rush.spot.x, this.rush.spot.z];
     if (!to) return null;
     if (to === 'creek') return [you.x, creekAt(you.x) + (you.z > creekAt(you.x) ? 2.6 : -2.6)];
     if (to === 'hill') return [HILL.x, HILL.z];
-    const asked = { signer: 'sign', teller: 'story' }[to];
-    const who = this.staff.filter((w) => (asked ? w.reach && (asked === 'story' || w.signs) && !game.seen(asked, w.id) : w.id === to));
+    const asked = { signer: 'sign', teller: 'story', helper: 'help' }[to];
+    const who = this.staff.filter((w) => (asked ? w.reach && (asked === 'story' || (asked === 'help' ? w.digs : w.signs)) && !game.seen(asked, w.id) : w.id === to));
     const near = who.sort((a, b) => hypot(a.at[0] - you.x, a.at[1] - you.z) - hypot(b.at[0] - you.x, b.at[1] - you.z))[0];
     return near ? near.at : null;
   }
@@ -479,6 +525,8 @@ export class Play {
     view.follow(dt, steer, you.moving);
     dog.move(dt, you, you.face, this.spots, { foe: this.gang.closest, seek: !this.panning && !this.gang.chasing && game.s.load < game.full && game.s.specks < 5 && game.year !== 1858 });
     this.roos.move(dt, you);
+    this.birds.move(dt, you);
+    this.rushes(dt);
     if ((this.twinkle = (this.twinkle ?? 0) - dt) < 0) { // something buried glints when you are near
       this.twinkle = 0.45;
       for (const b of this.buried) if (hypot(b.x - you.x, b.z - you.z) < 11) this.fx.burst(1, b.x + between(-0.3, 0.3), this.valley.height(b.x, b.z) + 0.35, b.z + between(-0.3, 0.3), GOLD, { up: 1.7, out: 0.2, size: 0.1, life: 0.9, g: 1.5 });
@@ -504,6 +552,7 @@ export class Play {
     you.pose(t, this.faintAt !== null ? { action: 'faint', t } : this.panning ? { action: 'pan', t: this.panning.n * 0.32 + t * 0.25 } : this.dog.happy > 0.4 ? { action: 'pat', t } : this.hunt.active && this.hidden ? { action: 'hide', t } : null);
     for (const w of this.staff) if (hypot(w.at[0] - you.x, w.at[1] - you.z) < 24) w.body.pose(t);
     if (Math.abs(this.day - (this.lit ?? 9)) > 0.002) this.valley.daylight((this.lit = this.day));
+    this.birds.pose(t);
     this.dog.pose(t);
     this.pointer.pose(t, you, this.target, (x, z) => this.valley.height(x, z));
     this.hunt.pose(t);
