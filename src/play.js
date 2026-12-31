@@ -52,6 +52,7 @@ export class Play {
       strike: (x, z) => this.strike(x, z),
       slam: (x, z) => this.slam(x, z),
       jump: () => play('jump'),
+      bounce: () => { play('boing'); fx.pop('Boing!', this.you.x, this.you.at.y + 1.6, this.you.z); },
       land: (y) => { play('land'); fx.burst(7, this.you.x, y + 0.05, this.you.z, DUST, { up: 1.8, out: 2, size: 0.1, life: 0.45, g: 5 }); },
       step: (wet) => { play(wet ? 'splash' : 'step'); if (!wet) fx.burst(2, this.you.x, this.you.at.y + 0.05, this.you.z, DUST, { up: 1.2, out: 0.7, size: 0.09, life: 0.4, g: 3 }); },
     });

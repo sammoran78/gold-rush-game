@@ -43,6 +43,13 @@ export class Player {
     if (d > EDGE) { at.x *= EDGE / d; at.z *= EDGE / d; }
     for (const o of valley.solid) {
       const q = hypot(at.x - o.x, at.z - o.z), r = o.r + 0.3;
+      if (o.bouncy && this.air && q < r) { // land on a tent and it throws you back up
+        const up = at.y - valley.height(o.x, o.z);
+        if (up > 0.65) {
+          if (this.vy < 0 && up < 1.1 + 0.7 * (1 - q / r)) { this.vy = 10.5; this.slam = 0; this.on.bounce(); }
+          continue;
+        }
+      }
       if (q < r && q > 0) { at.x = o.x + ((at.x - o.x) / q) * r; at.z = o.z + ((at.z - o.z) / q) * r; }
     }
     const floor = max(valley.height(at.x, at.z), WATER - 0.55);

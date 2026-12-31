@@ -29,6 +29,7 @@ export class Cards {
     if (!this.now) this.next();
   }
   next() {
+    globalThis.speechSynthesis?.cancel();
     const c = (this.now = this.queue.shift() ?? null);
     $('card').hidden = !c;
     if (c) {
@@ -40,6 +41,7 @@ export class Cards {
       if (c.source) box.append(link(c.source));
       if (c.list) box.append(...[c.list].flat());
       box.append(el('footer', {}, ...c.buttons.map(([label, , { note, off } = {}], i) => { const b = el('button', { textContent: label, disabled: !!off }); if (note) b.append(el('small', { textContent: note })); b.addEventListener('click', () => this.press(i)); return b; })));
+      if (globalThis.speechSynthesis && c.text && !c.kind?.startsWith('menu')) box.append(readAloud([c.year, c.title, c.text, c.more].filter(Boolean).join('. ')));
       $('card').replaceChildren(box);
       box.querySelector('button:enabled').focus({ preventScroll: true });
     }
@@ -52,6 +54,18 @@ export class Cards {
   }
 }
 
+// For anyone who would rather listen. Uses the voice built into the computer.
+function readAloud(words) {
+  const b = el('button', { className: 'aloud', textContent: 'Read aloud' });
+  b.addEventListener('click', () => {
+    speechSynthesis.cancel();
+    const u = new SpeechSynthesisUtterance(words);
+    u.lang = 'en-AU';
+    u.rate = 0.95;
+    speechSynthesis.speak(u);
+  });
+  return b;
+}
 function timeline(year) {
   return el('ol', { className: 'years', ariaHidden: 'true' }, ...CHAPTERS.map((c) => el('li', { className: c.year < year ? 'past' : c.year === year ? 'now' : '', textContent: c.year })));
 }

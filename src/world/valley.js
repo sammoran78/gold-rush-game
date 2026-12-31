@@ -128,7 +128,7 @@ export class Valley {
     m.frustumCulled = false;
     this.now.add(m);
   }
-  put(name, x, z, r, turn = 0) {
+  put(name, x, z, r, turn = 0, bouncy = false) { // canvas is bouncy
     const { geo, sign } = model(name), at = place([x, this.height(x, z), z], [0, turn, 0]);
     this.pieces.push(geo.clone().applyMatrix4(at));
     if (sign) {
@@ -137,7 +137,7 @@ export class Valley {
       m.matrix.copy(at);
       this.now.add(m);
     }
-    if (r) this.solid.push({ x, z, r });
+    if (r) this.solid.push({ x, z, r, bouncy });
   }
 
   // Rebuild the scenery for one year.
@@ -164,12 +164,12 @@ export class Valley {
     this.stamp(this.shapes.grass, scatter(5, Math.round(280 * (1 - wear * 0.75)), (x, z) => !inCamp(x, z) && !byCreek(x, z, 3), 0.8, 1.5));
     this.stamp(this.shapes.rock, [...scatter(8, 26, (x, z) => !inCamp(x, z) && !onRoad(x, z, 1.6), 0.6, 1.3), ...scatter(9, 16, (x, z) => abs(abs(z - creekAt(x)) - 2.3) < 0.3, 0.7, 1.2)]);
 
-    this.put(smith, -12.5, -3.4, smith === 'smith' ? 1.7 : 2);
-    this.put(store, -6.6, -4, 1.7);
-    this.put('camp', -1.6, -5, 1.7);
+    this.put(smith, -12.5, -3.4, smith === 'smith' ? 1.7 : 2, 0, smith === 'smith');
+    this.put(store, -6.6, -4, 1.7, 0, store === 'store');
+    this.put('camp', -1.6, -5, 1.7, 0, true);
     this.put('forge', -9.9, -3, 0.65);
     this.put('anvil', -10.4, -1.5, 0.4);
-    TENTS.slice(0, tents).forEach(([x, z, t]) => this.put('tentShut', x, z, 1.6, t));
+    TENTS.slice(0, tents).forEach(([x, z, t]) => this.put('tentShut', x, z, 1.6, t, true));
     WINDLASSES.slice(0, windlasses).forEach(([x, z, t]) => { this.put('windlass', x, z, 1, t); this.land.dig(x + 1.6, z + 1.1, 0.9, 0.5); });
     SHEEP.slice(0, sheep).forEach(([x, z], i) => this.put('sheep', x, z, 0.5, i * 1.7));
     if (flag) {
@@ -204,7 +204,7 @@ export class Valley {
     this.house = new THREE.Mesh(model(`home${level}`).geo, toon);
     this.house.position.set(HOME.x, this.height(HOME.x, HOME.z), HOME.z);
     this.house.rotation.y = -2.75;
-    this.houseSolid = { x: HOME.x, z: HOME.z, r: [0.7, 1.6, 1.7, 2][level] };
+    this.houseSolid = { x: HOME.x, z: HOME.z, r: [0.7, 1.6, 1.7, 2][level], bouncy: level === 1 };
     this.solid.push(this.houseSolid);
     this.scene.add(this.house);
   }
