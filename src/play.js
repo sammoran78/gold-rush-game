@@ -721,9 +721,9 @@ const sell = (said) => { const got = game.sellStore(said); this.sold(who, got, `
     }
     if ((this.puff = (this.puff ?? 0) - dt) < 0) { // smoke from the forge and your own fire
       this.puff = 0.32;
-      const h = game.s.home, a = -2.75, [fx, fz, up] = [[0.9, 0.9, 1.1], [1.5, 1.5, 1.1], [1.1, -0.2, 2.9], [1.4, -0.2, 3.3]][h];
+      const h = game.s.home, a = HOME.turn, [fx, fz, up] = [[0.9, 0.9, 1.1], [1.5, 1.5, 1.1], [1.1, -0.2, 2.9], [1.4, -0.2, 3.3]][h];
       for (const [x, z, y] of [[-9.9, -3, 1.4], [HOME.x + fx * cos(a) + fz * sin(a), HOME.z - fx * sin(a) + fz * cos(a), up]])
-        if (hypot(x - you.x, z - you.z) < 20 && hypot(x - view.camera.position.x, z - view.camera.position.z) > 6) this.fx.burst(1, x, this.valley.height(x, z) + y, z, SMOKE, { up: 0.9, out: 0.12, size: 0.2, life: 1.9, g: -0.5 });
+        if (hypot(x - you.x, z - you.z) < 20 && hypot(x - view.camera.position.x, z - view.camera.position.z) > 6) this.fx.burst(1, x, this.valley.height(x, z) + y, z, SMOKE, { up: 0.9, out: 0.12, size: 0.11, life: 1.7, g: -0.4 });
     }
     game.tick(dt);
     this.watchRoad();

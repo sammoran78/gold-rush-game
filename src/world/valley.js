@@ -80,7 +80,7 @@ function scatter(seed, n, test, s0, s1) {
 
 // [x, z, turn]. Later years use more of each list.
 const TENTS = [[-14.5, 2.4, 0.4], [-9.5, 6.6, 2.6], [-17.5, -3.6, 0.6], [4.6, 13.4, 2.4], [-3.4, 8.6, 3.4], [-15.4, 6.4, 1.9], [14.6, -2.8, -0.6], [8.6, 14.8, 3.2], [-19.4, 1.4, 1.2], [20.6, 7.6, -1.2]];
-const WINDLASSES = [[4.8, 8.9, 0.4], [-7.4, 12.6, 1.2], [9.6, 0.4, -0.5], [19.4, 0.4, 0.3], [-20, 8.4, 0.9], [0.6, 17.6, 0]];
+const WINDLASSES = [[-1.2, 14.4, 0.4], [-7.4, 12.6, 1.2], [9.6, 0.4, -0.5], [19.4, 0.4, 0.3], [-20, 8.4, 0.9], [0.6, 17.6, 0]];
 const SHEEP = [[7, 9], [8.6, 10.4], [-10, 14], [-11.6, 15.2], [15, 11]];
 const clearOf = (list, x, z, d) => list.every(([a, b]) => hypot(a - x, b - z) > d);
 const free = (x, z, d) => !inCamp(x, z) && !byCreek(x, z, d) && !onRoad(x, z, 2.2) && hypot(x - COACH.x, z - COACH.z) > 4.5
@@ -206,7 +206,7 @@ export class Valley {
     if (this.house) { this.scene.remove(this.house); this.solid.splice(this.solid.indexOf(this.houseSolid), 1); }
     this.house = new THREE.Mesh(model(`home${level}`).geo, toon);
     this.house.position.set(HOME.x, this.height(HOME.x, HOME.z), HOME.z);
-    this.house.rotation.y = -2.75;
+    this.house.rotation.y = HOME.turn;
     this.houseSolid = { x: HOME.x, z: HOME.z, r: [0.7, 1.6, 1.7, 2][level], bouncy: level === 1 };
     this.solid.push(this.houseSolid);
     this.scene.add(this.house);

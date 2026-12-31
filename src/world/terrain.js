@@ -35,7 +35,7 @@ function grain() {
 }
 
 // Where things are in the valley
-export const COACH = { x: 18.5, z: 16.5 }, HILL = { x: 13.5, z: 3.5 }, HOME = { x: 2, z: 7 };
+export const COACH = { x: 18.5, z: 16.5 }, HILL = { x: 13.5, z: 3.5 }, HOME = { x: 5.2, z: 9.2, turn: -2.45 };
 export const inCamp = (x, z, r = 7.5) => hypot((x + 9) * 0.8, z + 1.5) < r;
 export const byCreek = (x, z, d) => Math.abs(z - creekAt(x)) < d;
 export const onRoad = (x, z, d) => { // the track from the camp to the Melbourne coach
@@ -141,7 +141,6 @@ export class Terrain {
       dug.setX(k, this.first[k] - h[k]);
     }
     for (const a of [position, normal, dug]) {
-      a.clearUpdateRanges();
       for (let j = j0; j <= j1; j++) a.addUpdateRange(at(i0, j) * a.itemSize, (i1 - i0 + 1) * a.itemSize);
       a.needsUpdate = true;
     }
