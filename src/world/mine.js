@@ -25,6 +25,7 @@ const SHAPES = {
   gravel: () => block('#8f8472', '#a89c86', [...flecks(9, '#d8ccb2', 0.11), ...flecks(7, '#ffcf3f', 0.09).map((g) => g.rotateY(0.9))]),
   nugget: () => block('#8f8472', '#a89c86', [part(ball(0.42, 9), '#ffc93c', [0.1, HIGH + 0.05, 0.1], [0, 0, 0], [1.2, 0.7, 1]), part(ball(0.28, 8), '#ffdf7a', [-0.3, HIGH, 0.4]), part(ball(0.3, 8), '#ffc93c', [0.2, 0.8, 0.9])]),
   wet: () => block('#5f5a56', '#4f7f8a', [part(cyl(0.03, 0.05, 0.9, 6), '#7fc2c9', [0.4, 0.7, 0.96]), part(cyl(0.03, 0.05, 0.6, 6), '#7fc2c9', [-0.3, 0.9, 0.96])]),
+  giant: () => merge([part(box(S, 0.1, S), '#6f4327', [0, -0.05, 0]), part(box(S * 0.7, 0.5, S * 0.7), '#8f8472', [0, 0.25, 0]), ...[[0, 0.95, 0, 0.72], [0.45, 0.8, 0.2, 0.5], [-0.45, 0.85, -0.1, 0.55], [0.1, 1.35, -0.2, 0.48], [-0.2, 0.7, 0.45, 0.48]].map(([x, y, z, r], i) => part(ball(r, 9), ['#ffc93c', '#ffb82a', '#ffd95c'][i % 3], [x, y, z], [i, i, 0], [1, 0.85, 0.95]))]),
   rock: () => block('#565059', '#6b6470', [part(ball(0.5, 7), '#6b6470', [0.2, HIGH, -0.2], [0, 0, 0], [1.2, 0.5, 1]), part(ball(0.35, 7), '#7b7480', [-0.5, HIGH, 0.4], [0, 0, 0], [1, 0.5, 1])]),
   open: () => part(box(S, 0.1, S), '#6f4327', [0, -0.05, 0]),
 };
@@ -45,8 +46,9 @@ export class Mine {
     this.pointer = new Pointer(this.scene);
     this.eye = new THREE.Vector3();
   }
-  enter(you) {
-    this.shaft = new Shaft();
+  get giant() { return this.shaft.giant.map(mid); }
+  enter(you, shaft = new Shaft()) {
+    this.shaft = shaft;
     this.scene.add(you.person.stand);
     you.at.set(0, 0, 0.35);
     you.face = 0;
@@ -87,7 +89,7 @@ export class Mine {
         const side = round(you.face / (PI / 2)) * (PI / 2), x = cell(at.x) + round(sin(side)), y = cell(at.z) + round(cos(side));
         const result = this.shaft.hit(x, y);
         strike(result, mid(x), mid(y));
-        if (!['rock', 'open', 'crack'].includes(result.what)) this.draw();
+        if (!['rock', 'open', 'crack', 'giant'].includes(result.what)) this.draw();
       }
       if (you.swing >= 1) { you.swing = 0; you.bitten = false; }
     }

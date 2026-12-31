@@ -30,6 +30,7 @@ import { toon, merge, part, ball } from './world/shapes.js';
 import { dealings, EVENING } from './events/dealings.js';
 import { Steed, SEAT } from './actors/steed.js';
 import { Newcomer } from './events/newcomer.js';
+import { Haul, Welcome } from './events/welcome.js';
 import { RopeSwing, SWING_ENDS } from './actors/swing.js';
 import { Yabbies } from './actors/yabbies.js';
 import { extras } from './events/extras.js';
@@ -85,6 +86,7 @@ export class Play {
     this.evening = new Evening(this);
     this.newcomer = new Newcomer(this);
     this.steed = new Steed(valley);
+    this.haul = new Haul(this);
     this.race = new Race(this, this.cast.find((w) => w.id === 'annie'));
     this.hunt = new Hunt(valley.scene, this.person(TROOPER), {
       H: (x, z) => max(H(x, z), WATER - 0.4) + min(1.4, valley.land.depth(x, z)), // the horse steps over holes
@@ -159,6 +161,7 @@ export class Play {
     this.sheep.show(false);
     this.magpie.hide();
     this.newcomer.stop();
+    this.haul.stop();
     this.yabbies.stock(game.yabbies, this.you);
     this.bow.on = false;
     this.askAt = this.clock + (game.waiting?.echo ? 25 : between(55, 80));
@@ -253,9 +256,8 @@ export class Play {
   }
   strike(x, z) {
     const { game, valley: { land }, fx, spots, you } = this, { steel } = game.s, y = you.at.y;
-    const final = game.year === 1858 && hypot(x - HILL.x, z - HILL.z) < 2.4;
     if (hypot(x - HOME.x, z - HOME.z) < 3.5) { play('no'); return fx.pop('Not your own camp!', x, y + 1.2, z); }
-    if (byCreek(x, z, 3) || inCamp(x, z) || hypot(x, z) > 25 || hypot(x - COACH.x, z - COACH.z) < 3.2 || (game.year === 1854 && hypot(x - HILL.x, z - HILL.z) < 3.5)) {
+    if (byCreek(x, z, 3) || inCamp(x, z) || hypot(x, z) > 25 || hypot(x - COACH.x, z - COACH.z) < 3.2 || ([1854, 1858].includes(game.year) && hypot(x - HILL.x, z - HILL.z) < 3.5)) {
       play('no');
       return fx.pop(inCamp(x, z) ? 'Not in the camp!' : 'Can’t dig here', x, y + 1.2, z);
     }
@@ -275,7 +277,6 @@ export class Play {
     this.view.shake = 0.09;
     fx.burst(steel ? 20 : 13, x, top + 0.2, z, was > 1 ? ['#c9bfa9', '#a79c88'] : was > 0.45 ? ['#d79b45', '#c08436'] : ['#8a5230', '#6b3d22'], { up: 5, out: 2.4, size: 0.15 });
     if (deep > ROCK && was <= ROCK) {
-      if (final && game.wants('nugget')) return this.findNugget(x, z);
       game.track('bedrock', 1, `${Math.round(x / 3)},${Math.round(z / 3)}`);
     }
     const b = this.buried.find((q) => hypot(q.x - x, q.z - z) < 1.7);
@@ -308,7 +309,7 @@ export class Play {
       play('speck', i);
     }, i * 420);
     setTimeout(() => banner('The Welcome Nugget!', '2,217 ounces, shared by 22 miners'), 2600); // let the nugget have its moment first
-    this.turnAt = this.clock + 7.5;
+    this.turnAt = this.clock + 7;
   }
 
   // ---- Panning
@@ -366,12 +367,14 @@ export class Play {
     this.redraw();
   }
   choice() {
+    if (this.haul.on) return ['Heave!', () => this.haul.pull()];
     if (this.swing.on) return ['Let go!', () => this.letGo()];
     if (this.race.on || this.evening.on) return null;
     if (this.trip) return this.trip.offer();
     if (this.panning || this.faintAt !== null || this.you.flip) return null;
     const { you, game } = this;
     if (game.wants('choice') && hypot(you.x - HILL.x, you.z - HILL.z) < 4) return ['Join the meeting', () => this.meeting()];
+    if (game.wants('nugget') && !this.danger && hypot(you.x - HILL.x, you.z - HILL.z) < 4) return ['Climb down with your team', () => this.go('welcome', Welcome)];
     if (game.s.load && byCreek(you.x, you.z, 3.4)) return [game.s.cradle ? 'Wash with your cradle' : 'Wash your dirt', () => this.startPan()];
     const hello = !this.danger && this.newcomer.offer();
     if (hello) return hello;
@@ -475,7 +478,7 @@ export class Play {
     you.strength = game.strength * (this.weather.wet ? SOFT : 1);
     if (input.dig && !fainted && game.s.energy <= 0 && this.clock > (this.moaned ?? 0)) { this.moaned = this.clock + 1.5; play('no'); this.fx.pop('Too hungry to dig!', you.x, you.at.y + 2.2, you.z); }
     if (this.swing.on && fainted) this.letGo();
-    if (!this.swing.on) you.move(dt, { steer, camera: view.yaw, dig: input.dig && game.s.energy > 0, calm: !this.chased, still: !!this.panning || fainted || this.race.state === 'ready' || dog.happy > 0.4, aim: input.dig && this.spots.at(...you.front()) });
+    if (!this.swing.on) you.move(dt, { steer, camera: view.yaw, dig: input.dig && game.s.energy > 0, calm: !this.chased, still: !!this.panning || this.haul.on || fainted || this.race.state === 'ready' || dog.happy > 0.4, aim: input.dig && this.spots.at(...you.front()) });
     this.swing.move(dt, you, Math.sign(steer.y));
     steed.move(dt, you);
     view.follow(dt, this.swing.on ? { x: 0, y: 0 } : steer, you.moving);
@@ -489,6 +492,7 @@ export class Play {
     this.race.tick(dt);
     this.weather.tick(dt);
     this.creekLife(dt);
+    this.haul.tick(dt);
     if (this.clock > this.askAt && this.turnAt === Infinity) this.ask();
     this.notice();
     if ((this.twinkle = (this.twinkle ?? 0) - dt) < 0) { // something buried glints when you are near
@@ -527,7 +531,7 @@ export class Play {
     you.seat = steed.ridden ? SEAT + steed.lift : 0;
     this.swing.pose();
     you.lean = this.swing.on ? -this.swing.a : 0;
-    you.pose(t, this.swing.on ? { action: 'hang', t: this.swing.v } : steed.ridden ? { action: 'ride', t } : this.faintAt !== null ? { action: 'faint', t } : this.evening.on ? { action: 'squeeze', t } : this.panning ? { action: 'pan', t: this.panning.n * 0.32 + t * 0.25 } : this.dog.happy > 0.4 ? { action: 'pat', t } : this.hunt.active && this.hidden ? { action: 'hide', t } : null);
+    you.pose(t, this.swing.on ? { action: 'hang', t: this.swing.v } : this.haul.on ? { action: 'heave', t: 0.4 - this.haul.tug * 0.8 } : steed.ridden ? { action: 'ride', t } : this.faintAt !== null ? { action: 'faint', t } : this.evening.on ? { action: 'squeeze', t } : this.panning ? { action: 'pan', t: this.panning.n * 0.32 + t * 0.25 } : this.dog.happy > 0.4 ? { action: 'pat', t } : this.hunt.active && this.hidden ? { action: 'hide', t } : null);
     for (const w of this.staff) if (hypot(w.at[0] - you.x, w.at[1] - you.z) < 24) w.body.pose(t);
     const grey = Math.round(this.weather.much * 20) / 20;
     if (Math.abs(this.day - (this.lit ?? 9)) > 0.002 || grey !== this.grey) this.valley.daylight((this.lit = this.day), (this.grey = grey));

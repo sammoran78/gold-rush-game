@@ -38,3 +38,19 @@ test('you share the shaft’s gold with your mate', () => {
   assert.equal(g.s.specks, 5);
   assert.equal(g.share(0), 0);
 });
+
+test('the giant nugget is reachable, and can be dug free on all four sides', () => {
+  for (let i = 0; i < 300; i++) {
+    const s = Shaft.welcome(), [gx, gy] = s.giant, seen = new Set(), next = [[MIDDLE, MIDDLE]];
+    assert.equal(s.hit(gx, gy).what, 'giant');
+    assert.ok(s.clear < 4);
+    while (next.length) { // dig everything that can be reached
+      const [x, y] = next.pop(), key = y * SIZE + x;
+      if (!s.at(x, y) || ['rock', 'giant'].includes(s.at(x, y).kind) || seen.has(key)) continue;
+      seen.add(key);
+      while (s.solid(x, y)) s.hit(x, y);
+      next.push([x + 1, y], [x - 1, y], [x, y + 1], [x, y - 1]);
+    }
+    assert.equal(s.clear, 4);
+  }
+});

@@ -142,14 +142,15 @@ function drawPanels() {
     b.style.left = `${Math.min(80, Math.max(20, at[0]))}%`;
     b.style.top = `${Math.min(70, Math.max(30, at[1]))}%`;
   }
-  $('meter').hidden = !play.trip;
-  if (play.trip) {
-    const { label, share, text, low } = play.trip.meter;
+  const job = play.trip ?? (play.haul.on ? play.haul : null);
+  $('meter').hidden = !job;
+  if (job) {
+    const { label, share, text, low } = job.meter;
     $('meterName').textContent = label;
     $('meterNow').style.width = `${share * 100}%`;
     $('haul').textContent = text;
     $('meter').classList.toggle('low', low);
-    $('hint').textContent = play.trip.message;
+    $('hint').textContent = job.message;
   }
   $('song').hidden = !play.evening.on || !!cards.now;
   if (play.evening.on) {

@@ -97,13 +97,13 @@ export const CHAPTERS = [
     title: 'The Welcome Nugget',
     real: {
       headline: 'A giant nugget at Ballarat',
-      text: 'In 1858, a group of 22 miners at Ballarat found the Welcome Nugget. It weighed 2,217 ounces, or 63 kilograms, and sold for more than £10,000.',
-      source: ['State Library Victoria', 'https://ergo.slv.vic.gov.au/explore-history/golden-victoria/finding-gold/richest-discoveries'],
+      text: 'In June 1858, a company of Cornish miners found the Welcome Nugget 180 feet under Bakery Hill in Ballarat. It weighed 2,217 ounces, or 69 kilograms, and sold for £10,050.',
+      source: ['Ballarat and District Genealogical Society', 'https://www.ballaratgenealogy.org.au/ballarat-history/the-welcome-nugget'],
       voice: { words: 'monstrous nugget', who: 'what the Ballarat Star newspaper called it', source: ['Sovereign Hill', 'https://www.sovereignhill.com.au/stories/the-story-of-the-welcome-nugget/'] },
     },
     goals: [
       { id: 'team', to: 'helper', on: 'help', count: 3, text: 'Ask 3 people to join your team', hint: 'This claim is too deep for one digger. Ask people to join you' },
-      { id: 'welcome', to: 'hill', on: 'nugget', last: true, text: 'Dig up the Welcome Nugget', hint: 'Go to the red flag and dig right down to the rock' },
+      { id: 'welcome', to: 'hill', on: 'nugget', last: true, text: 'Bring up the Welcome Nugget', hint: 'Go to the red flag and climb down with your team' },
     ],
     valley: { trees: 8, tents: 5, windlasses: 6, sheep: 0, wear: 1, mud: 1, store: 'storeTimber', smith: 'smithBig', marker: true },
   },

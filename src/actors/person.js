@@ -240,6 +240,16 @@ export class Person {
     this.reach(1, V(0.09, 1.05, 0.12));
   }
 
+  heave(t) { // leaning back on a rope
+    const k = 0.5 + 0.5 * sin(t * 4);
+    this.hips.position.y = STAND - 0.06 - k * 0.06;
+    this.torso.rotation.x = 0.35 - k * 0.6;
+    this.leg(0, -0.6, 0.35 + k * 0.3);
+    this.leg(1, 0.2, 0.3);
+    this.reach(0, V(-0.07, 0.2 + k * 0.05, 0.46 - k * 0.16));
+    this.reach(1, V(0.07, 0.26 + k * 0.05, 0.38 - k * 0.16));
+  }
+
   hide() { // tucked down, holding your hat
     this.crouch();
     this.torso.rotation.x = 0.5;

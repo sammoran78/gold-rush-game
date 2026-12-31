@@ -195,7 +195,7 @@ export class Valley {
       this.flag.position.set(HILL.x + 0.05, this.height(HILL.x, HILL.z) + 3.95, HILL.z);
       this.now.add(this.flag);
     } else this.flag = null;
-    if (marker) this.put('marker', HILL.x + 1.5, HILL.z + 1.2, 0.2);
+    if (marker) { this.put('marker', HILL.x + 1.5, HILL.z + 1.2, 0.2); this.put('windlass', HILL.x, HILL.z, 1); }
   }
   // Things that arrive partway through the story
   add({ garden, escort, coach, swing }) {
