@@ -25,4 +25,4 @@ Most school Chromebooks are slow, so keep each view under about 50 draw calls an
 
 ## What is real
 
-Text under `real` in `chapters.js` and the text in `finds.js` is sourced. These are made up for play: gold, food, clothing and camp prices, energy amounts, the cradle's price, new rushes and runaway sheep, keeping a shilling after a fine, how often the scales are wrong, the escort's 45-second trip, a licence lasting four hunts, hiding from troopers in holes, and everything people say. The Wadawurrung and Chinese characters are placeholders until consultants have reviewed them.
+Text under `real` in `chapters.js` and the text in `finds.js` is sourced. These are made up for play: gold, food, clothing and camp prices, energy amounts, the cradle's price, new rushes and runaway sheep, how much a fine takes, how often the scales are wrong, the escort's 45-second trip, a licence lasting four hunts, hiding from troopers in holes, and everything people say. The Wadawurrung and Chinese characters are placeholders until consultants have reviewed them.

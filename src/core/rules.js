@@ -14,7 +14,7 @@ export const FINE = 1200; // sourced: up to £5
 const fresh = () => ({
   chapter: 0, load: 0, inLoad: 0, specks: 0, pence: 0, found: 0,
   steel: false, cradle: false, licence: 0, right: false, sent: null, choice: null, finished: false,
-  finds: [], stars: {}, perfect: 0, dug: 0, owned: [], wearing: {}, home: 0, sales: 0,
+  finds: [], stars: {}, perfect: 0, dug: 0, owned: [], wearing: {}, home: 0, sales: 0, fines: 0,
   energy: FULL, health: FULL, starving: null, over: false,
   progress: {}, seen: [],
 });
@@ -65,7 +65,7 @@ export class Game {
     if (this.s.chapter === CHAPTERS.length - 1) { this.s.finished = true; this.emit('change'); return false; }
     this.escortBack();
     this.s.stars = { ...this.s.stars, [this.year]: this.stars.filter((x) => x.won).length };
-    this.s.perfect = this.s.dug = 0;
+    this.s.perfect = this.s.dug = this.s.fines = 0;
     this.s.chapter++;
     this.s.licence = 0;
     this.s.energy = this.s.health = Math.max(RESTED, this.s.health); // a good rest between chapters
@@ -244,8 +244,9 @@ export class Game {
   buyRight() { return this.buy(RIGHT, () => (this.s.right = true), 'right'); }
 
   // ---- Licence hunts
-  caught() { // you keep a shilling, so that a fine is never the end of you
-    const took = Math.max(0, Math.min(this.s.pence - 12, FINE)); 
+  caught() { // you always keep a shilling, and after the first fine you keep two thirds, so that you can still save for a licence
+    const { pence, fines } = this.s, took = Math.max(0, Math.min(pence - 12, fines ? Math.floor(pence / 3) : FINE));
+    if (took) this.s.fines++;
     this.s.pence -= took;
     this.emit('change');
     return took;

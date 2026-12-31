@@ -111,7 +111,7 @@ export class Play {
     const { game, valley } = this, { year } = game;
     this.hunt.stop();
     this.gang.stop();
-    this.gang.robbed = 0;
+    this.gang.robbed = this.hunt.catches = 0; // each capture makes the next chase easier
     Object.assign(this, { panning: null, talk: null, caught: false, faintAt: null, turnAt: Infinity, robAt: 0, huntAt: year === 1854 ? this.clock + 25 : Infinity });
     this.nugget.visible = false;
     valley.show(game.chapter.valley);
@@ -553,7 +553,7 @@ const sell = (said) => { const got = game.sellStore(said); this.sold(who, got, `
         if (what === 'escaped') banner('You got away!', 'The trooper gave up');
         if (what === 'expired') banner('Your licence has run out', 'Another month costs another £1');
         this.caught = false;
-        this.huntAt = this.clock + between(60, 90);
+        this.huntAt = this.clock + between(60, 90) + 15 * min(3, this.hunt.catches);
         this.redraw();
       },
     };

@@ -75,8 +75,11 @@ test('licence hunts: caught, escaped, and shown a licence', () => {
   g.s.pence = 100;
   assert.equal(g.caught(), 88, 'you keep a shilling');
   assert.equal(g.caught(), 0);
-  g.s.pence = FINE + 50;
-  assert.equal(g.caught(), FINE);
+  g.s.pence = 300;
+  assert.equal(g.caught(), 100, 'later fines take a third');
+  const rich = Game.at(1854);
+  rich.s.pence = FINE + 50;
+  assert.equal(rich.caught(), FINE);
   assert.equal(g.huntOver(true), 'caught');
   assert.ok(g.wants('safe'));
   assert.equal(g.huntOver(false), 'escaped');

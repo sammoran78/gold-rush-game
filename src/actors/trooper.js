@@ -4,12 +4,12 @@ import { Skin } from '../world/shapes.js';
 
 const { sin, cos, max, min, hypot, atan2, random, PI } = Math;
 const angle = (a) => atan2(sin(a), cos(a));
-export const WARNING = 9, LENGTH = 38, SIGHT = 12, REACH = 1.7, HIDE = 0.8;
+export const WARNING = 9, LENGTH = 38, TIRED = 0.9, SIGHT = 12, REACH = 1.7, HIDE = 0.8;
 
 export class Hunt {
   // world gives { H, solid, you, hidden(), slow(x, z), on: { warn, start, spot, lose, hoof, caught, end } }
   constructor(scene, rider, world) {
-    Object.assign(this, { rider, w: world, horse: horse(), state: 'off', t: 0, x: 0, z: 0, v: 0, face: 0, gait: 0, hoof: 0, seen: 0, detour: 0 });
+    Object.assign(this, { rider, w: world, horse: horse(), state: 'off', t: 0, x: 0, z: 0, v: 0, face: 0, gait: 0, hoof: 0, seen: 0, detour: 0, catches: 0 });
     this.horse.visible = rider.stand.visible = rider.shadow.visible = false;
     rider.shadow.scale.setScalar(0.9);
     this.skin = new Skin(this.horse);
@@ -67,7 +67,7 @@ export class Hunt {
     if (this.state !== 'leave') {
       if (this.t <= 0) this.leave();
       else if (gap < REACH + (hidden && this.chasing ? 0.6 : 0)) {
-        if (!hidden || this.chasing) { on.caught(); return this.leave(); }
+        if (!hidden || this.chasing) { this.catches++; on.caught(); return this.leave(); }
       } else if (this.chasing) {
         if ((hidden && gap > 3) || gap > SIGHT * 1.5) { this.state = 'search'; this.look(5); on.lose(); } else this.goal = [you.x, you.z];
       } else if (!hidden && gap < SIGHT) { this.state = 'chase'; this.goal = [you.x, you.z]; on.spot(); }
@@ -80,7 +80,7 @@ export class Hunt {
       const ox = o.x - this.x, oz = o.z - this.z, q = hypot(ox, oz), off = angle(atan2(ox, oz) - want);
       if (q < o.r + 2.6 && Math.abs(off) < 1) want -= (off >= 0 ? 1 : -1) * (1.1 - Math.abs(off)) * 1.2;
     }
-    const top = (this.chasing ? 5.6 : this.state === 'leave' ? 6 : 4.2) * (this.w.slow(this.x, this.z) ? 0.55 : 1);
+    const top = (this.chasing ? 5.6 * TIRED ** min(3, this.catches) : this.state === 'leave' ? 6 : 4.2) * (this.w.slow(this.x, this.z) ? 0.55 : 1);
     this.v += ((this.state === 'search' && d < 1.2 ? 0 : top) - this.v) * min(1, dt * 3);
     this.face += angle(want - this.face) * min(1, dt * 5);
     this.x += sin(this.face) * this.v * dt;
