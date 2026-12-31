@@ -8,6 +8,8 @@ import { play } from '../ui/sound.js';
 
 const { min, max, hypot, atan2, PI } = Math;
 const between = (a, b) => a + Math.random() * (b - a);
+const HUNTS = { 1852: 1, 1853: 2, 1854: 3 }; // how many times troopers come each year. Sourced: checks from 1852, and twice a week from September 1854
+const PAID = 40; // seconds from selling your gold to the troopers hearing about it
 const LOADED = 8; // bushrangers want at least this many specks
 
 export const trouble = {
@@ -35,7 +37,8 @@ export const trouble = {
         if (what === 'escaped') banner('You got away!', 'The trooper gave up');
         if (what === 'expired') banner('Your licence has run out', 'Another month costs another £1');
         this.caught = false;
-        this.huntAt = this.game.wants('safe') ? this.clock + between(60, 90) + 15 * min(3, this.hunt.catches) : Infinity; // no more once you have been through one
+        this.hunts++;
+        this.huntAt = this.game.year === 1854 && (this.game.wants('safe') || this.hunts < HUNTS[1854]) ? this.clock + between(80, 110) + 15 * min(3, this.hunt.catches) : Infinity;
         this.breather(30);
         this.redraw();
       },
@@ -57,13 +60,17 @@ export const trouble = {
       end: () => { this.robAt = this.clock + 60; play('phew'); if (this.game.s.specks) this.fx.pop('They’ve run off!', this.you.x, this.you.at.y + 2.2, this.you.z, true); this.redraw(); },
     };
   },
+  /** You have just sold some gold, so word gets round that there is a digger worth checking. */
+  noticed() {
+    if (this.huntAt === Infinity && !this.hunt.active && this.hunts < (HUNTS[this.game.year] ?? 0)) this.huntAt = this.clock + PAID;
+  },
   // After one lot of trouble, nothing else starts for a while
   breather(seconds) {
     for (const next of ['robAt', 'huntAt', 'rushAt']) this[next] = max(this[next] ?? 0, this.clock + seconds);
   },
   watchRoad() {
     const { you, game } = this, far = hypot(you.x - COACH.x, you.z - COACH.z);
-    if (game.year !== 1853 || !(this.stayed || game.wants('coach')) || this.interrupted || game.s.specks < LOADED || this.panning || this.gang.active || this.hunt.active || this.clock < this.robAt) return;
-    if (far > 9 && far < 17 && !inCamp(you.x, you.z) && onRoad(you.x, you.z, 5)) this.gang.spring(atan2(COACH.x - you.x, COACH.z - you.z));
+    if (![1853, 1854].includes(game.year) || !(this.pace.clear || game.wants('coach')) || this.gangs > 2 || this.interrupted || game.s.specks < LOADED || this.panning || this.gang.active || this.hunt.active || (this.clock < this.robAt && !(game.wants('coach') && !this.gangs))) return; // they never miss your first trip to the coach
+    if (far > 9 && far < 17 && !inCamp(you.x, you.z) && onRoad(you.x, you.z, game.wants('coach') ? 8 : 5)) { this.gangs++; this.gang.spring(atan2(COACH.x - you.x, COACH.z - you.z)); }
   },
 };

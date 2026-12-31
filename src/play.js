@@ -163,7 +163,7 @@ export class Play {
     this.hunt.stop();
     this.gang.stop();
     this.gang.robbed = this.hunt.catches = 0; // each capture makes the next chase easier
-    Object.assign(this, { panning: null, talk: null, caught: false, faintAt: null, turnAt: Infinity, robAt: 0, huntAt: Infinity });
+    Object.assign(this, { panning: null, talk: null, caught: false, faintAt: null, turnAt: Infinity, robAt: 0, huntAt: Infinity, hunts: 0, gangs: 0 });
     this.pace.reset();
     this.guide.reset();
     this.swooped = 0;
@@ -478,13 +478,13 @@ export class Play {
   // ---- One interruption at a time. pace.js holds the plan.
   get surprised() { return !!this.rush || this.sheep.out || this.newcomer.out; }
   get interrupted() { return this.surprised || this.magpie.active || this.hunt.active || this.gang.active; }
-  /** Whether nature may butt in: never in the first year, nor soon after something else. */
-  get wild() { return this.pace.quiet && !this.pace.queue.length && !this.interrupted && (this.stayed || this.game.year > 1851); }
+  /** Whether nature may butt in: only once the year's goals are done, and never soon after something else. */
+  get wild() { return this.pace.quiet && !this.pace.queue.length && !this.interrupted && this.stayed; }
   keepPace(dt) {
     const { pace, game } = this;
     const calm = this.turnAt === Infinity && !this.haul.on && !this.danger && !this.panning && !this.race.on && !this.talk && !this.you.air && !this.swing.on && this.faintAt === null;
     pace.tick(dt, { calm, running: this.interrupted, start: (kind) => this.surprise(kind) });
-    if (this.huntAt === Infinity && pace.quiet && !this.stayed && game.wants('safe') && game.goal.on === 'safe') this.huntAt = this.clock + 8; // the hunts start once you have your gold
+    if (this.huntAt === Infinity && !this.hunt.active && pace.clear && game.wants('safe')) this.huntAt = this.clock; // in 1854 they come looking for you
   }
 
   // ---- Finding your way. guide.js decides when to help.
@@ -532,8 +532,8 @@ export class Play {
     }
     if (to === 'creek') return [you.x, creekAt(you.x) + (you.z > creekAt(you.x) ? 2.6 : -2.6)];
     if (to === 'hill') return [HILL.x, HILL.z];
-    const asked = { signer: 'sign', teller: 'story', helper: 'help' }[to];
-    const who = this.staff.filter((w) => (asked ? w.reach && (asked === 'story' || (asked === 'help' ? w.digs : w.signs)) && !game.seen(asked, w.id) : w.id === to));
+    const asked = { signer: 'sign', helper: 'help' }[to];
+    const who = this.staff.filter((w) => (asked ? w.reach && (asked === 'help' ? w.digs : w.signs) && !game.seen(asked, w.id) : w.id === to));
     const near = who.sort((a, b) => hypot(a.at[0] - you.x, a.at[1] - you.z) - hypot(b.at[0] - you.x, b.at[1] - you.z))[0];
     return near ? near.at : null;
   }
@@ -607,7 +607,7 @@ export class Play {
     game.tick(dt);
     this.watchRoad();
     this.gang.move(dt);
-    if (this.clock > this.huntAt && !this.gang.active && !this.surprised && !this.magpie.active) { this.huntAt = Infinity; this.hunt.warn(); }
+    if (this.clock > this.huntAt && this.pace.clear && !this.interrupted && !this.panning && !this.race.on && !this.talk) { this.huntAt = Infinity; this.hunt.warn(); }
     this.hunt.move(dt);
     this.fx.move(dt);
     if (this.nugget.visible) {

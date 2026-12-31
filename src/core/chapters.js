@@ -2,7 +2,7 @@
 // `voice` is the exact words of someone who was there. Never tidy or invent them.
 // `mood` in a valley is the air that year: the colour of the haze, how strong it is, and how far you can see.
 // A goal counts events from the rules: { on: event name, count, text, hint, cost }.
-// `to` is who or where the golden arrow points: someone in cast.js, 'creek' or 'hill', or a kind of person ('signer', 'teller', 'helper').
+// `to` is who or where the golden arrow points: someone in cast.js, 'creek' or 'hill', or a kind of person ('signer', 'helper').
 // A goal marked `last` opens only when the others are done. pace.js says what may come along after a goal.
 import { POUND, SHILLING } from './money.js';
 
@@ -98,7 +98,8 @@ export const CHAPTERS = [
       { id: 'right', to: 'officer', on: 'right', cost: RIGHT, text: 'Buy a miner’s right', hint: 'Buy a miner’s right at the commissioner’s tent' },
       { id: 'vote', to: 'hill', on: 'vote', text: 'Vote at the miners’ meeting', hint: 'Join the meeting on the hill and raise your hand' },
       { id: 'shaft', to: 'winder', on: 'shaft', text: 'Bring up gold from a deep shaft', hint: 'Ask the miner at the windlass to lower you down' },
-      { id: 'stories', to: 'teller', on: 'story', count: 3, text: 'Hear how 3 people’s lives have changed', hint: 'Talk to people around the camp' },
+      { id: 'letter', to: 'gardener', on: 'letter', text: 'Hear Lee Wing’s news', hint: 'Lee Wing has had a letter. Visit him at his garden stall' },
+      { id: 'country', to: 'trader', on: 'country', text: 'Ask what the diggings did to Country', hint: 'Talk to the Wadawurrung woman near the camp' },
     ],
     valley: { trees: 11, tents: 8, windlasses: 6, sheep: 0, wear: 0.95, mud: 1, store: 'storeTimber', smith: 'smithBig' },
   },
@@ -112,6 +113,7 @@ export const CHAPTERS = [
       voice: { words: 'monstrous nugget', who: 'what the Ballarat Star newspaper called it', source: ['Sovereign Hill', 'https://www.sovereignhill.com.au/stories/the-story-of-the-welcome-nugget/'] },
     },
     goals: [
+      { id: 'support', to: 'gardener', on: 'support', text: 'Help Lee Wing with his petition', hint: 'Lee Wing wants to see you at his garden stall' },
       { id: 'team', to: 'helper', on: 'help', count: 3, text: 'Ask 3 people to join your team', hint: 'This claim is too deep for one digger. Ask people to join you' },
       { id: 'welcome', to: 'hill', on: 'nugget', last: true, text: 'Bring up the Welcome Nugget', hint: 'Go to the red flag and climb down with your team' },
     ],

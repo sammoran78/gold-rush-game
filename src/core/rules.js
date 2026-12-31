@@ -1,7 +1,7 @@
 // The rules of the game, with no graphics, sound or page in them, so they can be tested on their own.
 import { BADGES, badges } from './badges.js';
 import { CHAPTERS, STEEL, CRADLE, LICENCE, RIGHT } from './chapters.js';
-import { FOODS, FULL, WEAKEST, DIG, DIG_STEEL, DIG_FIRST, HUNGER, HUNGRY, STARVE, RESTED } from './food.js';
+import { FOODS, served, FULL, WEAKEST, DIG, DIG_STEEL, DIG_FIRST, HUNGER, HUNGRY, STARVE, RESTED } from './food.js';
 import { FINDS, findsIn } from './finds.js';
 import { WARES } from './wares.js';
 import { waiting, priceOf } from './dilemmas.js';
@@ -14,7 +14,7 @@ export const ESCORT_FEE = 12, ESCORT_TIME = 45; // sourced: 1s an ounce. The wai
 export const MONTH = 4; // a licence lasts four hunts; made up for play
 export const FINE = 1200; // sourced: up to £5
 
-const KEPT = ['gold', 'steel', 'cradle', 'escort', 'coach', 'sign', 'bedrock', 'right', 'shaft', 'nugget']; // events that go in your story
+const KEPT = ['gold', 'steel', 'cradle', 'escort', 'coach', 'sign', 'bedrock', 'right', 'shaft', 'nugget', 'letter', 'country', 'support']; // events that go in your story
 
 const fresh = () => ({
   chapter: 0, load: 0, inLoad: 0, specks: 0, pence: 0, found: 0,
@@ -174,7 +174,7 @@ export class Game {
   }
   eat(id) {
     const f = FOODS[id], s = this.s;
-    if (s.pence < f.price || this.year < f.from) return false;
+    if (s.pence < f.price || !served(id, this.year)) return false;
     s.pence -= f.price;
     s.health = Math.min(FULL, Math.max(WEAKEST, s.health + f.health));
     s.energy = Math.min(s.health, s.energy + f.energy);
@@ -322,8 +322,8 @@ export class Game {
   buyRight() { return this.buy(RIGHT, () => (this.s.right = true), 'right'); }
 
   // ---- Licence hunts
-  caught() { // you always keep a shilling, and after the first fine you keep two thirds, so that you can still save for a licence
-    const { pence, fines } = this.s, took = Math.max(0, Math.min(pence - 12, fines ? Math.floor(pence / 3) : FINE));
+  caught() { // you always keep a shilling, and before 1854 or after the first fine you keep two thirds, so that you can still save for a licence
+    const { pence, fines } = this.s, took = Math.max(0, Math.min(pence - 12, fines || this.year < 1854 ? Math.floor(pence / 3) : FINE));
     this.did('caught');
     if (took) this.s.fines++;
     this.s.pence -= took;

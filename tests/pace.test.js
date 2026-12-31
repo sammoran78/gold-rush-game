@@ -9,12 +9,12 @@ const setup = () => { const started = [], o = { calm: true, running: false, star
 
 test('a year opens quietly, and interruptions come one at a time with a gap between', () => {
   const { p, started, o } = setup();
-  p.done({ id: 'steel' });
+  p.done({ id: 'cradle' });
   p.done({ id: 'petition' });
   run(p, OPENING - 1, o);
   assert.deepEqual(started, []);
   run(p, 2, o);
-  assert.deepEqual(started, ['sheep']);
+  assert.deepEqual(started, ['echo']);
   run(p, 60, o);
   assert.equal(started.length, 1, 'the next one waits while this one is going on');
   o.running = false;
@@ -22,13 +22,13 @@ test('a year opens quietly, and interruptions come one at a time with a gap betw
   assert.equal(started.length, 1);
   assert.ok(!p.quiet);
   run(p, 2, o);
-  assert.deepEqual(started, ['sheep', 'newcomer']);
+  assert.deepEqual(started, ['echo', 'choice']);
 });
 test('nothing starts while you are busy, or straight after a goal', () => {
   const { p, started, o } = setup();
   o.calm = false;
   run(p, OPENING + 1, o);
-  p.done({ id: 'steel' });
+  p.done({ id: 'cradle' });
   run(p, 60, o);
   assert.equal(started.length, 0);
   o.calm = true;

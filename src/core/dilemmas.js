@@ -26,6 +26,18 @@ export const DILEMMAS = [
     },
   },
   {
+    id: 'eels', year: 1853, title: 'The eel pool', text: '“That’s where the eels rest on their way up the creek,” says the Wadawurrung woman. “Your dirt is filling the pool. Will you wash it somewhere else?”',
+    options: [
+      { id: 'move', label: 'Carry my dirt further away', pence: 0, deed: 'I stopped washing my dirt in the eel pool.' },
+      { id: 'stay', label: 'Keep washing here, it’s quicker', pence: 18, deed: 'I kept washing my dirt in the eel pool, because it was quicker.' },
+    ],
+    echo: {
+      year: 1855,
+      move: { title: 'The eel pool is gone', text: '“You moved when I asked, and I remember that,” says the Wadawurrung woman. “But thousands of others didn’t. One digger can’t save a creek.”', pence: 0 },
+      stay: { title: 'The eel pool is gone', text: 'The pool is full of mud now, and no eels come. “You said it was quicker,” says the Wadawurrung woman. She has nothing more to say to you.', pence: 0 },
+    },
+  },
+  {
     id: 'inform', year: 1854, title: 'A trooper’s offer', text: '“Tell me which of your mates has no licence,” whispers a trooper, “and there’s 5 shillings in it for you.”',
     options: [
       { id: 'silent', label: 'Say nothing', pence: 0, deed: 'A trooper offered me money to inform on my mates. I said nothing.' },

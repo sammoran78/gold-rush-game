@@ -4,9 +4,10 @@
 export const FOODS = {
   damper: { name: 'Damper and tea', price: 6, energy: 20, health: -6, from: 1851, note: 'Fills a gap' },
   mutton: { name: 'Mutton and damper', price: 12, energy: 45, health: -8, from: 1851, note: 'Filling, but bad for you day after day' },
-  eel: { name: 'Roast eel', price: 15, energy: 45, health: 15, from: 1851, note: 'Fresh and good for you' },
+  eel: { name: 'Roast eel', price: 15, energy: 45, health: 15, from: 1851, to: 1853, note: 'Fresh and good for you' },
   stew: { name: 'Fresh vegetable stew', price: 20, energy: 70, health: 40, from: 1852, note: 'The best food on the diggings' },
 };
+export const served = (id, year) => year >= FOODS[id].from && year <= (FOODS[id].to ?? 9999); // no eels once the creek is mud; the year is made up for play
 export const FULL = 100, WEAKEST = 40; // the most energy anyone can hold, and the least a bad diet leaves you
 export const RESTED = 70; // the least you start a new chapter with
 export const DIG = 4, DIG_STEEL = 2.5, DIG_FIRST = 2.8; // energy for one shovelful, and in 1851 while you are learning

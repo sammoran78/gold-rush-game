@@ -1,12 +1,13 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { TALES } from '../src/core/tales.js';
 import { records } from '../src/core/records.js';
 import { story } from '../src/core/diary.js';
 import { Game, ESCORT_TIME, FINE } from '../src/core/rules.js';
 import { CHAPTERS } from '../src/core/chapters.js';
 import { FOODS, STARVE, WEAKEST } from '../src/core/food.js';
 import { FINDS, findsIn } from '../src/core/finds.js';
-import { CAST } from '../src/actors/cast.js';
+import { CAST, here } from '../src/actors/cast.js';
 import { money, spoken } from '../src/core/money.js';
 import { save, load } from '../src/core/save.js';
 
@@ -20,7 +21,7 @@ test('old money reads the way it was written', () => {
 });
 
 test('every goal can be reached and every real event names a source', () => {
-  const events = new Set(['gold', 'sale', 'meal', 'steel', 'find', 'cradle', 'licence', 'escort', 'bedrock', 'sign', 'coach', 'safe', 'choice', 'right', 'story', 'help', 'nugget', 'shaft', 'vote']);
+  const events = new Set(['gold', 'sale', 'meal', 'steel', 'find', 'cradle', 'licence', 'escort', 'bedrock', 'sign', 'coach', 'safe', 'choice', 'right', 'letter', 'country', 'support', 'help', 'nugget', 'shaft', 'vote']);
   const ids = CHAPTERS.flatMap((c) => c.goals.map((g) => g.id));
   assert.equal(new Set(ids).size, ids.length);
   CHAPTERS.forEach((c, i) => {
@@ -108,7 +109,7 @@ test('the whole story can be played from 1851 to 1858', () => {
   for (let i = 0; i < CHAPTERS.length; i++) {
     years.push(g.year);
     assert.equal(g.advance(), false, 'not before the goals are done');
-    for (const goal of g.chapter.goals) for (let n = 0; !g.done(goal); n++) g.track(goal.on, goal.on === 'gold' ? 5 : 1, goal.on === 'sign' || goal.on === 'story' ? n : undefined);
+    for (const goal of g.chapter.goals) for (let n = 0; !g.done(goal); n++) g.track(goal.on, goal.on === 'gold' ? 5 : 1, goal.on === 'sign' ? n : undefined);
     if (i < CHAPTERS.length - 1) assert.ok(g.advance());
   }
   assert.deepEqual(years, [1851, 1852, 1853, 1854, 1855, 1858]);
@@ -411,4 +412,19 @@ test('the licence comes in during 1851, costs what it did, and runs out every ye
   late.s.progress['gold-1854'] = 30;
   assert.ok(late.buyLicence());
   assert.ok(!late.wants('safe'));
+});
+
+test('Lee Wing and the Wadawurrung woman have stories that run through the years, with sources', () => {
+  for (const [id, years] of Object.entries(TALES)) for (const [year, tale] of Object.entries(years)) {
+    const chapter = CHAPTERS.find((c) => c.year === +year), who = CAST.find((c) => c.id === id);
+    assert.ok(chapter && here(who, +year), `${id} ${year}`);
+    assert.match(tale.source[1], /^https:/);
+    if (tale.on) assert.equal(chapter.goals.find((g) => g.on === tale.on).to, id);
+  }
+  const g = Game.at(1854);
+  g.s.pence = 100;
+  assert.equal(g.eat('eel'), false, 'no eels once the creek is mud');
+  const early = Game.at(1852);
+  early.s.pence = 300;
+  assert.equal(early.caught(), 100, 'a fine before 1854 leaves you most of your savings');
 });
