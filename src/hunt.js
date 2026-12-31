@@ -6,7 +6,7 @@ const { sin, cos, max, min, hypot, atan2, random, PI } = Math;
 const angle = (a) => atan2(sin(a), cos(a));
 export const WARNING = 9, LENGTH = 38, SIGHT = 12, REACH = 1.7, HIDE = 0.8;
 
-function horse() {
+export function horse() {
   const C = '#7a4a2e', D = '#2f1d16', W = '#efe2c8', g = new THREE.Group();
   g.add(mesh([
     part(cap(0.34, 0.85), C, [0, 1.12, 0], [PI / 2, 0, 0]), part(ball(0.37, 12), C, [0, 1.16, -0.45]),

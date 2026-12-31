@@ -50,6 +50,7 @@ const all = {
   hoof: (near = 1) => { hiss(190, 0.07, 0.6 * near); setTimeout(() => ctx && !muted && hiss(230, 0.06, 0.45 * near), 95); },
   alarm: () => [392, 523, 392, 523].forEach((f, i) => tone(f, f * 0.97, 0.2, 0.13, i * 0.17, 'sawtooth')),
   spot: () => { tone(330, 660, 0.18, 0.13, 0, 'square'); tone(660, 660, 0.2, 0.1, 0.18, 'square'); },
+  robbed: () => [330, 294, 247, 196].forEach((f, i) => tone(f, f * 0.96, 0.26, 0.13, i * 0.16, 'sawtooth')),
   phew: () => [587, 494, 440].forEach((f, i) => tone(f, f, 0.22, 0.1, i * 0.12)),
   no: () => tone(200, 150, 0.2, 0.12),
 };

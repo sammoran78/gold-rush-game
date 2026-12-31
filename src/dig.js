@@ -7,7 +7,8 @@ import { Person } from './character.js';
 import { toon, mesh, merge, part, place, ball, cyl, box, cap } from './shapes.js';
 import { model, gum } from './world.js';
 import { Terrain, creekAt, WATER, HALF as EDGE } from './terrain.js';
-import { Hunt, HIDE } from './hunt.js';
+import { Ambush } from './rob.js';
+import { Hunt, HIDE, horse } from './hunt.js';
 import { play, wake, setMuted, muted } from './sound.js';
 
 await document.fonts.load('700 20px Rokkitt');
@@ -86,9 +87,13 @@ const spots = (n, test, s0, s1) => {
   }
   return out;
 };
-const RICH = [[5, -3], [12, 2], [17, -4], [-4, 13], [11, 12], [-17, 9], [20, 9]].map(([x, z]) => ({ x, z, left: 16 }));
+const RICH = [[6.6, -2.2], [12, 2], [17, -4], [-4, 13], [11, 12], [-17, 9], [20, 9]].map(([x, z]) => ({ x, z, left: 16 }));
+const COACH = { x: 18.5, z: 16.5 }, onRoad = (x, z, d) => { // the track from the camp to the Melbourne coach
+  const t = clamp((x * COACH.x + (z - 1) * (COACH.z - 1)) / (COACH.x ** 2 + (COACH.z - 1) ** 2), 0, 1.3);
+  return hypot(x - COACH.x * t, z - 1 - (COACH.z - 1) * t) < d;
+};
 const byCreek = (x, z, d) => Math.abs(z - creekAt(x)) < d;
-const trees = spots(42, (x, z) => !camp(x, z) && !byCreek(x, z, 3.4) && hypot(x, z - 3) > 5 && RICH.every((g) => hypot(x - g.x, z - g.z) > 3.4), 1.15, 1.8);
+const trees = spots(42, (x, z) => !camp(x, z) && !onRoad(x, z, 2.2) && hypot(x - COACH.x, z - COACH.z) > 4.5 && hypot(x - 2.9, z + 4) > 3.5 && !byCreek(x, z, 3.4) && hypot(x, z - 3) > 5 && RICH.every((g) => hypot(x - g.x, z - g.z) > 3.4), 1.15, 1.8);
 trees.forEach(([x, z, s]) => solid.push({ x, z, r: 0.35 * s }));
 stamp(merge(gum(false, 9, 1.75)), trees.filter((_, i) => i % 2));
 stamp(merge(gum(true, 9, 1.75)), trees.filter((_, i) => !(i % 2)));
@@ -98,8 +103,9 @@ stamp(merge([part(ball(0.4, 7), '#a89a88', [0, 0.12, 0], [0, 0, 0], [1.2, 0.8, 1
   [...spots(26, (x, z) => !camp(x, z), 0.6, 1.3), ...spots(16, (x, z) => Math.abs(Math.abs(z - creekAt(x)) - 2.3) < 0.3, 0.7, 1.2)]);
 
 const upright = new THREE.Matrix4();
-function building(name, x, z, r) {
+function building(name, x, z, r, turned = 0) {
   const m = model(name, upright);
+  m.rotation.y = turned;
   m.position.set(x, H(x, z), z);
   scene.add(m);
   solid.push({ x, z, r });
@@ -110,6 +116,15 @@ building('tentShut', -14.5, 2.4, 1.6);
 building('forge', -9.9, -3, 0.65);
 building('anvil', -10.4, -1.5, 0.4);
 building('camp', -1.6, -5, 1.7);
+building('cart', 2.9, -4.6, 1.0, -0.2);
+building('coach', COACH.x, COACH.z, 1.4, PI);
+{
+  const h = horse(); // it stands in front of the coach, waiting
+  h.position.set(COACH.x - 2.7, H(COACH.x - 2.7, COACH.z), COACH.z);
+  h.rotation.y = -PI / 2;
+  scene.add(h);
+  solid.push({ x: COACH.x - 2.7, z: COACH.z, r: 0.8 });
+}
 building('stall', -14.6, -1.2, 0.9);
 
 // Round shadows under everything that moves or stands
@@ -140,11 +155,17 @@ const officer = person({ action: 'idle', shirt: '#34486b', trousers: '#ddd0b4', 
 // The Wadawurrung trader and Lee Wing are placeholders for consultants to review: names, clothes and words.
 const trader = person({ action: 'idle', shirt: '#8b5e3d', trousers: '#6b5138', skin: '#8a5a3e', hair: '#241814', cloak: '#85766a', braces: false, phase: 0.4 }, -5.4, 4.4, 0.9);
 const gardener = person({ action: 'idle', shirt: '#56708a', trousers: '#4a4f57', skin: '#dba67c', hair: '#201713', hat: '#b08a55', apron: '#cdbb92', braces: false, phase: 2 }, -14.6, -2.5, 0.2);
+const guard = person({ action: 'idle', shirt: '#34486b', trousers: '#ddd0b4', skin: '#c98d66', hair: '#3a261c', cap: '#34486b', braces: false, phase: 1.3 }, 4.7, -3.4, -0.2);
+const buyer = person({ action: 'idle', shirt: '#3f4a45', trousers: '#33383a', skin: '#e2a57c', hair: '#a8662f', beard: '#a8662f', hat: '#2f2a28', scarf: '#c9a24a', braces: false, phase: 2.2 }, COACH.x + 1.9, COACH.z - 1.6, PI + 0.3);
+const robbers = [
+  person({ shirt: '#4b3a4a', trousers: '#33302f', skin: '#d79a74', hair: '#2f201a', hat: '#2e2522', mask: '#b23a2e', braces: false }, 0, 0, 0),
+  person({ shirt: '#3c4a3a', trousers: '#4a3a2e', skin: '#e2a57c', hair: '#6b3f24', hat: '#4a3526', mask: '#3f5f8a', braces: false, size: 1.1 }, 0, 0, 0),
+];
 const mates = [ // other diggers, who shout when troopers come
   person({ action: 'dig', shirt: '#b8742f', trousers: '#4a4f57', skin: '#d79a74', hair: '#2f201a', hat: '#4b372b' }, 9.2, -0.4, -1),
   person({ action: 'dig', shirt: '#8a8a55', trousers: '#5e4b3a', skin: '#c98d66', hair: '#3a261c', hat: '#6b4a30', beard: '#3a261c', phase: 0.7 }, 1.6, 10.4, 2.4),
 ];
-for (const o of [officer, trader, gardener, ...mates]) solid.push({ x: o.stand.position.x, z: o.stand.position.z, r: 0.45 });
+for (const o of [officer, guard, buyer, trader, gardener, ...mates]) solid.push({ x: o.stand.position.x, z: o.stand.position.z, r: 0.45 });
 for (const o of mates) land.dig(o.stand.position.x + sin(o.root.rotation.y) * 1.1, o.stand.position.z + cos(o.root.rotation.y) * 1.1, 1.1, 0.7);
 solid.push({ x: -10.95, z: -1.8, r: 0.45 }, { x: -5.3, z: -1.6, r: 0.45 });
 
@@ -212,7 +233,8 @@ function burst(n, x, y, z, colors, { up = 4, out = 2, size = 0.12, life = 0.9, g
 const GOLD = ['#ffd84a', '#fff0a0', '#ffb91f'];
 
 // ---- The game ----
-const s = { load: 0, inLoad: 0, specks: 0, pence: 0, steel: false, cradle: false, licence: 0, found: 0, hunts: 0, hidden: 0, next: Infinity, mode: 'run', swirl: 0, side: 0, step: 0, sold: false, washed: false };
+const s = { load: 0, inLoad: 0, specks: 0, pence: 0, steel: false, cradle: false, licence: 0, sent: null, trips: 0, robbed: 0, nextRob: 0, found: 0, hunts: 0, hidden: 0, next: Infinity, mode: 'run', swirl: 0, side: 0, step: 0, sold: false, washed: false };
+const CITY = 9, ESCORT = 12, TRIP = 45, CARRY = 8; // Melbourne pays more; the escort charges 1s an ounce; robbers want at least 8 specks
 const PRICE = 7, STEEL = 30, CRADLE = 120, LICENCE = 240, MONTH = 4, FINE = 1200; // the cradle's price and a month of 4 hunts are made up for play
 const full = () => (s.cradle ? 10 : 5), swirls = () => (s.cradle ? 8 : 12);
 // a speck is a hundredth of an ounce, worth about 7 pence; new steel is 2s 6d
@@ -224,8 +246,10 @@ function hud() {
   $('paper').textContent = s.licence ? `${s.licence} hunt${s.licence > 1 ? 's' : ''}` : 'none';
   $('paperBox').classList.toggle('none', !s.licence);
   const lost = hunt.active && !s.licence;
-  $('goal').classList.toggle('danger', lost);
+  $('goal').classList.toggle('danger', lost || gang.chasing);
   $('goal').textContent = lost ? (hidden() ? 'Stay down until the trooper rides off' : 'No licence! Run, or jump into a deep hole and stay still')
+    : gang.chasing ? 'Bushrangers! Run for the coach or the camp, and let your dog help'
+    : s.steel && s.specks >= 5 ? 'Sell at the store, or get more from Melbourne: send it by escort or carry it to the coach'
     : hunt.active ? 'Licence hunt! You have your paper, so you’re safe'
     : s.steel && !s.licence && s.pence >= LICENCE ? 'You can afford a licence. Buy one at the commissioner’s tent'
     : s.steel && s.licence && !s.cradle ? `Save ${money(CRADLE)} for a cradle, to wash twice as much dirt`
@@ -263,6 +287,8 @@ function offer() { // what the action key does here
   if (near(smith, 2.6)) return s.cradle ? ['Talk', () => say(smith, 'I’ve nothing left to sell you. Off you go!')]
     : s.steel ? [`Cradle, ${money(CRADLE)}`, buyCradle] : [`New steel, ${money(STEEL)}`, buy];
   if (near(officer, 2.6)) return s.licence ? ['Talk', () => say(officer, 'Your licence is in order. Keep it on you.')] : [`Licence, ${money(LICENCE)}`, buyLicence];
+  if (near(guard, 2.7)) return s.sent ? ['Talk', () => say(guard, 'Your gold is on its way to Melbourne.')] : s.specks ? [`Send gold, fee ${money(fee())}`, sendGold] : ['Talk', () => say(guard, 'We take gold to Melbourne under guard. It’s one shilling an ounce.')];
+  if (near(buyer, 2.7)) return s.specks ? ['Sell at the Melbourne price', sellCity] : ['Talk', () => say(buyer, 'I pay Melbourne prices, if your gold gets this far.')];
   if (near(trader, 2.4)) return ['Talk', () => say(trader, 'The creek ran clear before the diggers came. Look at it now.')];
   if (near(gardener, 2.8)) return ['Talk', () => say(gardener, 'Fresh vegetables today. They sell faster than gold comes out of the ground.')];
   if (atCreek() && s.load) return ['Wash your dirt', startPan];
@@ -291,6 +317,58 @@ function buy() {
   burst(30, p.x, p.y + 1.4, p.z, GOLD, { up: 6, out: 3, size: 0.09 });
   say(smith, 'There! She’ll cut through clay like butter.');
   hud();
+}
+const fee = () => ESCORT * Math.ceil(s.specks / 100);
+function sendGold() { // safe but slow
+  const d = s.specks * CITY - fee();
+  if (d <= 0) { play('no'); return say(guard, 'The fee would eat all of that. Bring me more.'); }
+  s.sent = { pence: d, at: clock + TRIP };
+  s.specks = 0;
+  play('coin');
+  say(guard, `Locked in the strongbox. You’ll get ${money(d)} when we’re back.`);
+  hud();
+}
+function sellCity() {
+  const d = s.specks * CITY, first = !s.trips++;
+  s.pence += d;
+  s.specks = 0;
+  if (gang.active) gang.flee();
+  play(first ? 'cheer' : 'coin');
+  bump('cash');
+  burst(20, p.x, p.y + 1.4, p.z, GOLD, { up: 5, out: 2, size: 0.09 });
+  say(buyer, `You made it! ${money(d)}, the full Melbourne price.`);
+  hud();
+}
+const gang = new Ambush(robbers, {
+  H, solid, you: you.stand.position, dog,
+  safe: () => !s.specks || camp(p.x, p.z) || hypot(p.x - COACH.x, p.z - COACH.z) < 3.5,
+  on: {
+    spring(m) { play('alarm'); banner('Bail up!', 'Bushrangers want your gold'); s.gang = m; hud(); },
+    scared(m) { play('bark'); pop('Call off that dog!', m.x, H(m.x, m.z) + 2.3, m.z); hud(); },
+    caught() {
+      const n = s.specks;
+      s.specks = 0;
+      s.robbed++;
+      s.nextRob = clock + 40;
+      play('robbed');
+      burst(24, p.x, p.y + 1, p.z, GOLD, { up: 5, out: 3, size: 0.09 });
+      card('Robbed!', `The bushrangers take your ${(n / 100).toFixed(2)} ounces of gold. In 1853, bushrangers held up a real gold escort near Heathcote and took more than 2,000 ounces.`, 'Dig up some more');
+      hud();
+    },
+    end() { s.nextRob = clock + 60; play('phew'); if (s.specks) pop('They’ve run off!', p.x, p.y + 2.2, p.z, true); hud(); },
+  },
+});
+function watchRoad() { // is anyone waiting for you, and has the escort come back?
+  if (s.sent && clock > s.sent.at) {
+    s.pence += s.sent.pence;
+    banner('The escort got through', `Your gold sold for ${money(s.sent.pence)} in Melbourne`);
+    s.sent = null;
+    play('coin');
+    bump('cash');
+    hud();
+  }
+  const far = hypot(p.x - COACH.x, p.z - COACH.z);
+  if (s.steel && s.specks >= CARRY && s.mode === 'run' && !gang.active && !hunt.active && clock > s.nextRob && !camp(p.x, p.z) && far < 17 && far > 9 && onRoad(p.x, p.z, 5)) gang.spring(atan2(COACH.x - p.x, COACH.z - p.z));
 }
 function buyCradle() {
   if (s.pence < CRADLE) { play('no'); return say(smith, `A cradle is ${money(CRADLE)}. It washes twice as much dirt.`); }
@@ -559,13 +637,16 @@ function moveDog(dt) {
   const heel = [p.x + sin(face + 2.3) * 1.5, p.z + cos(face + 2.3) * 1.5];
   if (dog.at && (dog.at.left <= 0 || hypot(dog.at.x - p.x, dog.at.z - p.z) > 26)) dog.at = null;
   if (!dog.at && s.load < full() && s.specks < 5) dog.at = RICH.filter((g) => g.left > 0).sort((a, b) => hypot(a.x - p.x, a.z - p.z) - hypot(b.x - p.x, b.z - p.z))[0] ?? null;
-  const lead = dog.at && s.load < full() && s.mode === 'run';
+  const lead = !gang.chasing && dog.at && s.load < full() && s.mode === 'run';
   let to = heel;
+  const foe = gang.closest; // your dog sees off bushrangers
+  if (foe) dog.at = null;
   if (lead) { // stay in sight: run ahead, then wait for you
     const gap = hypot(dog.x - p.x, dog.z - p.z), left = hypot(dog.at.x + 1.7 - dog.x, dog.at.z + 0.6 - dog.z);
     to = gap > 9 && left > 1 ? [dog.x, dog.z] : [dog.at.x + 1.7, dog.at.z + 0.6];
   }
-  const dx = to[0] - dog.x, dz = to[1] - dog.z, d = hypot(dx, dz), go = d > (lead ? 0.3 : 0.9);
+  if (foe) to = [foe.x, foe.z];
+  const dx = to[0] - dog.x, dz = to[1] - dog.z, d = hypot(dx, dz), go = d > (lead || foe ? 0.3 : 0.9);
   dog.v += ((go ? min(6.6, 2 + d * 2) : 0) - dog.v) * min(1, dt * 8);
   if (go) { dog.face += angle(atan2(dx, dz) - dog.face) * min(1, dt * 9); dog.x += (dx / d) * min(d, dog.v * dt); dog.z += (dz / d) * min(d, dog.v * dt); }
   else dog.face += angle(atan2(p.x - dog.x, p.z - dog.z) - dog.face) * min(1, dt * 5);
@@ -660,7 +741,9 @@ function tick(dt) {
   moveDog(dt);
   moveRoos(dt);
   moveBits(dt);
-  if (clock > s.next) { s.next = Infinity; hunt.warn(); }
+  watchRoad();
+  gang.move(dt);
+  if (clock > s.next && !gang.active) { s.next = Infinity; hunt.warn(); }
   hunt.move(dt);
   if (hunt.active && hidden() !== s.wasHidden) { s.wasHidden = hidden(); hud(); }
 }
@@ -673,8 +756,9 @@ function frame(ms) {
     posed = t;
     you.pose(you.action === 'walk' ? (air ? 0.18 : Math.floor(runT * 16) / 16) : you.action === 'dig' ? digT / 0.55 : you.action === 'pan' ? s.swirl * 0.32 + t * 0.25 : t);
     smith.pose(t);
-    for (const o of [keeper, officer, trader, gardener, ...mates]) o.pose(t);
+    for (const o of [keeper, officer, guard, buyer, trader, gardener, ...mates]) o.pose(t);
     hunt.pose(t);
+    gang.pose(t);
     poseDog(t);
   }
   water.material.uniforms.t.value = clock;
@@ -684,7 +768,7 @@ function frame(ms) {
 
   const o = offer();
   $('act').hidden = !o || s.paused;
-  $('danger').style.opacity = hunt.active && !s.licence ? (hunt.chasing ? 0.75 : 0.3) : 0;
+  $('danger').style.opacity = hunt.active && !s.licence ? (hunt.chasing ? 0.75 : 0.3) : gang.chasing ? 0.6 : 0;
   if (o) $('actText').textContent = o[0];
   const b = $('bubble');
   if (s.talk && (clock > s.talk.until || !near(s.talk.who, 4.5))) s.talk = null;
@@ -708,4 +792,4 @@ function frame(ms) {
 }
 hud();
 requestAnimationFrame(frame);
-if (location.hash === '#test') window.test = { person: you, renderer, scene, camera, hunt, land, hidden, closeCard, face: () => face, s, p, RICH, dog, keys, you, swirl, act, jump, info: () => ({ ...renderer.info.render, sharp }), turn: (f) => { face = camYaw = f; }, go: (x, z) => { p.x = x; p.z = z; p.y = H(x, z); }, offer: () => offer()?.[0], skip: (t) => { for (let i = 0; i < t * 30; i++) tick(1 / 30); } };
+if (location.hash === '#test') window.test = { gang, money, person: you, renderer, scene, camera, hunt, land, hidden, closeCard, face: () => face, s, p, RICH, dog, keys, you, swirl, act, jump, info: () => ({ ...renderer.info.render, sharp }), turn: (f) => { face = camYaw = f; }, go: (x, z) => { p.x = x; p.z = z; p.y = H(x, z); }, offer: () => offer()?.[0], skip: (t) => { for (let i = 0; i < t * 30; i++) tick(1 / 30); } };

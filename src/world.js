@@ -109,6 +109,10 @@ function windlass() {
   return p;
 }
 
+const wheels = (at, half) => at.flatMap(([x, r]) => [-half, half].flatMap((z) => [
+  part(new THREE.TorusGeometry(r, 0.05, 6, 18), DARK, [x, r + 0.04, z]), part(cyl(0.09, 0.09, 0.14, 8), '#e0b04a', [x, r + 0.04, z], [PI / 2, 0, 0]),
+  ...[0, 1, 2, 3].map((i) => part(box(r * 2, 0.05, 0.04), WOOD, [x, r + 0.04, z], [0, 0, (i * PI) / 4])),
+]));
 const smithExtras = (z) => [-1.7, -1.35, -1].flatMap((x) => shovel(x, z));
 
 // Each entry: parts, then options. Signs are flat lettering boards: [lines, x, y, z, width, height, turn].
@@ -141,6 +145,17 @@ const MODELS = {
       .map(([x, c, r]) => part(ball(r, 10), c, [x, 0.68 + r * 0.8, 0.1])),
     ...[[-0.55, '#8fa648', 0.15], [-0.2, '#6f8a3c', 0.15], [0.24, '#efe8cc', 0.13], [0.54, '#d9772f', 0.12]].map(([x, c, r]) => part(ball(r, 10), c, [x, 0.7 + r, -0.17])),
   ], { w: 1.8, h: 1 }],
+  coach: () => [[ // the Melbourne coach
+    part(box(1.5, 0.95, 1.05), '#a8402c', [0, 1.15, 0]), part(box(1.6, 0.09, 1.15), DARK, [0, 1.66, 0]), part(box(1.55, 0.12, 1.1), '#e0b04a', [0, 0.72, 0]),
+    part(box(0.4, 0.4, 0.02), '#33201a', [-0.45, 1.32, 0.53]), part(box(0.4, 0.4, 0.02), '#33201a', [0.45, 1.32, 0.53]), part(box(0.5, 0.45, 0.95), DARK, [1.0, 1.0, 0]),
+    ...[[-0.55, 0.24], [0.05, 0.3]].map(([x, w]) => part(box(w * 2, 0.26, 0.6), PALE, [x, 1.83, 0])),
+    ...wheels([[-0.65, 0.48], [0.8, 0.4]], 0.62), rod([1.2, 0.6, 0], [2.6, 0.75, 0], 0.045, DARK),
+  ], { w: 3, h: 2, sign: [['MELBOURNE'], 0, 1.86, 0.5, 1.6, 0.34, 0] }],
+  cart: () => [[ // the gold escort's cart, with its strongbox
+    part(box(1.5, 0.1, 0.95), PALE, [0, 0.68, 0]), ...[-0.47, 0.47].map((z) => part(box(1.5, 0.32, 0.05), WOOD, [0, 0.86, z])), part(box(0.05, 0.32, 0.95), WOOD, [-0.73, 0.86, 0]),
+    part(box(0.72, 0.42, 0.55), IRON, [-0.1, 0.94, 0]), part(box(0.76, 0.06, 0.59), '#3d4548', [-0.1, 1.15, 0]), part(box(0.1, 0.14, 0.03), '#e0b04a', [-0.1, 1.02, 0.29]),
+    ...wheels([[0, 0.52]], 0.58), rod([0.7, 0.62, 0.3], [2.1, 0.75, 0.3], 0.035, DARK), rod([0.7, 0.62, -0.3], [2.1, 0.75, -0.3], 0.035, DARK),
+  ], { w: 2, h: 1.7, sign: [['GOLD ESCORT'], 0, 0.86, 0.46, 1.4, 0.28, 0] }],
   windlass: () => [windlass(), { w: 2.4, h: 1.3 }],
   sheep: () => [turn([
     part(ball(0.34, 12), '#f1e7cf', [0, 0.5, 0], [0, 0, 0], [1.25, 0.95, 0.9]), part(ball(0.2, 10), '#fbf4e2', [-0.3, 0.68, 0]),

@@ -88,6 +88,10 @@ export class Person {
       part(ball(0.02), '#2b1a14', [0.07, 0.185, 0.175], [0, 0, 0], [1, 1.5, 0.8]),
       part(ball(0.205), hair, [0, 0.2, -0.035], [0, 0, 0], [0.96, 1, 0.92]),
     ];
+    if (this.o.mask) h.push( // a kerchief over nose and mouth
+      part(ball(0.2), this.o.mask, [0, 0.075, 0.022], [0, 0, 0], [0.98, 0.62, 1.02]),
+      part(new THREE.ConeGeometry(0.13, 0.2, 4), this.o.mask, [0, -0.06, 0.13], [PI + 0.25, PI / 4, 0], [1, 1, 0.5]),
+    );
     if (beard) h.push(part(ball(0.15), beard, [0, 0.055, 0.075], [0, 0, 0], [1, 0.95, 0.85]));
     if (bun) h.push(part(ball(0.095), hair, [0, 0.33, -0.16]));
     if (this.o.cap) h.push(

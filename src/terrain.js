@@ -30,7 +30,8 @@ export class Terrain {
       this.first[k] = this.h[k] = h;
       pos.set([x, h, z], k * 3);
       const patch = sin(x * 0.45 + sin(z * 0.3) * 2) + cos(z * 0.5 + x * 0.15) + 0.5 * sin(x * 1.7) * sin(z * 1.5);
-      const worn = hypot((x + 9) * 0.8, z + 1.5) < 6 || Math.abs(z - creekAt(x)) < 3.1;
+      const u = Math.min(1, Math.max(0, (x * 18.5 + (z - 1) * 15.5) / (18.5 ** 2 + 15.5 ** 2))), road = hypot(x - 18.5 * u, z - 1 - 15.5 * u) < 1.2; // the track to the Melbourne coach
+      const worn = road || hypot((x + 9) * 0.8, z + 1.5) < 6 || Math.abs(z - creekAt(x)) < 3.1;
       c.copy(tones[worn ? (patch > 0.4 ? 1 : 0) : patch > 0.5 ? 3 : patch > -0.5 ? 2 : patch > -1.2 ? 1 : 0]);
       c.toArray(color, k * 3);
       if (i < N && j < N) idx.push(k, at(i, j + 1), at(i + 1, j), at(i + 1, j), at(i, j + 1), at(i + 1, j + 1));

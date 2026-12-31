@@ -17,5 +17,6 @@ This is the main screen design, in the 2.5D look: toon-shaded 3D people, buildin
 | `src/main.js` | Lays out the scene, camera, walking and controls |
 | `src/dig.js` | The 3D digging test: controls, camera, dog, kangaroos, digging, panning and selling |
 | `src/hunt.js` | Licence hunts: the mounted trooper, searching, chasing and giving up |
+| `src/rob.js` | Bushrangers who ambush you on the Melbourne road |
 | `src/terrain.js` | Ground that can be dug, with layers of soil |
 | `src/sound.js` | Sound effects made in code |
