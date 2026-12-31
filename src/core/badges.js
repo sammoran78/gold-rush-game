@@ -7,6 +7,7 @@ export const BADGES = [
   { id: 'magpie', name: 'Magpie boss', hint: 'Jump at a magpie as it swoops. They nest in the trees' },
   { id: 'rainbow', name: 'End of the rainbow', hint: 'After rain, dig where a rainbow ends' },
   { id: 'song', name: 'Fireside star', hint: 'In the evening, play a tune at your camp' },
+  { id: 'streak', name: 'Golden hands', hint: 'Wash 3 buckets perfectly in a row' },
   { id: 'lucky', name: 'Lucky strike', hint: 'Find a nugget deep in a hole, with new steel on your shovel' },
   { id: 'scales', name: 'Sharp eyes', hint: 'Catch the storekeeper’s scales weighing short' },
   { id: 'shaft', name: 'Deep digger', hint: 'Bring gold up from the deep shaft, from 1853' },

@@ -19,7 +19,7 @@ const KEPT = ['gold', 'steel', 'cradle', 'escort', 'coach', 'sign', 'bedrock', '
 const fresh = () => ({
   chapter: 0, load: 0, inLoad: 0, specks: 0, pence: 0, found: 0,
   steel: false, cradle: false, licence: 0, right: false, sent: null, choice: null, finished: false,
-  finds: [], stars: {}, diary: [], perfect: 0, dug: 0, owned: [], wearing: {}, home: 0, sales: 0, fines: 0,
+  finds: [], stars: {}, diary: [], perfect: 0, streak: 0, dug: 0, owned: [], wearing: {}, home: 0, sales: 0, fines: 0,
   energy: FULL, health: FULL, starving: null, over: false, helped: false, chosen: {}, yabbies: {}, river: false,
   progress: {}, seen: [],
 });
@@ -211,9 +211,11 @@ export class Game {
     this.emit('change');
     return true;
   }
-  wash(bonus = 0) { // a perfect wash catches a little more, if there was any gold there
-    const n = this.s.inLoad && this.s.inLoad + bonus;
-    if (bonus && n) this.s.perfect++;
+  wash(perfect = false) { // a perfect wash catches a little more, and more again for each one in a row
+    this.s.streak = perfect ? this.s.streak + 1 : 0;
+    const n = this.s.inLoad && this.s.inLoad + (perfect ? Math.min(5, 1 + this.s.streak) : 0);
+    if (perfect && n) this.s.perfect++;
+    if (this.s.streak === 3) this.did('streak');
     this.s.load = this.s.inLoad = 0;
     this.s.specks += n;
     this.s.found += n;

@@ -324,11 +324,11 @@ export class Play {
     if (good && pan.n < game.swirls) fx.pop(['Good!', 'Great!', 'Perfect!'][min(2, pan.good - 1)], x, y + 1.3, z);
     if (pan.n >= game.swirls) {
       this.panning = null;
-      const n = game.wash(pan.bad ? 0 : 2);
+      const n = game.wash(!pan.bad), run = game.s.streak;
       if (n) {
         fx.burst(12 + n * 2, x, y + 0.7, z, GOLD, { up: 5, out: 1.6, size: 0.09, life: 1.2, g: 9 });
         for (let i = 0; i < min(n, 7); i++) setTimeout(() => play('speck', i), i * 80);
-        fx.pop(pan.bad ? `${ounces(n)} of gold!` : `Perfect! ${ounces(n)}`, x, y + 1.5, z, true);
+        fx.pop(pan.bad ? `${ounces(n)} of gold!` : `Perfect${run > 1 ? ` × ${run}` : ''}! ${ounces(n)}`, x, y + 1.5, z, true);
         bump('gold');
       } else { play('no'); fx.pop('Only mud this time', x, y + 1.4, z); }
     }

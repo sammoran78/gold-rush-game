@@ -248,9 +248,9 @@ test('finds, a perfect wash and the goals each win a star', () => {
   assert.equal(g.buried.length, 0);
   assert.equal(g.found('slate'), false, 'only once');
   g.dig(3);
-  assert.equal(g.wash(2), 5);
+  assert.equal(g.wash(true), 5);
   g.dig(0);
-  assert.equal(g.wash(2), 0, 'no gold, no bonus');
+  assert.equal(g.wash(true), 0, 'no gold, no bonus');
   for (const goal of g.goals) g.s.progress[goal.id] = goal.need;
   assert.equal(g.stars.filter((x) => x.won).length, 3);
   g.advance();
