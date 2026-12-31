@@ -18,7 +18,7 @@ test('old money reads the way it was written', () => {
 });
 
 test('every goal can be reached and every real event names a source', () => {
-  const events = new Set(['gold', 'sale', 'meal', 'steel', 'find', 'cradle', 'escort', 'bedrock', 'sign', 'coach', 'safe', 'choice', 'right', 'story', 'help', 'nugget']);
+  const events = new Set(['gold', 'sale', 'meal', 'steel', 'find', 'cradle', 'escort', 'bedrock', 'sign', 'coach', 'safe', 'choice', 'right', 'story', 'help', 'nugget', 'shaft']);
   const ids = CHAPTERS.flatMap((c) => c.goals.map((g) => g.id));
   assert.equal(new Set(ids).size, ids.length);
   CHAPTERS.forEach((c, i) => {

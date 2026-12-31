@@ -18,6 +18,9 @@ export const toon = new THREE.ShaderMaterial({
   },
   vertexShader: `
     varying vec3 n; varying vec3 c; varying float far;
+    #ifdef LAMP
+      uniform vec4 lamp; varying float lit;
+    #endif
     #ifdef BONES
       uniform mat4 bones[BONES]; attribute float bone;
     #endif
@@ -35,6 +38,9 @@ export const toon = new THREE.ShaderMaterial({
         m = mat3(instanceMatrix) * m;
       #endif
       n = mat3(modelMatrix) * m;
+      #ifdef LAMP
+        lit = distance((modelMatrix * p).xyz, lamp.xyz) / lamp.w;
+      #endif
       vec4 v = modelViewMatrix * p;
       far = -v.z;
       gl_Position = projectionMatrix * v;
@@ -42,11 +48,17 @@ export const toon = new THREE.ShaderMaterial({
   fragmentShader: `
     uniform float opacity, fogFar; uniform vec3 sunDir, sun, sky, earth, haze;
     varying vec3 n; varying vec3 c; varying float far;
+    #ifdef LAMP
+      varying float lit;
+    #endif
     void main() {
       vec3 N = normalize(n);
       float d = dot(N, sunDir), band = d > 0.3333 ? 1.0 : d > -0.3333 ? 0.7255 : 0.4118;
       gl_FragColor = vec4(c * (sun * band + mix(earth, sky, N.y * 0.5 + 0.5)), opacity);
       gl_FragColor.rgb = mix(gl_FragColor.rgb, haze, smoothstep(fogFar * 0.45, fogFar, far) * 0.8);
+      #ifdef LAMP
+        gl_FragColor.rgb *= vec3(1.12, 0.94, 0.72) * (0.07 + 0.93 * (1.0 - smoothstep(0.35, 1.0, lit)));
+      #endif
       #include <colorspace_fragment>
     }`,
 });

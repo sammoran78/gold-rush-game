@@ -38,7 +38,7 @@ export class Cards {
       if (c.art) box.append(picture(c.art));
       box.append(el('h2', { id: 'cardTitle', textContent: c.title }));
       for (const text of [c.text, c.more].filter(Boolean)) box.append(el('p', { textContent: text }));
-      if (c.source) box.append(link(c.source));
+      for (const s of c.sources ?? (c.source ? [c.source] : [])) box.append(link(s), ' ');
       if (c.list) box.append(...[c.list].flat());
       box.append(el('footer', {}, ...c.buttons.map(([label, , { note, off } = {}], i) => { const b = el('button', { textContent: label, disabled: !!off }); if (note) b.append(el('small', { textContent: note })); b.addEventListener('click', () => this.press(i)); return b; })));
       if (globalThis.speechSynthesis && c.text && !c.kind?.startsWith('menu')) box.append(readAloud([c.year, c.title, c.text, c.more].filter(Boolean).join('. ')));

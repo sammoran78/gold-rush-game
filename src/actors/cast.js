@@ -83,6 +83,11 @@ export const CAST = [
     look: { action: 'dig', shirt: '#5a7390', trousers: '#5e4b3a', skin: '#a86f4b', hair: '#241814', hat: '#8a6238', phase: 1.4 },
     says: { 1852: 'I was in California for the rush there. Same mud, new hats.', 1853: 'Give me that pen. I’ll sign!', 1854: 'There’s a meeting on Bakery Hill. Look for the blue flag.', 1855: 'One pound a year, and a vote. We won that.', 1858: 'Sixty-three kilograms! Imagine finding that.' },
   },
+  {
+    id: 'winder', from: 1853, at: [-5.9, 11.4, 2.6], reach: 2.7,
+    look: { shirt: '#6f7f8c', trousers: '#4a4038', skin: '#c08a62', hair: '#1f1713', hat: '#c9ab72', scarf: '#b5441f', phase: 0.9 },
+    says: { 1853: 'The gold’s getting deeper. I wind the rope, you dig, and we share.', 1854: 'I’ll wind you up fast if I hear “Joe!”', 1855: 'We spent weeks on one shaft and found nothing. The next one paid for it all.', 1858: 'The companies have steam engines now. I still trust my own two arms.' },
+  },
   // The crowd at the meeting on Bakery Hill
   ...[[-2.2, 1.6, '#a8402c', '#6b4a30'], [-0.6, 2.7, '#e8dcc0', '#a77f4c'], [1.3, 2.5, '#5f6f4a', '#4b372b'], [2.5, 1.1, '#7a5a7c', null]].map(([x, z, shirt, hat], i) => ({
     id: `crowd${i}`, from: 1854, to: 1854, at: [HILL.x + x, HILL.z + z, Math.atan2(-x, -z)], reach: 0,

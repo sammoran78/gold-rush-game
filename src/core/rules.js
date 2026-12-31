@@ -174,6 +174,16 @@ export class Game {
     return n;
   }
 
+  // You and your mate share what comes up the shaft. Returns your half.
+  share(specks) {
+    const mine = Math.ceil(specks / 2);
+    this.s.specks += mine;
+    this.s.found += mine;
+    if (mine) { this.track('gold', mine); this.track('shaft'); }
+    this.emit('change');
+    return mine;
+  }
+
   // ---- Selling
   // What the storekeeper says your gold weighs, or null when nobody makes a fuss of it.
   weigh(luck = Math.random()) {

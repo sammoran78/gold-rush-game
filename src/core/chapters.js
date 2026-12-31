@@ -81,6 +81,7 @@ export const CHAPTERS = [
     },
     goals: [
       { id: 'right', to: 'officer', on: 'right', cost: RIGHT, text: 'Buy a miner’s right', hint: 'Buy a miner’s right at the commissioner’s tent' },
+      { id: 'shaft', to: 'winder', on: 'shaft', text: 'Bring up gold from a deep shaft', hint: 'Ask the miner at the windlass to lower you down' },
       { id: 'stories', to: 'teller', on: 'story', count: 4, text: 'Hear how 4 people’s lives have changed', hint: 'Talk to people around the camp' },
     ],
     valley: { trees: 11, tents: 8, windlasses: 6, sheep: 0, wear: 0.95, mud: 1, store: 'storeTimber', smith: 'smithBig' },
