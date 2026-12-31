@@ -11,6 +11,7 @@ export class Effects {
     this.mesh = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), new THREE.MeshBasicMaterial(), COUNT);
     this.mesh.frustumCulled = false;
     for (let i = 0; i < COUNT; i++) this.mesh.setColorAt(i, new THREE.Color('#fff'));
+    this.mesh.visible = false;
     scene.add(this.mesh);
     this.m = new THREE.Matrix4(); this.q = new THREE.Quaternion(); this.a = new THREE.Vector3(); this.b = new THREE.Vector3();
   }
@@ -25,6 +26,8 @@ export class Effects {
   }
   clear() { for (const b of this.bits) b.life = 0; }
   move(dt) {
+    this.mesh.visible = this.bits.some((b) => b.life > 0); // nothing flying about, nothing to draw
+    if (!this.mesh.visible) return;
     this.bits.forEach((b, i) => {
       if (b.life > 0) {
         b.life -= dt;

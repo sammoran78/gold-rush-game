@@ -1,6 +1,7 @@
 // Cards stop the game to tell you something or ask you to choose. They queue up, one at a time.
 import { CHAPTERS } from '../core/chapters.js';
 import { deed, story as told } from '../core/diary.js';
+import { photo } from './album.js';
 import { FINDS } from '../core/finds.js';
 
 const $ = (id) => document.getElementById(id);
@@ -77,6 +78,11 @@ function quote({ words, who, source }) {
 function timeline(year) {
   return el('ol', { className: 'years', ariaHidden: 'true' }, ...CHAPTERS.map((c) => el('li', { className: c.year < year ? 'past' : c.year === year ? 'now' : '', textContent: c.year })));
 }
+const snapshot = (year, note = '') => (photo(year) ? el('figure', {}, el('img', { src: photo(year), alt: `The valley in ${year}` }), el('figcaption', { textContent: note || `The valley in ${year}` })) : '');
+// The first and last pictures of the valley, side by side
+export function thenAndNow() {
+  return el('div', { className: 'thennow' }, snapshot(1851, '1851'), snapshot(1858, '1858'), el('p', { textContent: 'What has changed? What did it cost?' }));
+}
 // The story so far: every year you have reached, with what really happened.
 const picture = (art) => { const d = el('div', { className: 'art' }); d.innerHTML = `<svg viewBox="0 0 100 100" aria-hidden="true">${art}</svg>`; return d; };
 // Everything you have dug up, with gaps for what is still out there. `open` shows one again.
@@ -115,6 +121,6 @@ export function copyStory(s) {
 }
 export function storyList(chapter, diary = []) {
   return el('ol', { className: 'story' }, ...CHAPTERS.map((c, i) => (i <= chapter
-    ? el('li', {}, el('b', { textContent: `${c.year}: ${c.real.headline}` }), el('p', { textContent: c.real.text }), link(c.real.source), quote(c.real.voice), ...(diary.some((d) => d.year === c.year) ? [el('p', { className: 'mine' }, el('b', { textContent: 'You: ' }), diary.filter((d) => d.year === c.year).map((d) => deed(d.id)).join(' '))] : []))
+    ? el('li', {}, el('b', { textContent: `${c.year}: ${c.real.headline}` }), snapshot(c.year), el('p', { textContent: c.real.text }), link(c.real.source), quote(c.real.voice), ...(diary.some((d) => d.year === c.year) ? [el('p', { className: 'mine' }, el('b', { textContent: 'You: ' }), diary.filter((d) => d.year === c.year).map((d) => deed(d.id)).join(' '))] : []))
     : el('li', { className: 'later' }, el('b', { textContent: `${c.year}: still to come` })))));
 }

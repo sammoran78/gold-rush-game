@@ -20,6 +20,7 @@ import { Cards } from './ui/cards.js';
 import { drawHud } from './ui/hud.js';
 import { wake, doze, setMuted } from './ui/sound.js';
 import { music } from './ui/music.js';
+import { snap, photo, forget } from './ui/album.js';
 import { bush } from './ui/bush.js';
 import { creekAt } from './world/terrain.js';
 
@@ -71,6 +72,8 @@ function begin(game, { fresh }) {
   scene.remove(actor.stand, pup.skin);
   valley.shadows.length = 0;
   if (play) location.reload(); // only one game at a time
+  if (game.year === 1851 && !game.s.dug) forget();
+  if (game.year > 1851 && !photo(1851)) { valley.show(CHAPTERS[0].valley); valley.add({}); snap(1851, renderer, scene, valley); } // for anyone starting later
   play = new Play({ game, valley, view, fx, cards, redraw });
   game.on('change', () => { redraw(); unsaved = true; }).on('goal', () => save(game.s)).on('year', () => save(game.s)).on('over', () => save({ ...JSON.parse(game.s.start), start: game.s.start }));
   started = true;
@@ -170,6 +173,7 @@ function frame(ms) {
     if (!cards.now) for (let left = dt; left > 0 && !cards.now; left -= 0.034) play.tick(Math.min(left, 0.034), input);
     const t = Math.floor(play.clock * FPS_POSE) / FPS_POSE;
     if (t !== posed) play.pose((posed = t));
+    if (play.photo) { play.photo = false; play.lit = 9; snap(play.game.year, renderer, valley.scene, valley, [play.pointer.near, play.pointer.far]); }
     const scene = play.trip ?? (play.evening.on && play.evening);
     if (scene) scene.look(view.camera, dt); else view.move(dt, play.you, !!play.panning || play.dog.happy > 0.3);
     drawPanels();

@@ -132,3 +132,6 @@ footer button:disabled{background:#dcc9a2;box-shadow:none;color:#6a5c49;cursor:d
 #card .year{max-width:660px}#card footer{position:sticky;bottom:-16px;padding:8px 0;background:inherit}#card>div>footer{background:var(--cream)}#card .paper footer{position:static;background:none}
 @media(max-height:700px){#card .bigyear{font-size:60px}#card .year h2{font-size:32px}}@media(max-height:560px){#card .year .years{display:none}}
 .singing .touch{display:none!important}
+#card figure{margin:8px 0}#card figure img{display:block;width:100%;border-radius:10px;border:5px solid #fffdf4;box-shadow:0 2px 8px #0003}#card figcaption{font-size:18px;font-weight:700;text-align:center;margin-top:4px}
+.story figure{max-width:420px}#card .ending{max-width:760px}.thennow{display:grid;grid-template-columns:1fr 1fr;gap:4px 14px;margin:6px 0 10px}.thennow p{grid-column:1/-1;margin:0!important}
+#card .ending .years{display:none}#card .ending .thennow+.stars{margin-top:4px}

@@ -18,7 +18,7 @@ import { money, ounces } from './core/money.js';
 import { GOLD, DUST, WET } from './ui/effects.js';
 import { banner, bump } from './ui/hud.js';
 import { play } from './ui/sound.js';
-import { storyList, shelf, badgeList, starList, copyStory } from './ui/cards.js';
+import { storyList, thenAndNow, shelf, badgeList, starList, copyStory } from './ui/cards.js';
 import { Evening } from './events/evening.js';
 import { Race } from './events/race.js';
 import { Weather, SOFT } from './events/weather.js';
@@ -151,6 +151,7 @@ export class Play {
     valley.add({ garden: year >= 1852, escort: year >= 1852, coach: year >= 1853 });
     valley.home(game.s.home);
     this.steed.show(game.s.horse);
+    this.photo = true; // for the journal
     this.sheep.show(false);
     this.magpie.hide();
     this.newcomer.stop();
@@ -203,8 +204,8 @@ export class Play {
     if (this.game.advance()) { this.enterYear(); play('cheer'); return this.yearCard('Start'); }
     const { s } = this.game;
     this.cards.show({
-      kind: 'year', year: 1858, title: 'You lived through the gold rush', text: `You found ${ounces(s.found)} of gold of your own between 1851 and 1858.`, more: QUESTIONS.slice(0, 2).join(' '),
-      list: starList([{ text: `${Object.values(s.stars).reduce((a, b) => a + b, 0) + this.game.stars.filter((x) => x.won).length} of ${CHAPTERS.length * 3} stars`, won: true }, { text: `${s.finds.length} of ${FINDS.length} buried finds`, won: s.finds.length === FINDS.length }, { text: `${this.game.badges.filter((b) => b.won).length} of ${this.game.badges.length} badges`, won: this.game.badges.every((b) => b.won) }]),
+      kind: 'year ending', year: 1858, title: 'You lived through the gold rush', text: `You found ${ounces(s.found)} of gold of your own between 1851 and 1858.`, more: QUESTIONS[0],
+      list: [thenAndNow(), starList([{ text: `${Object.values(s.stars).reduce((a, b) => a + b, 0) + this.game.stars.filter((x) => x.won).length} of ${CHAPTERS.length * 3} stars`, won: true }, { text: `${s.finds.length} of ${FINDS.length} buried finds`, won: s.finds.length === FINDS.length }, { text: `${this.game.badges.filter((b) => b.won).length} of ${this.game.badges.length} badges`, won: this.game.badges.every((b) => b.won) }])],
       buttons: [['Read your story', () => this.story()], ['Keep digging']],
     });
   }
