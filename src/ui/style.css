@@ -141,3 +141,4 @@ footer button:disabled{background:#dcc9a2;box-shadow:none;color:#6a5c49;cursor:d
 #card .names footer{display:grid;grid-template-columns:repeat(3,1fr)}#card .names p:empty{display:none}
 .oath #banner{top:50%}.oath #hint,.oath #top{visibility:hidden}
 .records dl{grid-template-columns:1fr auto!important}.records h3{margin:0 0 8px;font-size:22px}.records dt{color:inherit!important;font-weight:500!important}.records dd{font-weight:700!important}
+#no3d{max-width:460px;margin:0;background:var(--cream);border-radius:22px;padding:14px 22px 10px}
