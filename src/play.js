@@ -398,8 +398,9 @@ export class Play {
     if (game.s.load && byCreek(you.x, you.z, 3.4)) return [game.s.cradle ? 'Wash with your cradle' : 'Wash your dirt', () => this.startPan()];
     const hello = !this.danger && this.newcomer.offer();
     if (hello) return hello;
-    const who = this.staff.filter((w) => w.reach && hypot(w.at[0] - you.x, w.at[1] - you.z) < w.reach).sort((a, b) => hypot(a.at[0] - you.x, a.at[1] - you.z) - hypot(b.at[0] - you.x, b.at[1] - you.z))[0];
-    if (who) return this.business(who) ?? ['Talk', () => this.chat(who)];
+    const close = this.staff.filter((w) => w.reach && hypot(w.at[0] - you.x, w.at[1] - you.z) < w.reach).sort((a, b) => hypot(a.at[0] - you.x, a.at[1] - you.z) - hypot(b.at[0] - you.x, b.at[1] - you.z));
+    for (const who of close) { const deal = this.business(who); if (deal) return deal; } // someone with business comes before a chat
+    if (close[0]) return ['Talk', () => this.chat(close[0])];
     if (this.swing.near(you) && !this.danger) return ['Swing on the rope', () => this.swingOn()];
     if (this.steed.near(you) && !this.danger) return [`Ride ${game.s.names.horse ?? 'your horse'}`, () => this.getOn()];
     if (!this.danger && hypot(you.x - HOME.x, you.z - HOME.z) < [1.9, 2.8, 2.9, 3.2][game.s.home]) return ['Your camp', () => this.camp()];

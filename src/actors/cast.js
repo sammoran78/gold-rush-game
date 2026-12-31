@@ -32,7 +32,7 @@ export const CAST = [
     },
   },
   {
-    id: 'officer', at: [-0.3, -2.7, 0.1], reach: 2.6, route: [[-0.3, -2.7], [-3.4, -2.2]], pace: 1.1,
+    id: 'officer', at: [-0.3, -2.7, 0.1], reach: 2.6, route: [[-0.3, -2.7], [-1.4, -2.4]], pace: 1.1,
     look: { ...uniform, action: 'idle', skin: '#e2a57c', hair: '#8b8078', beard: '#8b8078', size: 1.08 },
     says: {
       1851: 'I’ve come to collect the licence money.', 1852: 'Thirty shillings a month, gold or no gold.', 1853: 'A petition? I’ll pass it on.',
@@ -56,7 +56,7 @@ export const CAST = [
     },
   },
   {
-    id: 'guard', from: 1852, at: [4.7, -3.4, -0.2], reach: 2.7, route: [[4.7, -3.4], [6.4, -2.2], [2.6, -2.4]], pace: 1.3,
+    id: 'guard', from: 1852, at: [4.7, -3.4, -0.2], reach: 2.7,
     look: { ...uniform, skin: '#c98d66', hair: '#3a261c', phase: 1.3 },
     says: {
       1852: 'We take gold to Melbourne under guard, for one shilling an ounce.', 1853: 'After the McIvor robbery, we ride with our eyes open.', 1854: 'One shilling an ounce, and it gets there.',
@@ -101,5 +101,5 @@ export const CAST = [
     says: {},
   })),
 ];
-// `route` is a short walk someone does while you are busy elsewhere, at `pace` metres a second.
+// `route` is a short walk, kept clear of other people so nobody blocks anyone, that someone does while you are busy elsewhere, at `pace` metres a second.
 export const here = (who, year) => year >= (who.from ?? 0) && year <= (who.to ?? 9999);

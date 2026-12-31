@@ -378,3 +378,11 @@ test('records only change when you beat them', () => {
   g.s.found = 120;
   assert.deepEqual(records(g.s), [['Gold found', '1.20 oz'], ['Longest jump from the rope swing', '6.1 metres']]);
 });
+
+test('people who walk about never crowd anyone else', () => {
+  for (const w of CAST.filter((c) => c.route)) for (const [x, z] of w.route) for (const o of CAST) {
+    if (o === w || !o.reach) continue;
+    const spots = o.route ?? [o.at];
+    for (const [ox, oz] of spots) assert.ok(Math.hypot(ox - x, oz - z) > 3.5, `${w.id} and ${o.id}`);
+  }
+});
