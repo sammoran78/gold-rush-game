@@ -18,6 +18,10 @@ const props = {
     part(box(0.18, 0.04, 0.04), WOOD, [0, 0.61, 0]),
     part(box(0.2, 0.27, 0.025), STEEL, [0, -0.5, 0]),
   ]),
+  squeezebox: () => mesh([
+    ...[-0.17, 0.17].map((x) => part(box(0.05, 0.24, 0.2), '#8f3b2c', [x, 0, 0])),
+    ...[-0.12, -0.04, 0.04, 0.12].map((x, i) => part(box(0.05, i % 2 ? 0.17 : 0.21, i % 2 ? 0.14 : 0.18), i % 2 ? '#e9d9ae' : '#3d5a6b', [x, 0, 0])),
+  ]),
   hammer: () => mesh([
     part(cyl(0.02, 0.02, 0.42, 8), WOOD, [0, 0, 0.13], [PI / 2, 0, 0]),
     part(box(0.1, 0.2, 0.1), '#5b6064', [0, 0, 0.35]),
@@ -301,6 +305,29 @@ export class Person {
     this.head.rotation.x = -0.15;
     this.reach(1, V(0.12 + sin(t * 11) * 0.09, 0.02, 0.5));
     this.reach(0, V(-0.2, -0.05, 0.25));
+  }
+
+  squeeze(t) { // playing the squeezebox, swaying
+    const s = sin(t * 5);
+    this.torso.rotation.set(-0.05, s * 0.12, s * 0.06);
+    this.head.rotation.set(0, 0, -s * 0.12);
+    this.leg(1, -0.25 - max(0, s) * 0.2, 0.3); // tapping a foot
+    const p = this.prop('squeezebox'), w = 1 + s * 0.35;
+    p.visible = true;
+    p.position.set(0, 0.2, 0.3);
+    p.scale.x = w;
+    this.reach(0, V(-0.2 * w, 0.2, 0.3));
+    this.reach(1, V(0.2 * w, 0.2, 0.3));
+  }
+
+  dance(t) { // kicking up your heels
+    const p = t * 5, s = sin(p);
+    this.leg(0, -max(0, s) * 1.1, max(0, s) * 0.9);
+    this.leg(1, -max(0, -s) * 1.1, max(0, -s) * 0.9);
+    this.torso.rotation.set(0, s * 0.25, s * 0.08);
+    if (this.skirt) this.skirt.rotation.set(0, 0, s * 0.14);
+    this.reach(0, V(-0.34, 0.5 + s * 0.22, 0.12));
+    this.reach(1, V(0.34, 0.5 - s * 0.22, 0.12));
   }
 
   hammer(t) {

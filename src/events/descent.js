@@ -11,6 +11,7 @@ const { max, min, floor } = Math;
 export class Descent {
   constructor(play) { Object.assign(this, { play, world: new Mine(), readyAt: 0, told: false }); }
   get shaft() { return this.world.shaft; }
+  get name() { return 'shaft'; }
   get scene() { return this.world.scene; }
   get music() { return { chased: false }; }
   get message() { return this.shaft.low ? 'Quick! Back to the rope' : this.play.game.s.energy <= 0 ? 'Too hungry to dig. Go back up and eat' : 'Hold dig to break the ground. Speckled gravel holds gold'; }

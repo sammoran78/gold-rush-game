@@ -21,6 +21,7 @@ export class Weather {
       this.next = play.clock + between(150, 260);
       play.fx.pop('Rain! The ground is soft and easy to dig', play.you.x, play.you.at.y + 2.6, play.you.z);
     }
+    if (this.left <= 0 && this.much > 0.3 && this.much - dt * 0.35 <= 0.3) play.rainbow(); // as the sun comes out
     const to = this.left > 0 ? 1 : 0;
     this.much += Math.sign(to - this.much) * Math.min(Math.abs(to - this.much), dt * 0.35);
   }

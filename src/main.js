@@ -40,10 +40,10 @@ const redraw = () => (dirty = true);
 const cards = new Cards((open) => { input.off = open || !started; input.clear(); if (!open) $('view').focus({ preventScroll: true }); });
 const input = new Input($('view'), {
   any: wake,
-  jump: () => { play.trip ? play.trip.jump() : !play.panning && play.you.jump(); },
-  act: () => (play.panning ? play.swirl() : play.offer()?.[1]()),
+  jump: () => { play.evening.on ? play.evening.press() : play.trip ? play.trip.jump() : !play.panning && play.you.jump(); },
+  act: () => (play.evening.on ? play.evening.press() : play.panning ? play.swirl() : play.offer()?.[1]()),
   side: () => play.swirl(),
-  swap: () => play.swirl(),
+  swap: () => (play.evening.on ? play.evening.press() : play.swirl()),
   turn: (a) => view.turn(a),
   story: () => play.story(),
   next: () => play.stayed && !play.chased && play.goOn(),
@@ -115,6 +115,9 @@ addEventListener('resize', resize);
 addEventListener('visibilitychange', () => { keep(); doze(document.hidden); }); // quiet when you switch tabs
 resize();
 
+const lane = Array.from({ length: 12 }, () => document.createElement('i')); // notes on their way
+$('song').append(...lane);
+$('song').addEventListener('pointerdown', () => play.evening.press());
 function drawPanels() {
   const o = play.offer(), pan = play.panning;
   $('act').hidden = !o || !!cards.now;
@@ -144,6 +147,17 @@ function drawPanels() {
     $('meter').classList.toggle('low', low);
     $('hint').textContent = play.trip.message;
   }
+  $('song').hidden = !play.evening.on || !!cards.now;
+  if (play.evening.on) {
+    const { notes, t } = play.evening.song, near = notes.filter((n) => n.at > t - 0.7 && n.at < t + 3.4);
+    lane.forEach((el, i) => {
+      const n = near[i];
+      el.hidden = !n;
+      if (!n) return;
+      el.style.left = `${16 + (n.at - t) * 25}%`;
+      el.className = n.done ?? '';
+    });
+  }
   if (dirty) { dirty = false; drawHud(play.game, play); }
 }
 
@@ -155,9 +169,10 @@ function frame(ms) {
     if (!cards.now) for (let left = dt; left > 0 && !cards.now; left -= 0.034) play.tick(Math.min(left, 0.034), input);
     const t = Math.floor(play.clock * FPS_POSE) / FPS_POSE;
     if (t !== posed) play.pose((posed = t));
-    if (play.trip) play.trip.look(view.camera, dt); else view.move(dt, play.you, !!play.panning || play.dog.happy > 0.3);
+    const scene = play.trip ?? (play.evening.on && play.evening);
+    if (scene) scene.look(view.camera, dt); else view.move(dt, play.you, !!play.panning || play.dog.happy > 0.3);
     drawPanels();
-    music({ chased: (play.trip ? play.trip.music.chased : play.chased) && !cards.now, creek: play.trip ? 0 : Math.max(play.weather.much * 1.5, 1 - Math.abs(play.you.z - creekAt(play.you.x)) / 11), dusk: play.day > 0.78, on: sound === 0, quiet: !!cards.now });
+    music({ chased: (play.trip ? play.trip.music.chased : play.chased) && !cards.now, creek: play.trip ? 0 : Math.max(play.weather.much * 1.5, 1 - Math.abs(play.you.z - creekAt(play.you.x)) / 11), dusk: play.day > 0.78, on: sound === 0 && !play.evening.on, quiet: !!cards.now });
   } else scenery(clock);
   clock += dt;
   valley.tick(clock);

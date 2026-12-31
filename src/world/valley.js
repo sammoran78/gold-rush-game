@@ -160,8 +160,8 @@ export class Valley {
     this.land.reset(wear);
     this.water.material.uniforms.mud.value = mud;
 
-    const standing = this.trees.slice(0, trees);
-    standing.forEach(([x, z, s]) => this.solid.push({ x, z, r: 0.35 * s }));
+    const standing = this.standing = this.trees.slice(0, trees);
+    standing.forEach(([x, z, s]) => this.solid.push({ x, z, r: 0.35 * s, tree: true }));
     this.stamp(this.shapes.gum, standing.filter((_, i) => i % 2));
     this.stamp(this.shapes.tall, standing.filter((_, i) => !(i % 2)));
     this.stamp(model('stump').geo, this.trees.slice(trees));

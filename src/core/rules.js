@@ -128,6 +128,7 @@ export class Game {
     return true;
   }
   reward(pence) { this.earn(pence); }
+  cheerUp(n) { this.s.energy = Math.min(this.s.health, this.s.energy + n); this.emit('change'); }
 
   // ---- Food and hunger
   get hungry() { return this.s.energy < HUNGRY; }

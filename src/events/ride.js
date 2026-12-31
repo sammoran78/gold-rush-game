@@ -10,9 +10,10 @@ const SHOUT = { log: 'Crunch!', hole: 'Splash! A pothole', sheep: 'Baa!' };
 
 export class Ride {
   constructor(play) { Object.assign(this, { play, world: new Road(play.valley), readyAt: 0, told: false, best: null, hoof: 0 }); }
+  get name() { return 'coach'; }
   get scene() { return this.world.scene; }
   get music() { return { chased: this.drive.clock > 0 }; }
-  get message() { return this.drive.d < 90 ? 'Steer left and right. Press Space to call “Hup!”' : this.drive.bags ? 'Dodge the logs, and catch the mail' : 'All the luggage has gone! Keep going'; }
+  get message() { return this.drive.d < 90 ? 'Steer left and right. Space or Jump calls “Hup!”' : this.drive.bags ? 'Dodge the logs, and catch the mail' : 'All the luggage has gone! Keep going'; }
   get meter() { return { label: 'Road', share: this.drive.d / LENGTH, text: `Luggage ${this.drive.bags} · Mail ${this.drive.mail}`, low: !this.drive.bags }; }
   offer() { return null; }
   height(x, z) { return this.world.height(x, z); }

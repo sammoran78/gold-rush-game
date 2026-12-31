@@ -5,7 +5,7 @@ import { model } from './models.js';
 import { horse } from '../actors/horse.js';
 import { bend, lean, rise, LENGTH, EDGE, BAGS } from '../core/drive.js';
 
-const { sin, cos, min, abs, atan2, PI } = Math;
+const { sin, min, abs, atan2, PI } = Math;
 const AHEAD = 95, BEHIND = 14, STEP = 3; // metres of road that are drawn
 const heading = (d) => atan2(lean(d), -1);
 const bank = (u, d) => (abs(u) < EDGE + 1 ? 0 : (abs(u) - EDGE - 1) * 0.13 + sin(d * 0.09 + u) * 0.5 * min(1, (abs(u) - EDGE - 1) / 6));

@@ -1,5 +1,5 @@
 // Bushrangers: when you carry gold down the Melbourne road, two of them jump out and try to take it.
-const { sin, cos, max, min, hypot, atan2, random, PI } = Math;
+const { sin, cos, min, hypot, atan2, random } = Math;
 const angle = (a) => atan2(sin(a), cos(a));
 // They get slower each time they rob you, so nobody is stuck for long
 const SPEED = 5.5, TIRED = 0.88, GIVE_UP = 16, GRAB = 1.2;
@@ -46,7 +46,7 @@ export class Ambush {
   show() { for (const m of this.men) m.who.stand.visible = m.who.shadow.visible = m.state !== 'off'; }
   move(dt) {
     if (!this.active) return;
-    const { you, dog, H, solid, on } = this.w;
+    const { you, dog, solid, on } = this.w;
     this.t += dt;
     if (this.chasing && (this.w.safe() || this.t > GIVE_UP)) { this.flee(); on.end(); }
     for (const m of this.men) {

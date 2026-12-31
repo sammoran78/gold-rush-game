@@ -2,25 +2,24 @@
 import { Person } from './actors/person.js';
 import { Player } from './actors/player.js';
 import { Dog, Kangaroos, Sheep } from './actors/animals.js';
+import { Magpie } from './actors/magpie.js';
+import { Rainbow } from './world/rainbow.js';
 import { Cockatoos } from './actors/cockatoos.js';
 import { Hunt, HIDE } from './actors/trooper.js';
 import { Ambush } from './actors/bushrangers.js';
 import { CAST, YOU, TROOPER, ROBBERS, here } from './actors/cast.js';
 import { GoldSpots } from './world/gold.js';
-import { creekAt, WATER, COACH, HILL, HOME, inCamp, byCreek, onRoad } from './world/terrain.js';
-import { CHAPTERS, STEEL, CRADLE, LICENCE, RIGHT, EUREKA } from './core/chapters.js';
+import { creekAt, WATER, COACH, HILL, HOME, inCamp, byCreek } from './world/terrain.js';
+import { CHAPTERS } from './core/chapters.js';
 import { FOODS, DIET } from './core/food.js';
 import { WARES } from './core/wares.js';
-import { Descent } from './events/descent.js';
-import { Ride } from './events/ride.js';
-import { SCALES } from './core/scales.js';
-import { HOMES } from './core/home.js';
 import { FINDS } from './core/finds.js';
 import { money, ounces } from './core/money.js';
 import { GOLD, DUST, WET } from './ui/effects.js';
 import { banner, bump } from './ui/hud.js';
 import { play } from './ui/sound.js';
 import { storyList, shelf, starList, copyStory } from './ui/cards.js';
+import { Evening, FIRES, byCamp } from './events/evening.js';
 import { Race } from './events/race.js';
 import { Weather, SOFT } from './events/weather.js';
 import { QUESTIONS } from './core/diary.js';
@@ -28,6 +27,9 @@ import { remarks } from './core/remarks.js';
 import { Pointer } from './world/pointer.js';
 import * as THREE from 'three';
 import { toon, merge, part, ball } from './world/shapes.js';
+import { dealings, EVENING } from './events/dealings.js';
+import { extras } from './events/extras.js';
+import { trouble } from './events/trouble.js';
 
 const { sin, cos, max, min, hypot, atan2, random, floor, PI } = Math;
 // A patch of disturbed ground with something poking out
@@ -37,9 +39,6 @@ const ROCK = 1.8; // how deep you can dig before you hit solid rock
 export const ZONE = 0.12; // half the width of the gold band when panning
 const DAY_LENGTH = 260; // seconds from one morning to the next
 const SMOKE = ['#d9cfc4', '#c4b8ad'];
-const EVENING = 0.6; // when you can turn in for the night
-const FOUND_SHEEP = 18; // pence for bringing it home; made up for play
-const LOADED = 8; // bushrangers want at least this many specks
 
 export class Play {
   constructor({ game, valley, view, fx, cards, redraw }) {
@@ -67,7 +66,10 @@ export class Play {
     this.roos = new Kangaroos(valley);
     this.birds = new Cockatoos(valley, { fly: () => play('squawk') });
     this.sheep = new Sheep(valley);
+    this.magpie = new Magpie(valley, this.magpieEvents());
+    this.bow = new Rainbow(valley.scene);
     this.weather = new Weather(this);
+    this.evening = new Evening(this);
     this.race = new Race(this, this.cast.find((w) => w.id === 'annie'));
     this.hunt = new Hunt(valley.scene, this.person(TROOPER), {
       H: (x, z) => max(H(x, z), WATER - 0.4) + min(1.4, valley.land.depth(x, z)), // the horse steps over holes
@@ -107,11 +109,12 @@ export class Play {
   get chased() { return (this.hunt.chasing && !this.game.s.licence) || this.gang.chasing; }
   get message() { // overrides the usual hint
     if (this.trip) return this.trip.message;
+    if (this.evening.on) return 'Press E or tap in time';
     if (this.game.s.starving !== null && !this.chased) return this.game.s.pence >= FOODS.damper.price ? 'You’re starving! Buy food at the camp' : 'You’re starving! Sell or wash any gold you have, then eat';
     if (this.gang.chasing) return 'Bushrangers! Swerve, or jump and dig to slam them';
     if (this.race.on) return this.race.state === 'ready' ? 'Get ready…' : this.race.mine === 3 ? 'Now back to the start!' : 'Run to the red flag!';
     if (!this.hunt.active && this.sheep.out) return 'Get behind the sheep and chase it to the camp';
-    if (!this.hunt.active) return this.rush && this.game.s.load < this.game.full ? 'A new rush! Dig there for double gold' : null;
+    if (!this.hunt.active) return this.rush && this.game.s.load < this.game.full ? this.rush.bow ? 'Dig at the end of the rainbow for double gold' : 'A new rush! Dig there for double gold' : null;
     if (this.game.s.licence) return 'Licence hunt! You have your paper, so you’re safe';
     return this.hidden ? 'Stay down until the trooper rides off' : 'No licence! Run, or jump into a deep hole and stay still';
   }
@@ -120,6 +123,7 @@ export class Play {
   enterYear() {
     const { game, valley } = this, { year } = game;
     this.race.stop();
+    if (this.evening.on) this.evening.stop();
     this.weather.reset();
     this.used = new Set(); // remarks people have made this year
     this.hunt.stop();
@@ -131,6 +135,8 @@ export class Play {
     valley.add({ garden: year >= 1852, escort: year >= 1852, coach: year >= 1853 });
     valley.home(game.s.home);
     this.sheep.show(false);
+    this.magpie.hide();
+    this.bow.on = false;
     this.team = 0;
     this.staff = this.cast.filter((w) => here(w, year));
     for (const w of this.staff) { w.at = CAST.find((c) => c.id === w.id).at; w.body.root.rotation.y = w.at[2]; } // back where they belong
@@ -313,7 +319,7 @@ export class Play {
   say(body, text) { this.talk = { body, text, until: this.clock + 4.5 }; }
   // What the action key does where you are standing: [label, action], or null.
   offer() {
-    if (this.race.on) return null;
+    if (this.race.on || this.evening.on) return null;
     if (this.trip) return this.trip.offer();
     if (this.panning || this.faintAt !== null) return null;
     const { you, game } = this;
@@ -325,48 +331,6 @@ export class Play {
     if (this.still > 1 && this.clock > (this.patted ?? 0) && !this.danger && hypot(this.dog.x - you.x, this.dog.z - you.z) < 2.6) return ['Pat your dog', () => this.pat()];
     return null;
   }
-  camp() { // rest, or build something better
-    const { game, valley, you } = this, { s, nextHome: next } = game, late = this.day > EVENING && this.day < 0.99;
-    const why = s.starving !== null ? 'You’re too hungry to sleep' : late ? `Wake up with more energy` : 'Come back when the sun is low';
-    this.cards.show({
-      kind: 'menu', title: HOMES[s.home].name, text: `This is your own camp. You have ${money(s.pence)}.`,
-      buttons: [
-        ['Rest until morning', () => {
-          if (!game.rest()) return;
-          this.day = 0.02;
-          play('phew');
-          bump('energy');
-          banner('A new morning', 'You feel rested');
-        }, { note: why, off: !late || s.starving !== null }],
-        ...(next ? [[`${next.name}, ${money(next.price)}`, () => {
-          if (!game.build()) return play('no');
-          valley.home(s.home);
-          play('cheer');
-          bump('cash');
-          this.fx.burst(40, HOME.x, valley.height(HOME.x, HOME.z) + 1.2, HOME.z, GOLD, { up: 6, out: 4, size: 0.1 });
-          const a = atan2(you.x - HOME.x, you.z - HOME.z); // step back from the new walls
-          you.at.x = HOME.x + sin(a) * 2.9;
-          you.at.z = HOME.z + cos(a) * 2.9;
-          banner(`Your ${next.name.toLowerCase()}!`, 'Your camp is getting better');
-        }, { note: next.note, off: s.pence < next.price }]] : []),
-        ['Not now'],
-      ],
-    });
-  }
-  recruit(who) { // off they go to the claim, to wait for you there
-    this.say(who.body, 'Count me in! See you at the red flag.');
-    play('cheer');
-    this.game.track('help', 1, who.id);
-    const n = this.team++, a = [2.3, -2.3, 3.6][n] ?? 0, x = HILL.x + sin(a) * 3.4, z = HILL.z + cos(a) * 3.4;
-    setTimeout(() => {
-      if (this.game.year !== 1858) return;
-      this.fx.burst(14, who.at[0], this.valley.height(who.at[0], who.at[1]) + 0.5, who.at[1], DUST, { up: 2.5, out: 1.5, size: 0.14, life: 0.7 });
-      who.at = [x, z, atan2(HILL.x - x, HILL.z - z)];
-      who.body.root.rotation.y = who.at[2];
-      who.body.stand.position.set(x, this.valley.height(x, z), z);
-      who.body.shadow.position.set(x, this.valley.height(x, z) + 0.04, z);
-    }, 2200);
-  }
   pat() {
     const { dog, you, fx } = this;
     this.patted = this.clock + 25;
@@ -377,179 +341,6 @@ export class Play {
     if (b) { dog.trail = b; setTimeout(() => fx.pop('Sniff, sniff!', dog.x, dog.valley.height(dog.x, dog.z) + 1.4, dog.z), 1900); }
     for (let i = 0; i < 3; i++) setTimeout(() => fx.pop('♥', dog.x + between(-0.4, 0.4), dog.valley.height(dog.x, dog.z) + 1.3, dog.z), i * 280);
   }
-  chat(who) {
-    this.say(who.body, who.says[this.game.year]);
-    this.game.track('story', 1, who.id);
-  }
-  buy(who, ok, thanks, tooDear) {
-    if (!ok) { play('no'); return this.say(who.body, tooDear); }
-    play('cheer');
-    bump('cash');
-    this.fx.burst(30, this.you.x, this.you.at.y + 1.4, this.you.z, GOLD, { up: 6, out: 3, size: 0.09 });
-    this.say(who.body, thanks);
-    this.you.strong = this.game.s.steel;
-  }
-  sold(who, pence, words) {
-    play('coin');
-    bump('cash');
-    this.say(who.body, words);
-    return pence;
-  }
-  business(who) {
-    const { game } = this, { s, year } = game;
-    if (game.hungry && s.specks && who.id === 'keeper') return this.trade(who);
-    if (game.hungry && who.sells) return this.food(who);
-    if (who.signs && game.wants('sign') && !game.seen('sign', who.id)) return ['Ask for a signature', () => { this.say(who.body, who.says[1853]); play('speck', 2); game.track('sign', 1, who.id); }];
-    if (who.digs && game.wants('help') && !game.seen('help', who.id)) return ['Ask them to join you', () => this.recruit(who)];
-    const paying = who.id === 'officer' && !s.right && s.pence >= RIGHT;
-    if (year === 1855 && !paying && game.wants('story') && !game.seen('story', who.id) && !(who.id === 'keeper' && s.specks)) return ['Hear their story', () => this.chat(who)];
-    if (who.id === 'keeper' && !s.specks) return this.food(who);
-    if (who.sells && who.id !== 'keeper' && s.energy < s.health - 15) return this.food(who);
-    switch (who.id) {
-      case 'annie':
-        return this.danger ? null : ['Race Annie', () => this.race.start()];
-      case 'winder':
-        return this.clock > (this.trips.shaft?.readyAt ?? 0) && s.starving === null && !this.danger ? ['Go down the shaft', () => this.go('shaft', Descent)] : null;
-      case 'keeper':
-        return this.trade(who);
-      case 'smith':
-        if (!s.steel) return [`New steel, ${money(STEEL)}`, () => this.buy(who, game.buySteel(), 'There! She’ll cut through clay like butter.', `New steel is ${money(STEEL)}. Come back when you’ve sold some gold.`)];
-        if (!s.cradle && year >= 1852) return [`Cradle, ${money(CRADLE)}`, () => this.buy(who, game.buyCradle(), 'Rock it like a baby and the gold stays behind.', `A cradle is ${money(CRADLE)}. It washes twice as much dirt.`)];
-        return null;
-      case 'officer':
-        if (year === 1854 && !s.licence) return [`Licence, ${money(LICENCE)}`, () => {
-          const ok = game.buyLicence();
-          this.buy(who, ok, 'Keep it on you. A trooper may ask for it.', 'One pound for one month. No licence, no digging!');
-          if (ok) this.cards.show({ kind: 'paper', title: 'Your gold licence', text: 'It costs £1 for one month. You pay the same whether you find gold or not, and you still can’t vote.', buttons: [['Keep it safe']] });
-        }];
-        if (year >= 1855 && !s.right) return [`Miner’s right, ${money(RIGHT)}`, () => {
-          const ok = game.buyRight();
-          this.buy(who, ok, 'That’s good for a whole year.', 'It’s one pound for the whole year. Come back when you have it.');
-          if (ok) this.cards.show({ kind: 'paper', title: 'Your miner’s right', text: 'It costs £1 for a whole year, not a month. You may dig for gold, and now you have a vote.', buttons: [['Keep it safe']] });
-        }];
-        return null;
-      case 'guard':
-        if (!s.specks || s.sent) return null;
-        return [`Send gold, fee ${money(game.fee)}`, () => {
-          const got = game.sendEscort();
-          if (!got) { play('no'); return this.say(who.body, 'The fee would eat all of that. Bring me more.'); }
-          this.sold(who, got, `Locked in the strongbox. You’ll get ${money(got)} when we’re back.`);
-        }];
-      case 'buyer':
-        if (s.specks) return ['Sell at the Melbourne price', () => { if (this.gang.active) this.gang.flee(); const got = game.sellCity(); this.sold(who, got, `You made it! ${money(got)}, the full Melbourne price.`); }];
-        return year >= 1855 && !this.danger && this.clock > (this.trips.coach?.readyAt ?? 0) ? ['Drive the coach', () => this.go('coach', Ride)] : null;
-      default: return null;
-    }
-  }
-  trade(who) {
-    const { game } = this;
-    const sell = (said) => { const got = game.sellStore(said); this.sold(who, got, `That’s ${ounces(said)}. Here’s ${money(got)} for it.`); };
-    const fact = (title, text) => this.cards.show({ title, text, more: SCALES.text, source: SCALES.source, buttons: [['Carry on']] });
-    return ['Sell your gold', () => {
-      const n = game.s.specks, said = game.weigh();
-      if (said === null) return sell(n);
-      this.cards.show({
-        kind: 'find', art: SCALES.art, title: `“I make that ${ounces(said)}”`, text: 'The storekeeper has weighed your gold. Does that match your purse at the top of the screen?',
-        buttons: [['Sell it', () => { sell(said); if (said < n) fact('The scales were wrong!', `You had ${ounces(n)}, but you were paid for ${ounces(said)}. Next time, check.`); }],
-          ['Check the scales', () => {
-            const caught = game.checkScales(said);
-            sell(n);
-            play(caught ? 'cheer' : 'no');
-            if (caught) fact('Well spotted!', `The scales were wrong. You are paid for all ${ounces(n)}, and get ${money(SCALES.sorry)} to say sorry.`);
-            else this.say(who.body, `Fair and square! That’s ${money(SCALES.bother)} for my trouble.`);
-          }]],
-      });
-    }];
-  }
-  // Buy a meal: straight away if they sell one thing, or from a list.
-  food(who) {
-    const { game } = this, list = who.sells.filter((id) => FOODS[id].from <= game.year);
-    if (!list.length) return null;
-    const eat = (id) => () => {
-      if (!game.eat(id)) { play('no'); return this.say(who.body, `That’s ${money(FOODS[id].price)}. Come back when you have it.`); }
-      play('eat');
-      bump('energy');
-      this.say(who.body, FOODS[id].health > 0 ? 'That’ll do you good.' : game.s.health < 70 ? 'You look poorly. You need fresh food, not more mutton.' : 'There you are. Eat up.');
-    };
-    if (who.id !== 'keeper') return [`${FOODS[list[0]].name}, ${money(FOODS[list[0]].price)}`, eat(list[0])];
-    return ['Buy food and clothes', () => this.cards.show({
-      kind: 'menu', title: 'General store', text: `“${who.says[game.year]}” You have ${money(game.s.pence)}.`,
-      buttons: [...list.map((id) => { const f = FOODS[id]; return [`${f.name}, ${money(f.price)}`, eat(id), { note: f.note, off: game.s.pence < f.price }]; }), ['Clothes and boots', () => this.wares(who)], ['Not now']],
-    })];
-  }
-  wares(who) {
-    const { game } = this, { wearing } = game.s;
-    const pick = (id) => () => {
-      if (!game.wear(id)) return play('no');
-      play('coin');
-      bump('cash');
-      this.dress();
-      this.fx.burst(24, this.you.x, this.you.at.y + 1.2, this.you.z, GOLD, { up: 5, out: 2.4, size: 0.08 });
-      this.say(who.body, id === 'top' ? 'Well, look at you!' : id === 'bandana' ? 'Your dog looks very fine.' : 'That suits you.');
-    };
-    this.cards.show({
-      kind: 'menu wares', title: 'Clothes and boots', text: `You have ${money(game.s.pence)}.`,
-      buttons: [...Object.entries(WARES).map(([id, w]) => {
-        const on = wearing[w.slot] === id, own = game.owns(id);
-        return [`${w.name}${own ? '' : `, ${money(w.price).replaceAll(' ', '\u00a0')}`}`, pick(id), { note: on ? 'Wearing it' : own ? 'Yours. Put it on' : w.note, off: on || (!own && game.s.pence < w.price) }];
-      }), ['Not now']],
-    });
-  }
-  meeting() {
-    const pick = (option) => () => {
-      this.cards.show({ title: 'The Eureka Stockade', text: EUREKA.after[option], more: EUREKA.real, source: EUREKA.source, buttons: [['Carry on', () => this.game.choose(option)]] });
-    };
-    this.cards.show({ title: EUREKA.title, text: EUREKA.text, buttons: Object.entries(EUREKA.options).map(([k, label]) => [label, pick(k)]) });
-  }
-
-  // ---- A new rush: word spreads of a rich spot, and for a short while it pays double
-  rushes(dt) {
-    const { game, spots, you, sheep } = this, { rush } = this;
-    if (sheep.out) {
-      sheep.left -= dt;
-      sheep.near = hypot(sheep.x - you.x, sheep.z - you.z) < 9;
-      if (inCamp(sheep.x, sheep.z, 7)) {
-        play('coin');
-        game.reward(FOUND_SHEEP);
-        game.did('sheep');
-        bump('cash');
-        this.fx.burst(30, sheep.x, this.valley.height(sheep.x, sheep.z) + 0.6, sheep.z, GOLD, { up: 5, out: 2.6, size: 0.09 });
-        banner('The sheep is home!', `The storekeeper gives you ${money(FOUND_SHEEP)}`);
-      } else if (sheep.left > 0) return;
-      else this.fx.pop('The sheep wandered off', you.x, you.at.y + 2.4, you.z);
-      sheep.show(false);
-      this.rushAt = this.clock + between(70, 110);
-      return this.redraw();
-    }
-    if (rush) {
-      rush.left -= dt;
-      if (rush.left > 0 && rush.spot.rich && rush.spot.left > 0) return;
-      this.rush = null;
-      rush.spot.rich = false;
-      this.rushAt = this.clock + between(80, 120);
-      if (rush.left <= 0) this.fx.pop('The rush is over', you.x, you.at.y + 2.4, you.z);
-      return this.redraw();
-    }
-    if (this.clock < this.rushAt || game.year === 1858 || this.danger || this.panning || this.hunt.active) return;
-    if (game.year === 1851 || (this.lastSheep = !this.lastSheep)) {
-      const at = spots.somewhere(you);
-      if (!at) return;
-      Object.assign(sheep, at, { left: 75, near: false });
-      sheep.show(true);
-      play('baa');
-      banner('A runaway sheep!', 'Chase it back to the camp for a reward');
-      return this.redraw();
-    }
-    const spot = spots.spots.filter((g) => g.left > 0 && hypot(g.x - you.x, g.z - you.z) > 7)[0];
-    if (!spot) return;
-    Object.assign(spot, { left: 40, rich: true });
-    this.rush = { spot, left: 50 };
-    this.dog.spot = spot;
-    play('spot');
-    banner('A new rush!', 'Someone’s struck gold! Follow the arrow');
-    this.redraw();
-  }
-
   // ---- Trips away from the valley: down the shaft, or off with the coach. Each is a small world of its own.
   go(name, Trip) {
     this.trips[name] ??= new Trip(this);
@@ -563,14 +354,14 @@ export class Play {
     trip.scene.add(fx.mesh);
     fx.height = (x, z) => trip.height(x, z);
     fx.clear();
-    document.getElementById('game').classList.add('away');
+    document.getElementById('game').classList.add('away', trip.name);
     this.redraw();
   }
   back() {
     const { you, fx, valley, view } = this;
+    document.getElementById('game').classList.remove('away', this.trip.name);
     this.trip.world.leave?.();
     this.trip = null;
-    document.getElementById('game').classList.remove('away');
     valley.scene.add(you.person.stand, fx.mesh);
     fx.height = (x, z) => valley.height(x, z);
     fx.clear();
@@ -580,55 +371,6 @@ export class Play {
     this.redraw();
   }
   get under() { return !!this.trip && this.trip === this.trips.shaft; }
-
-  // ---- Trouble
-  huntEvents() {
-    const shout = (text) => { if (!this.game.s.licence) this.fx.pop(text, this.hunt.x, this.valley.height(this.hunt.x, this.hunt.z) + 3.2, this.hunt.z); };
-    return {
-      warn: () => { play('alarm'); banner('Joe! Joe!', this.game.s.licence ? 'Troopers are coming to check licences' : 'That’s the diggers’ warning: troopers are coming!'); this.redraw(); },
-      start: () => { play('spot'); this.redraw(); },
-      spot: () => { if (!this.game.s.licence) play('spot'); shout('You there! Stop!'); },
-      lose: () => { if (!this.game.s.licence) play('phew'); shout('Where did they go?'); },
-      hoof: (near) => { if (near > 0) play('hoof', near); },
-      caught: () => {
-        if (this.game.s.licence) { play('coin'); return this.say(this.hunt.rider, 'Licence? All in order. Good day to you.'); }
-        this.caught = true;
-        this.panning = null;
-        play('no');
-        const took = this.game.caught();
-        this.you.put(1.1, -1, PI + 0.6);
-        this.view.jumpTo(this.you);
-        this.cards.show({ title: 'Caught with no licence!', text: `${took ? `The fine takes your ${money(took)}.` : 'You have no money for the fine, so you spend a night in the lock-up.'} In real life the fine was up to £5, and half of it could go to the officer who caught you.`, buttons: [['Back to digging']] });
-      },
-      end: () => {
-        const what = this.game.huntOver(this.caught);
-        if (what === 'escaped') banner('You got away!', 'The trooper gave up');
-        if (what === 'expired') banner('Your licence has run out', 'Another month costs another £1');
-        this.caught = false;
-        this.huntAt = this.clock + between(60, 90) + 15 * min(3, this.hunt.catches);
-        this.redraw();
-      },
-    };
-  }
-  gangEvents() {
-    return {
-      spring: () => { play('alarm'); banner('Bail up!', 'Bushrangers want your gold'); this.redraw(); },
-      scared: (m, slam) => { play(slam ? 'cheer' : 'bark'); this.fx.pop(slam ? 'Crikey!' : 'Call off that dog!', m.x, this.valley.height(m.x, m.z) + 2.3, m.z); this.redraw(); },
-      caught: () => {
-        const n = this.game.robbed();
-        this.robAt = this.clock + 40;
-        play('robbed');
-        this.fx.burst(24, this.you.x, this.you.at.y + 1, this.you.z, GOLD, { up: 5, out: 3, size: 0.09 });
-        this.cards.show({ title: 'Robbed!', text: `The bushrangers take your ${ounces(n)} of gold. Dig some more, then try again or send it with the escort.`, buttons: [['Dig up some more']] });
-      },
-      end: () => { this.robAt = this.clock + 60; play('phew'); if (this.game.s.specks) this.fx.pop('They’ve run off!', this.you.x, this.you.at.y + 2.2, this.you.z, true); this.redraw(); },
-    };
-  }
-  watchRoad() {
-    const { you, game } = this, far = hypot(you.x - COACH.x, you.z - COACH.z);
-    if (game.year < 1853 || game.year > 1854 || game.s.specks < LOADED || this.panning || this.gang.active || this.hunt.active || this.clock < this.robAt) return;
-    if (far > 9 && far < 17 && !inCamp(you.x, you.z) && onRoad(you.x, you.z, 5)) this.gang.spring(atan2(COACH.x - you.x, COACH.z - you.z));
-  }
 
   // Where the golden arrow points: [x, z], or null when there is nowhere particular to go.
   get target() {
@@ -666,6 +408,7 @@ export class Play {
   tick(dt, input) {
     this.clock += dt;
     if (this.trip) return this.trip.tick(dt, input);
+    if (this.evening.on) return this.evening.tick(dt);
     const { you, game, dog, view } = this, was = this.hidden, steer = input.steer;
     this.idle = input.idle;
     const fainted = this.faintAt !== null;
@@ -681,6 +424,7 @@ export class Play {
     this.roos.move(dt, you);
     this.birds.move(dt, you);
     this.sheep.move(dt, you);
+    this.magpie.move(dt, you, !this.danger && !this.race.on && !this.panning && !this.sheep.out && !fainted);
     if (!this.race.on) this.rushes(dt);
     this.race.tick(dt);
     this.weather.tick(dt);
@@ -691,8 +435,8 @@ export class Play {
     }
     if ((this.puff = (this.puff ?? 0) - dt) < 0) { // smoke from the forge and your own fire
       this.puff = 0.32;
-      const h = game.s.home, a = HOME.turn, [fx, fz, up] = [[0.9, 0.9, 1.1], [1.5, 1.5, 1.1], [1.1, -0.2, 2.9], [1.4, -0.2, 3.3]][h];
-      for (const [x, z, y] of [[-9.9, -3, 1.4], [HOME.x + fx * cos(a) + fz * sin(a), HOME.z - fx * sin(a) + fz * cos(a), up]])
+      const [across, out, up] = [FIRES[0], FIRES[1], [1.1, -0.2, 2.9], [1.4, -0.2, 3.3]][game.s.home]; // from the chimney, once you have one
+      for (const [x, z, y] of [[-9.9, -3, 1.4], [...byCamp(across, out), up]])
         if (hypot(x - you.x, z - you.z) < 20 && hypot(x - view.camera.position.x, z - view.camera.position.z) > 6) this.fx.burst(1, x, this.valley.height(x, z) + y, z, SMOKE, { up: 0.9, out: 0.12, size: 0.11, life: 1.7, g: -0.4 });
     }
     game.tick(dt);
@@ -716,14 +460,17 @@ export class Play {
   pose(t) {
     const { you } = this;
     if (this.trip) return this.trip.pose(t);
-    you.pose(t, this.faintAt !== null ? { action: 'faint', t } : this.panning ? { action: 'pan', t: this.panning.n * 0.32 + t * 0.25 } : this.dog.happy > 0.4 ? { action: 'pat', t } : this.hunt.active && this.hidden ? { action: 'hide', t } : null);
+    you.pose(t, this.faintAt !== null ? { action: 'faint', t } : this.evening.on ? { action: 'squeeze', t } : this.panning ? { action: 'pan', t: this.panning.n * 0.32 + t * 0.25 } : this.dog.happy > 0.4 ? { action: 'pat', t } : this.hunt.active && this.hidden ? { action: 'hide', t } : null);
     for (const w of this.staff) if (hypot(w.at[0] - you.x, w.at[1] - you.z) < 24) w.body.pose(t);
     const grey = Math.round(this.weather.much * 20) / 20;
     if (Math.abs(this.day - (this.lit ?? 9)) > 0.002 || grey !== this.grey) this.valley.daylight((this.lit = this.day), (this.grey = grey));
     this.weather.pose(this.clock, this.view.camera);
     this.race.pose();
+    this.evening.pose();
     this.birds.pose(t);
     this.sheep.pose(t);
+    this.magpie.pose(t);
+    this.bow.pose();
     this.dog.pose(t);
     this.pointer.pose(t, you, this.target, (x, z) => this.valley.height(x, z));
     this.hunt.pose(t);
@@ -731,3 +478,4 @@ export class Play {
     this.valley.pose(t);
   }
 }
+Object.assign(Play.prototype, dealings, extras, trouble);

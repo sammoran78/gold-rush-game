@@ -1,20 +1,9 @@
 // A bush waltz made up for this game, a faster beat for chases, and the sounds of the valley.
 // Notes are booked a moment ahead, so the music keeps time even when the picture is slow.
-import { note, hum, audio } from './sound.js';
+import { note, hum, audio, hz } from './sound.js';
+import { BEAT, CHORDS, BARS, MELODY } from '../core/tune.js';
 
-const G = 392, hz = (n) => G * 2 ** (n / 12); // notes are counted in semitones from G
-// [note, beats]; null is a rest
-const TUNE = [
-  [-5, 1], [0, 1], [4, 1], [2, 2], [0, 1], [-3, 1], [0, 1], [-3, 1], [-5, 3],
-  [-5, 1], [0, 1], [4, 1], [7, 2], [4, 1], [2, 3], [2, 2], [4, 1],
-  [5, 1], [4, 1], [2, 1], [4, 2], [0, 1], [-3, 1], [-1, 1], [0, 1], [-5, 3],
-  [-5, 1], [0, 1], [4, 1], [2, 2], [-1, 1], [0, 3], [0, 2], [null, 1],
-];
-const CHORDS = { G: [-24, -8, -5], C: [-19, -7, -3], D: [-17, -6, -1] };
-const BARS = 'GDCGGGDDCGCGGDGG'; // one chord for each bar
-const BEAT = 0.42, CHASE = [-24, -24, -21, -24, -19, -24, -21, -17], REST = 24;
-
-const melody = TUNE.reduce((all, [n, len]) => { all.list.push([all.at, n, len]); all.at += len; return all; }, { at: 0, list: [] });
+const CHASE = [-24, -24, -21, -24, -19, -24, -21, -17], REST = 24;
 let next = 0, step = 0, chasing = false, bird = 6;
 
 // Call every frame. `creek` is how close the water is, from 0 to 1.
@@ -38,7 +27,7 @@ export function music({ chased, creek, dusk, on, quiet }) {
     const verse = Math.floor(step / 48) % 2, beat = step % 48, chord = CHORDS[BARS[Math.floor(beat / 3)]];
     if (beat % 3) for (const n of chord.slice(1)) note(hz(n), next, 0.22, 0.022, 'triangle');
     else note(hz(chord[0]), next, 0.5, 0.075, 'triangle');
-    for (const [at, n, len] of melody.list) if (at === beat && n !== null) {
+    for (const [at, n, len] of MELODY.list) if (at === beat && n !== null) {
       const up = verse ? 12 : 0;
       note(hz(n + up), next, len * BEAT * 0.95, 0.04, 'triangle');
       note(hz(n + up) * 1.004, next, len * BEAT * 0.9, 0.012, 'square'); // two reeds, slightly apart, like a concertina

@@ -1,5 +1,4 @@
 // Annie, who lives on the diggings, races you round three flags. First one back wins sixpence.
-import * as THREE from 'three';
 import { toon, mesh, part, cyl, slab } from '../world/shapes.js';
 import { inCamp, byCreek } from '../world/terrain.js';
 import { banner, bump } from '../ui/hud.js';

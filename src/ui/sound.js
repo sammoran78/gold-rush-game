@@ -67,7 +67,10 @@ function hiss(freq, len, gain, q = 1) {
   s.connect(f).connect(env(gain, t, len));
   s.start(t, Math.random() * 0.5, len);
 }
+export const hz = (n) => 392 * 2 ** (n / 12); // semitones from G
 const all = {
+  reed: ([n, len]) => { const t = ctx.currentTime; note(hz(n), t, len + 0.12, 0.11, 'triangle'); note(hz(n) * 1.004, t, len + 0.1, 0.035, 'square'); note(hz(n + 12), t, len, 0.025, 'triangle'); },
+  strum: (chord) => chord.forEach((n) => note(hz(n), ctx.currentTime, chord.length > 1 ? 0.2 : 0.45, chord.length > 1 ? 0.03 : 0.09, 'triangle')),
   dig: () => { hiss(420, 0.16, 0.5); tone(130, 60, 0.12, 0.25); },
   clink: () => { tone(1500, 1100, 0.09, 0.07, 0, 'square'); hiss(2600, 0.08, 0.2); },
   slam: () => { hiss(180, 0.35, 0.9); tone(150, 38, 0.32, 0.4); },
@@ -86,6 +89,7 @@ const all = {
   robbed: () => [330, 294, 247, 196].forEach((f, i) => tone(f, f * 0.96, 0.26, 0.13, i * 0.16, 'sawtooth')),
   eat: () => { [0, 0.16, 0.32].forEach((w) => setTimeout(() => ctx && !muted && hiss(900, 0.07, 0.35), w * 1000)); tone(523, 784, 0.25, 0.1, 0.5); },
   squawk: () => [0, 0.11, 0.2, 0.34].forEach((w, i) => { tone(1300 + i * 90, 780, 0.12, 0.045, w, 'sawtooth'); }),
+  caw: () => [0, 0.13, 0.24].forEach((w, i) => { tone(900 + i * 120, 620, 0.13, 0.09, w, 'square'); tone(1400, 980, 0.1, 0.05, w + 0.03, 'sawtooth'); }),
   baa: () => { for (let i = 0; i < 6; i++) tone(i % 2 ? 330 : 390, i % 2 ? 390 : 330, 0.08, 0.09, i * 0.075, 'sawtooth'); },
   phew: () => [587, 494, 440].forEach((f, i) => tone(f, f, 0.22, 0.1, i * 0.12)),
   no: () => tone(200, 150, 0.2, 0.12),

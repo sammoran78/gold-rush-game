@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { toon, merge, part, ball } from '../world/shapes.js';
 import { inCamp, byCreek } from '../world/terrain.js';
 
-const { sin, cos, hypot, atan2, random, max, min, abs, PI } = Math;
+const { sin, cos, hypot, atan2, random, max, min, PI } = Math;
 const W = '#fbf7ea', N = 9;
 const body = merge([
   part(ball(0.15, 8), W, [0, 0.2, 0], [0.5, 0, 0], [0.85, 0.85, 1.5]), part(ball(0.095, 8), W, [0, 0.39, 0.17]), part(ball(0.04, 6), '#3a3533', [0, 0.37, 0.27], [0, 0, 0], [0.8, 1.1, 1]),
