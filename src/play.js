@@ -18,7 +18,7 @@ import { money, ounces } from './core/money.js';
 import { GOLD, DUST, WET } from './ui/effects.js';
 import { banner, bump } from './ui/hud.js';
 import { play } from './ui/sound.js';
-import { storyList, thenAndNow, shelf, badgeList, starList, copyStory } from './ui/cards.js';
+import { storyList, thenAndNow, wordList, shelf, badgeList, starList, copyStory } from './ui/cards.js';
 import { Evening } from './events/evening.js';
 import { Race } from './events/race.js';
 import { Weather, SOFT } from './events/weather.js';
@@ -222,7 +222,7 @@ export class Play {
     const { s } = this.game;
     this.cards.show({
       kind: 'long', title: 'Your journal', buttons: [['Back to the game']],
-      list: [badgeList(this.game.badges), shelf(s.finds, (f) => { this.cards.press(0); this.showFind(f, 'Back', () => this.story()); }), storyList(s.chapter, s.diary), copyStory(s)],
+      list: [wordList(), badgeList(this.game.badges), shelf(s.finds, (f) => { this.cards.press(0); this.showFind(f, 'Back', () => this.story()); }), storyList(s.chapter, s.diary), copyStory(s)],
     });
   }
   showFind(f, label, then) { this.cards.show({ kind: 'find', art: f.art, title: f.name, text: f.text, source: f.source, buttons: [[label, then]] }); }

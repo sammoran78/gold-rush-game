@@ -7,8 +7,9 @@ import { WARES } from '../core/wares.js';
 import { Descent } from './descent.js';
 import { Ride } from './ride.js';
 import { SCALES } from '../core/scales.js';
+import { MONEY } from '../core/words.js';
 import { HOMES, HORSE, HORSE_FROM } from '../core/home.js';
-import { money, ounces } from '../core/money.js';
+import { money, ounces, spoken } from '../core/money.js';
 import { GOLD, DUST } from '../ui/effects.js';
 import { banner, bump } from '../ui/hud.js';
 import { play } from '../ui/sound.js';
@@ -80,6 +81,10 @@ export const dealings = {
     this.you.strong = this.game.s.steel;
   },
   sold(who, pence, words) {
+    if (!this.game.s.told && pence) { // the first money you make
+      this.game.s.told = true;
+      this.cards.show({ title: `You earned ${money(pence)}`, text: MONEY.text, more: `So ${spoken(pence)}. A meal costs ${money(FOODS.damper.price)}.`, source: MONEY.source, buttons: [['Got it']] });
+    }
     play('coin');
     bump('cash');
     this.say(who.body, words);

@@ -20,7 +20,7 @@ const fresh = () => ({
   chapter: 0, load: 0, inLoad: 0, specks: 0, pence: 0, found: 0,
   steel: false, cradle: false, licence: 0, right: false, sent: null, choice: null, finished: false,
   finds: [], stars: {}, diary: [], perfect: 0, streak: 0, dug: 0, owned: [], wearing: {}, home: 0, sales: 0, fines: 0,
-  energy: FULL, health: FULL, starving: null, over: false, helped: false, chosen: {}, yabbies: {}, river: false, horse: false,
+  energy: FULL, health: FULL, starving: null, over: false, helped: false, chosen: {}, yabbies: {}, river: false, told: false, horse: false,
   progress: {}, seen: [],
 });
 const CHEAPEST = Math.min(...Object.values(FOODS).map((f) => f.price));

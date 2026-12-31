@@ -2,6 +2,7 @@
 import { CHAPTERS } from '../core/chapters.js';
 import { deed, story as told } from '../core/diary.js';
 import { photo } from './album.js';
+import { MONEY, WORDS } from '../core/words.js';
 import { FINDS } from '../core/finds.js';
 
 const $ = (id) => document.getElementById(id);
@@ -101,6 +102,9 @@ export function badgeList(all) {
 }
 export function starList(stars) {
   return el('ul', { className: 'stars' }, ...stars.map((s) => el('li', { className: s.won ? 'won' : '', textContent: s.text })));
+}
+export function wordList() {
+  return el('details', { className: 'words' }, el('summary', { textContent: 'Words to know' }), el('p', { textContent: MONEY.text }), el('dl', {}, ...Object.entries(WORDS).flatMap(([w, is]) => [el('dt', { textContent: w }), el('dd', { textContent: is })])));
 }
 // Copies the whole story, to paste into school work.
 export function copyStory(s) {

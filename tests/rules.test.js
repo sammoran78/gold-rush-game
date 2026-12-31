@@ -6,7 +6,7 @@ import { CHAPTERS } from '../src/core/chapters.js';
 import { FOODS, STARVE, WEAKEST } from '../src/core/food.js';
 import { FINDS, findsIn } from '../src/core/finds.js';
 import { CAST } from '../src/actors/cast.js';
-import { money } from '../src/core/money.js';
+import { money, spoken } from '../src/core/money.js';
 import { save, load } from '../src/core/save.js';
 
 const gold = (g, n) => { g.dig(n); return g.wash(); };
@@ -345,4 +345,9 @@ test('a horse can be bought once, from 1855, and is still yours in 1858', () => 
   assert.ok(g.buyHorse());
   assert.equal(g.buyHorse(), false, 'one is enough');
   assert.ok(new Game(JSON.parse(JSON.stringify(g.s))).s.horse);
+});
+
+test('old money can be read out in words', () => {
+  assert.equal(spoken(56), '4s 8d is 4 shillings and 8 pence');
+  assert.equal(spoken(253), '£1 1s 1d is 1 pound and 1 shilling and 1 penny');
 });
