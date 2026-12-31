@@ -9,6 +9,7 @@ export const toon = new THREE.ShaderMaterial({
   vertexColors: true,
   uniforms: {
     opacity: { value: 1 },
+    time: { value: 0 }, // for the wind and the drifting shadows of clouds
     fogFar: { value: 1e6 }, // distance at which things melt into the haze
     haze: { value: new THREE.Color('#f3dcae') },
     sunDir: { value: new THREE.Vector3(-5, 8, 6).normalize() },
@@ -18,6 +19,12 @@ export const toon = new THREE.ShaderMaterial({
   },
   vertexShader: `
     varying vec3 n; varying vec3 c; varying float far;
+    uniform float time;
+    // The shade of passing clouds, worked out for each corner of a shape, so it costs nothing per dot on the screen
+    float cloud(vec2 p) {
+      float v = sin(p.x * 0.13 + time * 0.16) + sin(p.y * 0.15 - time * 0.09 + p.x * 0.06) + 0.4 * sin(p.x * 0.31 - p.y * 0.27 + time * 0.1);
+      return 1.0 - 0.24 * smoothstep(0.75, 1.15, v);
+    }
     #ifdef LAMP
       uniform vec4 lamp; varying float lit;
     #endif
@@ -36,11 +43,17 @@ export const toon = new THREE.ShaderMaterial({
       #ifdef USE_INSTANCING
         p = instanceMatrix * p;
         m = mat3(instanceMatrix) * m;
+        #ifndef LAMP
+          p.x += sin(time * 1.7 + p.x * 0.4 + p.z * 0.3) * position.y * 0.028; // leaves and grass lean in the wind
+        #endif
         #ifdef USE_INSTANCING_COLOR
           c *= instanceColor;
         #endif
       #endif
       n = mat3(modelMatrix) * m;
+      #ifndef LAMP
+        c *= cloud((modelMatrix * p).xz);
+      #endif
       #ifdef LAMP
         lit = distance((modelMatrix * p).xyz, lamp.xyz) / lamp.w;
       #endif

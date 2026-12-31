@@ -73,7 +73,8 @@ export class Terrain {
     g.setAttribute('dug', new THREE.BufferAttribute(new Float32Array(n), 1));
     const m = toon.clone();
     m.uniforms = { ...toon.uniforms, grain: { value: grain() } }; // shares the light with everything else
-    m.vertexShader = m.vertexShader.replace('void main() {', 'attribute float dug; varying float deep; varying vec3 w; void main() { deep = dug; w = position;');
+    m.vertexShader = m.vertexShader.replace('void main() {', 'attribute float dug; varying float deep; varying vec3 w; void main() { deep = dug; w = position;')
+      .replace('c *= cloud(', 'c.y = cloud('); // green in x, shade in y
     m.fragmentShader = m.fragmentShader
       .replace('void main() {', `varying float deep; varying vec3 w; uniform sampler2D grain;
         void main() {
@@ -86,7 +87,7 @@ export class Terrain {
           if (e > 0.1) base = vec3(0.2, 0.075, 0.03);
           if (e > 0.55) base = vec3(0.66, 0.33, 0.075);
           if (e > 1.1) base = mix(vec3(0.42, 0.37, 0.3), vec3(0.7, 0.62, 0.48), step(0.6, texture2D(grain, w.xz * 0.6).r));`)
-      .replace('c * (', 'base * (');
+      .replace('c * (', 'base * c.y * (');
     this.tiles = tiles.map((idx, k) => { // squares that share the same points, so the ones behind you can be skipped
       const t = new THREE.BufferGeometry(), across = SIZE / TILES;
       for (const name in g.attributes) t.setAttribute(name, g.attributes[name]);

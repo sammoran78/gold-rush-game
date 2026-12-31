@@ -10,6 +10,7 @@ export function drawHud(game, { danger, message, stayed }) {
   const { s } = game;
   $('onward').hidden = !stayed;
   $('goals').hidden = !!stayed;
+  $('tally').textContent = `★ ${game.badges.filter((b) => b.won).length}`;
   $('year').textContent = game.year;
   $('gold').textContent = ounces(s.specks);
   $('cash').textContent = money(s.pence);

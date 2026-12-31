@@ -216,6 +216,7 @@ export class Valley {
   tick(clock) {
     if (this.grass) this.grass.visible = !this.plain;
     this.water.material.uniforms.t.value = clock;
+    toon.uniforms.time.value = Math.floor(clock * 14) / 14; // in steps, like everything else that moves
     this.clouds.rotation.y = clock * 0.004;
     let n = 0;
     for (const m of this.shadows) if (m.visible) { m.updateMatrix(); this.dark.setMatrixAt(n++, m.matrix); }

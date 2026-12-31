@@ -18,7 +18,7 @@ import { money, ounces } from './core/money.js';
 import { GOLD, DUST, WET } from './ui/effects.js';
 import { banner, bump } from './ui/hud.js';
 import { play } from './ui/sound.js';
-import { storyList, shelf, starList, copyStory } from './ui/cards.js';
+import { storyList, shelf, badgeList, starList, copyStory } from './ui/cards.js';
 import { Evening, FIRES, byCamp } from './events/evening.js';
 import { Race } from './events/race.js';
 import { Weather, SOFT } from './events/weather.js';
@@ -85,6 +85,7 @@ export class Play {
     this.nugget.scale.setScalar(1.3);
     valley.scene.add(this.nugget);
     game.on('goal', (g) => { play('cheer'); if (g.on !== 'nugget') fx.pop(`✓ ${g.text}`, this.you.x, this.you.at.y + 2.6, this.you.z, true); })
+      .on('badge', (b) => setTimeout(() => { play('speck', 6); fx.pop(`New badge: ${b.name}!`, this.you.x, this.you.at.y + 2.9, this.you.z, true); }, 1700))
       .on('chapterDone', () => { this.turnAt = this.clock + 3; })
       .on('starving', () => { this.moaned = this.clock + 3.5; play('no'); banner('You’re starving!', 'Eat within a minute, or you’ll pass out'); })
       .on('over', () => { this.faintAt = this.clock; this.panning = null; this.hunt.stop(); this.gang.stop(); play('robbed'); redraw(); })
@@ -184,7 +185,7 @@ export class Play {
     const { s } = this.game;
     this.cards.show({
       kind: 'year', year: 1858, title: 'You lived through the gold rush', text: `You found ${ounces(s.found)} of gold of your own between 1851 and 1858.`, more: QUESTIONS.slice(0, 2).join(' '),
-      list: starList([{ text: `${Object.values(s.stars).reduce((a, b) => a + b, 0) + this.game.stars.filter((x) => x.won).length} of ${CHAPTERS.length * 3} stars`, won: true }, { text: `${s.finds.length} of ${FINDS.length} buried finds`, won: s.finds.length === FINDS.length }]),
+      list: starList([{ text: `${Object.values(s.stars).reduce((a, b) => a + b, 0) + this.game.stars.filter((x) => x.won).length} of ${CHAPTERS.length * 3} stars`, won: true }, { text: `${s.finds.length} of ${FINDS.length} buried finds`, won: s.finds.length === FINDS.length }, { text: `${this.game.badges.filter((b) => b.won).length} of ${this.game.badges.length} badges`, won: this.game.badges.every((b) => b.won) }]),
       buttons: [['Read your story', () => this.story()], ['Keep digging']],
     });
   }
@@ -201,7 +202,7 @@ export class Play {
     const { s } = this.game;
     this.cards.show({
       kind: 'long', title: 'Your journal', buttons: [['Back to the game']],
-      list: [shelf(s.finds, (f) => { this.cards.press(0); this.showFind(f, 'Back', () => this.story()); }), storyList(s.chapter, s.diary), copyStory(s)],
+      list: [badgeList(this.game.badges), shelf(s.finds, (f) => { this.cards.press(0); this.showFind(f, 'Back', () => this.story()); }), storyList(s.chapter, s.diary), copyStory(s)],
     });
   }
   showFind(f, label, then) { this.cards.show({ kind: 'find', art: f.art, title: f.name, text: f.text, source: f.source, buttons: [[label, then]] }); }
@@ -262,6 +263,8 @@ export class Play {
       n = big ? 25 + floor(random() * 30) : min(gold.left, (was > 1 ? 3 + floor(random() * 4) : 1 + floor(random() * 2)) * (gold.rich ? 2 : 1));
       gold.left -= n;
       fx.burst(big ? 40 : 8, x, top + 0.2, z, GOLD, { up: 5.5, out: 1.2, size: 0.08, life: 1.1 });
+      if (big) game.did('lucky');
+      if (gold.rich && this.rush?.bow) game.did('rainbow');
       play(big ? 'cheer' : 'speck', game.s.load);
       fx.pop(big ? 'A nugget!' : 'Something’s glinting!', x, top + 1.3, z, big);
       if (gold.left <= 0) { spots.move(gold); this.dog.spot = null; }
@@ -454,7 +457,7 @@ export class Play {
     if (this.hunt.active && this.hidden !== was) this.redraw();
     const before = this.day;
     this.day = ((this.day ?? 0.1) + dt / DAY_LENGTH) % 1;
-    if (before <= EVENING && this.day > EVENING && !this.danger) this.fx.pop('The sun is low. You can rest at your camp', you.x, you.at.y + 2.6, you.z);
+    if (before <= EVENING && this.day > EVENING && !this.danger) this.fx.pop('The sun is low. Rest or play a tune at your camp', you.x, you.at.y + 2.6, you.z);
     if (this.clock > this.turnAt && !this.chased && !this.panning && !this.talk && this.faintAt === null) this.turnYear();
   }
   pose(t) {

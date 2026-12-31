@@ -82,6 +82,10 @@ export function shelf(have, open) {
     return b;
   }));
 }
+// Things to try, with a hint for each one you have not done yet
+export function badgeList(all) {
+  return el('ul', { className: 'badges' }, ...all.map((b) => el('li', { className: b.won ? 'won' : '' }, el('b', { textContent: b.name }), b.won ? '' : el('small', { textContent: b.hint }))));
+}
 export function starList(stars) {
   return el('ul', { className: 'stars' }, ...stars.map((s) => el('li', { className: s.won ? 'won' : '', textContent: s.text })));
 }

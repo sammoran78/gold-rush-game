@@ -1,7 +1,8 @@
 // The rules of the game, with no graphics, sound or page in them, so they can be tested on their own.
+import { BADGES, badges } from './badges.js';
 import { CHAPTERS, STEEL, CRADLE, LICENCE, RIGHT } from './chapters.js';
 import { FOODS, FULL, WEAKEST, DIG, DIG_STEEL, HUNGER, HUNGRY, STARVE, RESTED } from './food.js';
-import { findsIn } from './finds.js';
+import { FINDS, findsIn } from './finds.js';
 import { WARES } from './wares.js';
 import { SCALES } from './scales.js';
 import { HOMES } from './home.js';
@@ -63,8 +64,12 @@ export class Game {
   // Write something you did into your story, once a year at most. The words are in diary.js.
   did(id) {
     if (this.s.diary.some((d) => d.id === id && d.year === this.year)) return;
+    const first = !this.s.diary.some((d) => d.id === id);
     this.s.diary = [...this.s.diary, { year: this.year, id }];
+    const badge = first && BADGES.find((b) => b.id === id);
+    if (badge) this.emit('badge', badge);
   }
+  get badges() { return badges(this.s, FINDS.length); }
   wants(event) { return this.chapter.goals.some((g) => g.on === event && !this.done(g) && this.open(g)); }
   seen(event, who) { return this.s.seen.includes(`${this.year}:${event}:${who}`); }
 
@@ -97,6 +102,7 @@ export class Game {
     if (this.s.finds.includes(id)) return false;
     this.s.finds = [...this.s.finds, id];
     this.track('find');
+    if (this.s.finds.length === FINDS.length) this.emit('badge', BADGES.find((b) => b.id === 'finds'));
     return true;
   }
   get buried() { return findsIn(this.year).filter((f) => !this.s.finds.includes(f.id)); }

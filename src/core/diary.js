@@ -8,7 +8,7 @@ export const DEEDS = {
   sign: 'I gathered names for the petition against the licence.', bedrock: 'I dug all the way down to solid rock.', licence: 'I paid £1 for a licence that lasts a month.',
   caught: 'A trooper caught me without a licence, and I was fined.', escaped: 'I got away from a licence hunt.', join: 'I stood with the diggers under the Eureka flag.', stay: 'I stayed at my claim when the diggers met at the flag.',
   right: 'I bought a miner’s right, and got a vote.', shaft: 'I dug at the bottom of a deep shaft by candlelight.', scales: 'I caught the storekeeper’s scales weighing short.',
-  home1: 'I moved into a canvas tent.', home2: 'I built a bark hut.', home3: 'I built a timber cottage with a vegetable patch.', annie: 'I beat Annie in a race.', song: 'I played a tune by the campfire while the neighbours danced.', magpie: 'I scared off a swooping magpie.', drove: 'I drove the coach along the rough road to Melbourne.', sheep: 'I chased a runaway sheep home.',
+  home1: 'I moved into a canvas tent.', home2: 'I built a bark hut.', home3: 'I built a timber cottage with a vegetable patch.', annie: 'I beat Annie in a race.', song: 'I played a tune by the campfire while the neighbours danced.', rainbow: 'I found gold at the end of a rainbow.', lucky: 'I dug up a nugget from deep in a hole.', magpie: 'I scared off a swooping magpie.', drove: 'I drove the coach along the rough road to Melbourne.', sheep: 'I chased a runaway sheep home.',
   hungry: 'I ran out of food and nearly passed out.', nugget: 'I helped dig up the Welcome Nugget.',
 };
 export const QUESTIONS = [
