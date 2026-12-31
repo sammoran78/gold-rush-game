@@ -1,4 +1,4 @@
-// Surprises between goals: new rushes, rainbows, runaway sheep and a cross magpie.
+// Surprises between goals: newcomers, new rushes, rainbows, runaway sheep and a cross magpie.
 // These are methods of Play, kept apart so each file has one job.
 import { RIVER } from '../core/creek.js';
 import { inCamp, byCreek, WATER } from '../world/terrain.js';
@@ -41,7 +41,8 @@ export const extras = {
       if (rush.left <= 0) this.fx.pop(rush.bow ? 'The rainbow fades' : 'The rush is over', you.x, you.at.y + 2.4, you.z);
       return this.redraw();
     }
-    if (this.clock < this.rushAt || game.year === 1858 || this.danger || this.panning || this.hunt.active) return;
+    if (this.clock < this.rushAt || game.year === 1858 || this.danger || this.panning || this.hunt.active || this.newcomer.out) return;
+    if ((game.year === 1852 || game.year === 1853) && (this.lastGuest = !this.lastGuest)) { this.rushAt = this.clock + between(110, 150); return this.newcomer.begin(); }
     if (game.year === 1851 || (this.lastSheep = !this.lastSheep)) {
       const at = spots.somewhere(you);
       if (!at) return;
@@ -66,7 +67,7 @@ export const extras = {
   // ---- After rain there is sometimes a rainbow, and of course there is gold at the end of it
   rainbow() {
     const { spots, you, game, valley } = this;
-    if (this.rush || this.sheep.out || this.race.on || this.danger || game.year === 1858) return;
+    if (this.rush || this.sheep.out || this.newcomer.out || this.race.on || this.danger || game.year === 1858) return;
     const spot = spots.spots.filter((g) => g.left > 0 && hypot(g.x - you.x, g.z - you.z) > 9)[0];
     if (!spot) return;
     this.strikeRich(spot, 60, true);
@@ -78,7 +79,7 @@ export const extras = {
   ask() {
     const { game } = this, w = game.waiting;
     if (!w) { this.askAt = Infinity; return; }
-    if (this.danger || this.race.on || this.panning || this.talk || this.you.air || this.sheep.out || this.magpie.active || this.faintAt !== null) return;
+    if (this.danger || this.race.on || this.panning || this.talk || this.you.air || this.sheep.out || this.newcomer.out || this.magpie.active || this.faintAt !== null) return;
     this.askAt = w.echo ? this.clock + 45 : Infinity; // there may be a new one still to come
     const pay = (pence) => { if (pence) { play('coin'); bump('cash'); } };
     if (w.echo) return this.cards.show({ title: w.title, text: w.text, buttons: [['Carry on', () => { game.hear(w); pay(w.pence); }]] });

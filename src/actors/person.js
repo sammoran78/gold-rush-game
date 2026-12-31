@@ -69,6 +69,7 @@ export class Person {
       for (const x of [-0.095, 0.095])
         body.push(part(box(0.036, 0.4, 0.02), '#3d2a22', [x, 0.28, 0.152], [-0.04, 0, 0]));
     if (apron) body.push(part(cyl(0.165, 0.2, 0.42, 14), apron, [0, 0.2, 0.035], [0, 0, 0], [1, 1, 0.85]));
+    if (this.o.swag) body.push(part(cap(0.12, 0.42), this.o.swag, [0, 0.4, -0.26], [0, 0, PI / 2])); // bedding rolled up on their back
     if (this.o.cloak) body.push(
       part(cyl(0.17, 0.4, 0.8, 16), this.o.cloak, [0, 0.12, -0.03], [0, 0, 0], [1, 1, 0.85]),
       ...[0.3, 0.05, -0.18].map((y) => part(cyl(0.262 - y * 0.29, 0.272 - y * 0.29, 0.02, 16), '#5b3a26', [0, y, -0.03], [0, 0, 0], [1, 1, 0.86])),

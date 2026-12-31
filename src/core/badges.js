@@ -1,6 +1,7 @@
 // Extra things to try, kept in the journal. Each is earned by something written in your diary.
 export const BADGES = [
   { id: 'sheep', name: 'Good shepherd', hint: 'Chase a runaway sheep back to camp' },
+  { id: 'guide', name: 'Friendly face', hint: 'Show a newcomer the way, in 1852 or 1853' },
   { id: 'annie', name: 'Fast feet', hint: 'Beat Annie in a race, from 1852' },
   { id: 'bounce', name: 'Tent bouncer', hint: 'Bounce 5 times on a tent without touching the ground' },
   { id: 'yabbies', name: 'Creek hunter', hint: 'Jump on 3 yabbies in the creek, before the water turns muddy' },

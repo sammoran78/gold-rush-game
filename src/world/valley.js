@@ -240,6 +240,7 @@ export class Valley {
   }
   pose(t) { this.flag?.wave(t); }
 
+  drop(shadow) { this.shadows.splice(this.shadows.indexOf(shadow), 1); }
   // A soft round shadow for something that moves
   shadow(r) {
     const m = new THREE.Object3D();

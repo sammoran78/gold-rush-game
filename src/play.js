@@ -28,6 +28,7 @@ import { Pointer } from './world/pointer.js';
 import * as THREE from 'three';
 import { toon, merge, part, ball } from './world/shapes.js';
 import { dealings, EVENING } from './events/dealings.js';
+import { Newcomer } from './events/newcomer.js';
 import { Yabbies } from './actors/yabbies.js';
 import { extras } from './events/extras.js';
 import { trouble } from './events/trouble.js';
@@ -79,6 +80,7 @@ export class Play {
     this.bow = new Rainbow(valley.scene);
     this.weather = new Weather(this);
     this.evening = new Evening(this);
+    this.newcomer = new Newcomer(this);
     this.race = new Race(this, this.cast.find((w) => w.id === 'annie'));
     this.hunt = new Hunt(valley.scene, this.person(TROOPER), {
       H: (x, z) => max(H(x, z), WATER - 0.4) + min(1.4, valley.land.depth(x, z)), // the horse steps over holes
@@ -124,6 +126,7 @@ export class Play {
     if (this.game.s.starving !== null && !this.chased) return this.game.s.pence >= FOODS.damper.price ? 'You’re starving! Buy food at the camp' : 'You’re starving! Sell or wash any gold you have, then eat';
     if (this.gang.chasing) return 'Bushrangers! Swerve, or jump and dig to slam them';
     if (this.race.on) return this.race.state === 'ready' ? 'Get ready…' : this.race.mine === 3 ? 'Now back to the start!' : 'Run to the red flag!';
+    if (!this.hunt.active && this.newcomer.out) return this.newcomer.message;
     if (!this.hunt.active && this.sheep.out) return 'Get behind the sheep and chase it to the camp';
     if (!this.hunt.active) return this.rush && this.game.s.load < this.game.full ? this.rush.bow ? 'Dig at the end of the rainbow for double gold' : 'A new rush! Dig there for double gold' : null;
     if (this.game.s.licence) return 'Licence hunt! You have your paper, so you’re safe';
@@ -147,6 +150,7 @@ export class Play {
     valley.home(game.s.home);
     this.sheep.show(false);
     this.magpie.hide();
+    this.newcomer.stop();
     this.yabbies.stock(game.yabbies, this.you);
     this.bow.on = false;
     this.askAt = this.clock + (game.waiting?.echo ? 25 : between(55, 80));
@@ -345,6 +349,8 @@ export class Play {
     const { you, game } = this;
     if (game.wants('choice') && hypot(you.x - HILL.x, you.z - HILL.z) < 4) return ['Join the meeting', () => this.meeting()];
     if (game.s.load && byCreek(you.x, you.z, 3.4)) return [game.s.cradle ? 'Wash with your cradle' : 'Wash your dirt', () => this.startPan()];
+    const hello = !this.danger && this.newcomer.offer();
+    if (hello) return hello;
     const who = this.staff.filter((w) => w.reach && hypot(w.at[0] - you.x, w.at[1] - you.z) < w.reach).sort((a, b) => hypot(a.at[0] - you.x, a.at[1] - you.z) - hypot(b.at[0] - you.x, b.at[1] - you.z))[0];
     if (who) return this.business(who) ?? ['Talk', () => this.chat(who)];
     if (!this.danger && hypot(you.x - HOME.x, you.z - HOME.z) < [1.9, 2.8, 2.9, 3.2][game.s.home]) return ['Your camp', () => this.camp()];
@@ -397,6 +403,7 @@ export class Play {
     if (this.race.on) return this.race.target;
     const { game, you } = this, to = this.panning || this.gang.chasing || (this.hunt.active && !game.s.licence) ? null : game.next[1];
     if (this.rush && !this.panning && !this.danger && game.s.load < game.full) return [this.rush.spot.x, this.rush.spot.z];
+    if (this.newcomer.out && !this.panning && !this.danger) return this.newcomer.target;
     if (this.sheep.out && !this.panning && !this.danger) return this.sheep.near ? [-6, 0.5] : [this.sheep.x, this.sheep.z];
     if (!to) return null;
     if (to === 'creek') return [you.x, creekAt(you.x) + (you.z > creekAt(you.x) ? 2.6 : -2.6)];
@@ -444,7 +451,8 @@ export class Play {
     this.roos.move(dt, you);
     this.birds.move(dt, you);
     this.sheep.move(dt, you);
-    this.magpie.move(dt, you, !this.danger && !this.race.on && !this.panning && !this.sheep.out && !fainted);
+    this.newcomer.tick(dt);
+    this.magpie.move(dt, you, !this.danger && !this.race.on && !this.panning && !this.sheep.out && !this.newcomer.out && !fainted);
     if (!this.race.on) this.rushes(dt);
     this.race.tick(dt);
     this.weather.tick(dt);
@@ -492,6 +500,7 @@ export class Play {
     this.birds.pose(t);
     this.sheep.pose(t);
     this.magpie.pose(t);
+    this.newcomer.pose(t);
     this.yabbies.pose(t);
     this.bow.pose();
     this.dog.pose(t);
