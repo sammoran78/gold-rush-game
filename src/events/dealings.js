@@ -134,7 +134,7 @@ export const dealings = {
         if (!s.cradle && year >= 1852) return [`Cradle, ${money(CRADLE)}`, () => this.buy(who, game.buyCradle(), 'Rock it like a baby and the gold stays behind.', `A cradle is ${money(CRADLE)}. It washes twice as much dirt.`)];
         return null;
       case 'officer':
-        if (game.licenceFee && !s.licence && (year === 1854 || game.needsLicence)) return [`Licence, ${money(game.licenceFee)}`, () => {
+        if (game.licenceFee && !s.licence) return [`Licence, ${money(game.licenceFee)}`, () => {
           const ok = game.buyLicence();
           this.buy(who, ok, 'Keep it on you. A trooper may ask for it.', `That’s ${money(game.licenceFee)}, gold or no gold. No licence, no digging!`);
           if (ok) this.cards.show({ kind: 'paper', title: 'Your gold licence', text: PAPER[year], source: LICENCE_SOURCE, buttons: [['Keep it safe']] });

@@ -317,8 +317,8 @@ export class Game {
     this.track('safe');
     return true;
   }
-  /** Whether the commissioner has started asking you for one this year. */
-  get needsLicence() { return this.licenceFee > 0 && !this.s.licence && this.reached(this.year === 1854 ? 'hunt' : `licence-${this.year}`); }
+  /** Whether you ought to have one by now. In 1851 you get time to settle in; after that troopers may check at any time, so it is from day one. */
+  get needsLicence() { return this.licenceFee > 0 && !this.s.licence && (this.year > 1851 || this.reached('licence-1851')); }
   buyRight() { return this.buy(RIGHT, () => (this.s.right = true), 'right'); }
 
   // ---- Licence hunts

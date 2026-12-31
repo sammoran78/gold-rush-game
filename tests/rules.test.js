@@ -407,6 +407,10 @@ test('the licence comes in during 1851, costs what it did, and runs out every ye
   assert.ok(g.advance());
   assert.equal(g.s.licence, 0);
   assert.ok(g.wants('licence'), 'and again next year');
+  assert.ok(g.needsLicence, 'shown from the first day, because troopers may come before you reach that goal');
+  g.s.pence = 360;
+  assert.ok(g.buyLicence(), 'you can pay before the goals ahead of it are done');
+  assert.ok(!g.wants('licence'));
   const late = Game.at(1854);
   late.s.pence = 240;
   late.s.progress['gold-1854'] = 30;

@@ -62,6 +62,8 @@ export const trouble = {
   },
   /** You have just sold some gold, so word gets round that there is a digger worth checking. */
   noticed() {
+    const { game } = this;
+    if (game.year === 1852 && !game.s.licence && game.s.pence < game.licenceFee) return; // the first time, only once you could have paid
     if (this.huntAt === Infinity && !this.hunt.active && this.hunts < (HUNTS[this.game.year] ?? 0)) this.huntAt = this.clock + PAID;
   },
   // After one lot of trouble, nothing else starts for a while
