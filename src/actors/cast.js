@@ -43,16 +43,16 @@ export const CAST = [
     id: 'trader', at: [-5.4, 4.4, 0.9], reach: 2.4, sells: ['eel'],
     look: { shirt: '#8b5e3d', trousers: '#6b5138', skin: '#8a5a3e', hair: '#241814', cloak: '#85766a', braces: false, phase: 0.4 },
     says: {
-      1851: 'This is Wadawurrung Country. The sheep came first, and now you.', 1852: 'Diggers buy our warm cloaks. They don’t know how cold it gets here.', 1853: 'I guide new diggers through the bush. They’d be lost without us.',
-      1854: 'The creek ran clear before the diggers came. Look at it now.', 1855: 'The trees are gone and the creek is mud. We are still here.', 1858: 'All this gold came out of our Country.',
+      1851: 'This is Wadawurrung Country. The sheep came first, and now you.', 1852: 'You leave holes everywhere. My people walk here at night, you know.', 1853: 'Everyone asks me the way through the bush. Nobody asks what they’re doing to it.',
+      1854: 'No eels this year. The creek ran clear before the diggers came.', 1855: 'The trees are gone and the creek is mud. We are still here.', 1858: 'All this gold came out of our Country. We never sold it.',
     },
   },
   {
     id: 'gardener', from: 1852, at: [-14.6, -2.5, 0.2], reach: 3.3, sells: ['stew'],
     look: { shirt: '#56708a', trousers: '#4a4f57', skin: '#dba67c', hair: '#201713', hat: '#b08a55', apron: '#cdbb92', braces: false, phase: 2 },
     says: {
-      1852: 'I’m Lee Wing. I came to dig, but everyone here needs vegetables.', 1853: 'Fresh cabbages! They sell faster than gold comes out of the ground.', 1854: 'I pay for a licence too, like everyone else.',
-      1855: 'Now ships must pay £10 for each Chinese passenger, and nobody else. How is that fair?', 1858: 'My garden has fed this town for six years.',
+      1852: 'I dig in the mornings and garden in the evenings.', 1853: 'Fresh cabbages! They sell faster than gold comes out of the ground.', 1854: 'I pay for a licence too, like everyone else.',
+      1855: 'I pay the same as you for a miner’s right. Why should my brother pay £10 to get here?', 1858: 'We’ve dug here and fed this town for six years. This is our home too.',
     },
   },
   {
@@ -79,9 +79,14 @@ export const CAST = [
     says: { 1851: 'I left my sheep to dig. So did my boss.', 1852: 'Ballarat’s getting crowded.', 1853: 'I’ll sign. We pay the tax but get no say.', 1854: 'They fined my brother £5 because he left his licence in his tent.', 1855: 'My brother was at the stockade. He won’t talk about it.', 1858: 'Companies own the deep mines now. I work for wages.' },
   },
   {
-    id: 'mate3', from: 1852, at: [-12.8, 9.4, 0.8], reach: 2.2, signs: true, digs: true,
+    id: 'mate3', from: 1852, to: 1855, at: [-12.8, 9.4, 0.8], reach: 2.2, signs: true, digs: true,
     look: { action: 'dig', shirt: '#5a7390', trousers: '#5e4b3a', skin: '#a86f4b', hair: '#241814', hat: '#8a6238', phase: 1.4 },
-    says: { 1852: 'I was in California for the rush there. Same mud, new hats.', 1853: 'Give me that pen. I’ll sign!', 1854: 'There’s a meeting on Bakery Hill. Look for the blue flag.', 1855: 'One pound a year, and a vote. We won that.', 1858: 'More than two thousand ounces! Imagine finding that.' },
+    says: { 1852: 'I was in California for the rush there. Same mud, new hats.', 1853: 'Give me that pen. I’ll sign!', 1854: 'There’s a meeting on Bakery Hill. Look for the blue flag.', 1855: 'One pound a year, and a vote. We won that.' },
+  },
+  {
+    id: 'brother', from: 1858, at: [-12.8, 9.4, 0.8], reach: 2.2, digs: true,
+    look: { action: 'dig', shirt: '#7a8f6a', trousers: '#4a4f57', skin: '#dba67c', hair: '#201713', hat: '#b08a55', phase: 1.4 },
+    says: { 1858: 'I’m Lee Wing’s brother. I walked here from Robe, and my boots didn’t make it.' },
   },
   {
     id: 'winder', from: 1853, at: [-5.9, 11.4, 2.6], reach: 2.7,

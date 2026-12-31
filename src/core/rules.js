@@ -1,7 +1,7 @@
 // The rules of the game, with no graphics, sound or page in them, so they can be tested on their own.
 import { BADGES, badges } from './badges.js';
 import { CHAPTERS, STEEL, CRADLE, LICENCE, RIGHT } from './chapters.js';
-import { FOODS, FULL, WEAKEST, DIG, DIG_STEEL, DIG_FIRST, HUNGER, HUNGRY, STARVE, RESTED } from './food.js';
+import { FOODS, served, FULL, WEAKEST, DIG, DIG_STEEL, DIG_FIRST, HUNGER, HUNGRY, STARVE, RESTED } from './food.js';
 import { FINDS, findsIn } from './finds.js';
 import { WARES } from './wares.js';
 import { waiting, priceOf } from './dilemmas.js';
@@ -14,7 +14,7 @@ export const ESCORT_FEE = 12, ESCORT_TIME = 45; // sourced: 1s an ounce. The wai
 export const MONTH = 4; // a licence lasts four hunts; made up for play
 export const FINE = 1200; // sourced: up to £5
 
-const KEPT = ['gold', 'steel', 'cradle', 'escort', 'coach', 'sign', 'bedrock', 'right', 'shaft', 'nugget']; // events that go in your story
+const KEPT = ['gold', 'steel', 'cradle', 'escort', 'coach', 'sign', 'bedrock', 'right', 'shaft', 'nugget', 'letter', 'country', 'support']; // events that go in your story
 
 const fresh = () => ({
   chapter: 0, load: 0, inLoad: 0, specks: 0, pence: 0, found: 0,
@@ -44,6 +44,14 @@ export class Game {
   count(goal) { return Math.min(goal.count ?? 1, this.s.progress[goal.id] ?? 0); }
   done(goal) { return this.count(goal) >= (goal.count ?? 1); }
   open(goal) { return !goal.last || this.chapter.goals.every((g) => g.last || this.done(g)); }
+  /** The first goal still to do, which the hint is about. */
+  get goal() { return this.chapter.goals.find((g) => !this.done(g)); }
+  /** Whether the story has got as far as this goal, so new things can arrive one by one. */
+  reached(id) {
+    const at = CHAPTERS.findIndex((c) => c.goals.some((g) => g.id === id)), goals = this.chapter.goals;
+    if (at !== this.s.chapter) return at < this.s.chapter;
+    return !this.goal || goals.findIndex((g) => g.id === id) <= goals.indexOf(this.goal);
+  }
   get goals() { return this.chapter.goals.map((g) => ({ ...g, have: this.count(g), need: g.count ?? 1, done: this.done(g), open: this.open(g) })); }
   get chapterDone() { return this.chapter.goals.every((g) => this.done(g)); }
 
@@ -166,7 +174,7 @@ export class Game {
   }
   eat(id) {
     const f = FOODS[id], s = this.s;
-    if (s.pence < f.price || this.year < f.from) return false;
+    if (s.pence < f.price || !served(id, this.year)) return false;
     s.pence -= f.price;
     s.health = Math.min(FULL, Math.max(WEAKEST, s.health + f.health));
     s.energy = Math.min(s.health, s.energy + f.energy);
@@ -303,12 +311,19 @@ export class Game {
   buyHorse() { return this.year >= HORSE_FROM && !this.s.horse && this.buy(HORSE, () => { this.s.horse = true; this.did('horse'); }, 'horse'); }
   buySteel() { return this.buy(STEEL, () => (this.s.steel = true), 'steel'); }
   buyCradle() { return this.buy(CRADLE, () => (this.s.cradle = true), 'cradle'); }
-  buyLicence() { return this.buy(LICENCE, () => { this.s.licence = MONTH; this.did('licence'); }, 'safe'); }
+  get licenceFee() { return LICENCE[this.year] ?? 0; } // nobody needs one after 1854
+  buyLicence() {
+    if (!this.licenceFee || this.s.licence || !this.buy(this.licenceFee, () => { this.s.licence = MONTH; this.did('licence'); }, 'licence')) return false;
+    this.track('safe');
+    return true;
+  }
+  /** Whether you ought to have one by now. In 1851 you get time to settle in; after that troopers may check at any time, so it is from day one. */
+  get needsLicence() { return this.licenceFee > 0 && !this.s.licence && (this.year > 1851 || this.reached('licence-1851')); }
   buyRight() { return this.buy(RIGHT, () => (this.s.right = true), 'right'); }
 
   // ---- Licence hunts
-  caught() { // you always keep a shilling, and after the first fine you keep two thirds, so that you can still save for a licence
-    const { pence, fines } = this.s, took = Math.max(0, Math.min(pence - 12, fines ? Math.floor(pence / 3) : FINE));
+  caught() { // you always keep a shilling, and before 1854 or after the first fine you keep two thirds, so that you can still save for a licence
+    const { pence, fines } = this.s, took = Math.max(0, Math.min(pence - 12, fines || this.year < 1854 ? Math.floor(pence / 3) : FINE));
     this.did('caught');
     if (took) this.s.fines++;
     this.s.pence -= took;
@@ -347,13 +362,13 @@ export class Game {
       if (s.specks) return ['You’re getting hungry. Sell your gold and buy food', 'keeper'];
       if (s.inLoad) return ['You’re getting hungry. Wash your dirt and hope for gold', 'creek'];
     }
-    const goal = this.chapter.goals.find((g) => !this.done(g) && this.open(g));
-    if (!goal) return ['Dig, wash and sell as much gold as you like'];
+    const { goal } = this;
+    if (!goal) return [this.year === 1858 ? 'Dig, wash and sell as much gold as you like' : 'Explore, or press Next year when you’re ready'];
     if (goal.on === 'gold' || goal.on === 'sale' || goal.cost > s.pence || goal.gold > s.specks || goal.on === 'safe') {
       if (s.load >= this.full) return ['Your bucket is full. Wash it in the creek', 'creek'];
       if (s.specks >= 5 && (goal.cost > s.pence || goal.on === 'sale')) return ['Take your gold to the general store', 'keeper'];
       if (goal.on === 'safe') return [goal.hint];
-      return [s.inLoad ? 'There’s gold in that dirt! Fill your bucket' : 'Follow your dog and dig where it barks'];
+      return [s.inLoad ? 'There’s gold in that dirt! Fill your bucket' : 'Look for a glint in the ground. Your dog can sniff out gold too'];
     }
     return [goal.hint, goal.to];
   }

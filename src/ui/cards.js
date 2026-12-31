@@ -1,5 +1,6 @@
 // Cards stop the game to tell you something or ask you to choose. They queue up, one at a time.
 import { CHAPTERS } from '../core/chapters.js';
+import { showing } from '../core/badges.js';
 import { deed, story as told } from '../core/diary.js';
 import { photo } from './album.js';
 import { MONEY, WORDS } from '../core/words.js';
@@ -97,8 +98,9 @@ export function shelf(have, open) {
   }));
 }
 // Things to try, with a hint for each one you have not done yet
-export function badgeList(all) {
-  return el('ul', { className: 'badges' }, ...all.map((b) => el('li', { className: b.won ? 'won' : '' }, el('b', { textContent: b.name }), b.won ? '' : el('small', { textContent: b.hint }))));
+export function badgeList(all, year) {
+  const seen = showing(all, year), more = all.length - seen.length;
+  return el('ul', { className: 'badges' }, ...seen.map((b) => el('li', { className: b.won ? 'won' : '' }, el('b', { textContent: b.name }), b.won ? '' : el('small', { textContent: b.hint }))), more ? el('li', {}, el('small', { textContent: `${more} more to discover in later years` })) : '');
 }
 export function starList(stars) {
   return el('ul', { className: 'stars' }, ...stars.map((s) => el('li', { className: s.won ? 'won' : '', textContent: s.text })));

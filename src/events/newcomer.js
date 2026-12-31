@@ -24,7 +24,7 @@ const WANTS = [
 export class Newcomer {
   constructor(play) { Object.assign(this, { play, state: 'off', n: Math.floor(Math.random() * 3), left: 0, met: 0 }); }
   get out() { return this.state === 'wait' || this.state === 'follow'; }
-  get message() { return this.state === 'wait' ? 'Someone new needs help. Go and say hello' : `Show them the way to ${this.want.place}`; }
+  get message() { return this.state === 'wait' ? 'Someone new is waving on the Melbourne track. Go and say hello' : `Show them the way to ${this.want.place}`; }
   get goal() { return this.play.staff.find((w) => w.id === this.want.to).at; }
   get target() { return this.state === 'wait' ? [this.x, this.z] : this.goal; }
   begin() {
@@ -35,7 +35,7 @@ export class Newcomer {
     Object.assign(this, { state: 'wait', x: COACH.x * 0.82, z: COACH.z * 0.82, left: 80, called: 0 });
     this.body = play.person(LOOKS[k % LOOKS.length], this.x, this.z, atan2(-this.x, -this.z));
     sound('spot');
-    banner('A newcomer!', 'They look lost. Go and say hello');
+    banner('A newcomer!', 'They look lost, over by the Melbourne track');
     play.redraw();
   }
   stop() {
@@ -99,7 +99,7 @@ export class Newcomer {
     body.stand.position.set(this.x, y, this.z);
     body.shadow.position.set(this.x, y + 0.05, this.z);
     if (this.face !== undefined) { const r = body.root.rotation; r.y += atan2(sin(this.face - r.y), cos(this.face - r.y)) * 0.2; }
-    body.action = this.walking ? 'walk' : 'idle';
+    body.action = this.walking ? 'walk' : this.state === 'wait' ? 'wave' : 'idle';
     body.pose(this.walking ? Math.floor(t * 1.5 * 16) / 16 : t);
   }
 }

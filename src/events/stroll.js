@@ -5,12 +5,13 @@ export function stroll(play, dt) {
   const { you, valley, staff, race } = play;
   for (const w of staff) {
     const { route, pace, body } = w;
-    if (!route || (race.on && race.runner === w) || !['idle', 'walk'].includes(body.action)) continue;
+    if (!route || (race.on && race.runner === w) || !['idle', 'walk', 'wave'].includes(body.action)) continue;
     w.stop ??= 0;
     w.rest = (w.rest ?? 2) - dt;
     const [x, z] = w.at, [tx, tz] = route[(w.stop + 1) % route.length], far = hypot(tx - x, tz - z);
     const wait = w.rest > 0 || play.talk?.body === body || hypot(you.x - x, you.z - z) < 4.2;
-    body.action = wait ? 'idle' : 'walk';
+    if (!wait) body.action = 'walk';
+    else if (body.action === 'walk') body.action = 'idle';
     if (wait) continue;
     const want = atan2(tx - x, tz - z), r = body.root.rotation, step = min(far, pace * dt), nx = x + sin(want) * step, nz = z + cos(want) * step, y = valley.height(nx, nz);
     r.y += atan2(sin(want - r.y), cos(want - r.y)) * min(1, dt * 8);

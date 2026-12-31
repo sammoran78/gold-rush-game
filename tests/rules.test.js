@@ -1,12 +1,13 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { TALES } from '../src/core/tales.js';
 import { records } from '../src/core/records.js';
 import { story } from '../src/core/diary.js';
 import { Game, ESCORT_TIME, FINE } from '../src/core/rules.js';
 import { CHAPTERS } from '../src/core/chapters.js';
 import { FOODS, STARVE, WEAKEST } from '../src/core/food.js';
 import { FINDS, findsIn } from '../src/core/finds.js';
-import { CAST } from '../src/actors/cast.js';
+import { CAST, here } from '../src/actors/cast.js';
 import { money, spoken } from '../src/core/money.js';
 import { save, load } from '../src/core/save.js';
 
@@ -20,7 +21,7 @@ test('old money reads the way it was written', () => {
 });
 
 test('every goal can be reached and every real event names a source', () => {
-  const events = new Set(['gold', 'sale', 'meal', 'steel', 'find', 'cradle', 'escort', 'bedrock', 'sign', 'coach', 'safe', 'choice', 'right', 'story', 'help', 'nugget', 'shaft', 'vote']);
+  const events = new Set(['gold', 'sale', 'meal', 'steel', 'find', 'cradle', 'licence', 'escort', 'bedrock', 'sign', 'coach', 'safe', 'choice', 'right', 'letter', 'country', 'support', 'help', 'nugget', 'shaft', 'vote']);
   const ids = CHAPTERS.flatMap((c) => c.goals.map((g) => g.id));
   assert.equal(new Set(ids).size, ids.length);
   CHAPTERS.forEach((c, i) => {
@@ -92,10 +93,10 @@ test('licence hunts: caught, escaped, and shown a licence', () => {
 
 test('the Eureka meeting waits for the other goals', () => {
   const g = Game.at(1854);
-  g.choose('join');
-  assert.equal(g.chapterDone, false);
-  g.track('safe');
+  assert.ok(!g.wants('choice'));
   gold(g, 30);
+  assert.ok(!g.wants('choice'));
+  g.track('safe');
   assert.ok(g.wants('choice'));
   g.choose('stay');
   assert.ok(g.chapterDone);
@@ -108,7 +109,7 @@ test('the whole story can be played from 1851 to 1858', () => {
   for (let i = 0; i < CHAPTERS.length; i++) {
     years.push(g.year);
     assert.equal(g.advance(), false, 'not before the goals are done');
-    for (const goal of g.chapter.goals) for (let n = 0; !g.done(goal); n++) g.track(goal.on, goal.on === 'gold' ? 5 : 1, goal.on === 'sign' || goal.on === 'story' ? n : undefined);
+    for (const goal of g.chapter.goals) for (let n = 0; !g.done(goal); n++) g.track(goal.on, goal.on === 'gold' ? 5 : 1, goal.on === 'sign' ? n : undefined);
     if (i < CHAPTERS.length - 1) assert.ok(g.advance());
   }
   assert.deepEqual(years, [1851, 1852, 1853, 1854, 1855, 1858]);
@@ -123,6 +124,7 @@ test('moving on a year pays out gold still with the escort', () => {
   g.s.cradle = true;
   g.track('cradle');
   gold(g, 30);
+  g.s.progress['licence-1852'] = 1;
   g.sendEscort();
   assert.ok(g.advance());
   assert.equal(g.s.pence, 258);
@@ -295,7 +297,7 @@ test('your camp grows when you can pay, and a night there restores energy', () =
 });
 
 test('the store scales can be wrong, and checking them pays off only when they are', () => {
-  const g = Game.at(1852);
+  const g = Game.at(1853);
   g.s.pence = 0;
   g.s.specks = 20;
   assert.equal(g.weigh(0), null); // the first sale is never questioned
@@ -357,7 +359,8 @@ test('you can vote in 1855, once, and only with a miner’s right', () => {
   const g = Game.at(1855);
   g.s.right = false;
   assert.equal(g.vote('big'), false);
-  g.s.right = true;
+  g.s.pence = 240;
+  g.buyRight();
   assert.equal(g.vote('big'), true);
   assert.equal(g.vote('many'), false);
   assert.equal(g.s.rule, 'big');
@@ -366,9 +369,9 @@ test('you can vote in 1855, once, and only with a miner’s right', () => {
 
 test('once your dog has a name, the hints use it', () => {
   const g = new Game();
-  assert.equal(g.hint, 'Follow your dog and dig where it barks');
+  assert.equal(g.hint, 'Look for a glint in the ground. Your dog can sniff out gold too');
   g.name('dog', 'Biscuit');
-  assert.equal(g.hint, 'Follow Biscuit and dig where it barks');
+  assert.equal(g.hint, 'Look for a glint in the ground. Biscuit can sniff out gold too');
 });
 
 test('records only change when you beat them', () => {
@@ -385,4 +388,47 @@ test('people who walk about never crowd anyone else', () => {
     const spots = o.route ?? [o.at];
     for (const [ox, oz] of spots) assert.ok(Math.hypot(ox - x, oz - z) > 3.5, `${w.id} and ${o.id}`);
   }
+});
+
+test('the licence comes in during 1851, costs what it did, and runs out every year', () => {
+  assert.deepEqual([1851, 1852, 1853, 1854, 1855].map((y) => Game.at(y).licenceFee), [180, 360, 360, 240, 0]);
+  const g = new Game();
+  assert.ok(!g.needsLicence, 'nobody asks before you have found your feet');
+  for (const id of ['first-gold', 'first-sale', 'meal', 'steel']) g.s.progress[id] = 99;
+  assert.ok(g.needsLicence);
+  g.s.pence = 179;
+  assert.ok(!g.buyLicence());
+  g.s.pence = 190;
+  assert.ok(g.buyLicence());
+  assert.equal(g.s.pence, 10);
+  assert.ok(!g.wants('licence') && !g.needsLicence);
+  assert.ok(!g.buyLicence(), 'one at a time');
+  g.s.progress['first-find'] = 1;
+  assert.ok(g.advance());
+  assert.equal(g.s.licence, 0);
+  assert.ok(g.wants('licence'), 'and again next year');
+  assert.ok(g.needsLicence, 'shown from the first day, because troopers may come before you reach that goal');
+  g.s.pence = 360;
+  assert.ok(g.buyLicence(), 'you can pay before the goals ahead of it are done');
+  assert.ok(!g.wants('licence'));
+  const late = Game.at(1854);
+  late.s.pence = 240;
+  late.s.progress['gold-1854'] = 30;
+  assert.ok(late.buyLicence());
+  assert.ok(!late.wants('safe'));
+});
+
+test('Lee Wing and the Wadawurrung woman have stories that run through the years, with sources', () => {
+  for (const [id, years] of Object.entries(TALES)) for (const [year, tale] of Object.entries(years)) {
+    const chapter = CHAPTERS.find((c) => c.year === +year), who = CAST.find((c) => c.id === id);
+    assert.ok(chapter && here(who, +year), `${id} ${year}`);
+    assert.match(tale.source[1], /^https:/);
+    if (tale.on) assert.equal(chapter.goals.find((g) => g.on === tale.on).to, id);
+  }
+  const g = Game.at(1854);
+  g.s.pence = 100;
+  assert.equal(g.eat('eel'), false, 'no eels once the creek is mud');
+  const early = Game.at(1852);
+  early.s.pence = 300;
+  assert.equal(early.caught(), 100, 'a fine before 1854 leaves you most of your savings');
 });

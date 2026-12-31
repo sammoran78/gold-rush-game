@@ -1,8 +1,9 @@
 // Talking, trading, eating, dressing and building: what happens when you press E near someone.
 // These are methods of Play, kept apart so each file has one job.
 import { HILL, HOME } from '../world/terrain.js';
-import { STEEL, CRADLE, LICENCE, RIGHT, EUREKA, VOTE } from '../core/chapters.js';
-import { FOODS } from '../core/food.js';
+import { STEEL, CRADLE, LICENCE_SOURCE, RIGHT, EUREKA, VOTE } from '../core/chapters.js';
+import { FOODS, served } from '../core/food.js';
+import { taleOf } from '../core/tales.js';
 import { WARES } from '../core/wares.js';
 import { Descent } from './descent.js';
 import { Ride } from './ride.js';
@@ -17,6 +18,14 @@ import { play } from '../ui/sound.js';
 
 const { sin, cos, atan2 } = Math;
 export const EVENING = 0.6; // when you can turn in for the night
+
+// What the licence costs you, year by year
+const PAPER = {
+  1851: 'You paid for half a month, but only about nine days of September are left. After that, it’s 30 shillings a month, whether you find gold or not. Many diggers are angry.',
+  1852: 'Your old licence ran out, so that’s another 30 shillings for one month. A digger who finds nothing pays just as much as one who strikes it rich.',
+  1853: 'Another 30 shillings for another month. Diggers without a licence can be fined or locked up, and many want the price cut.',
+  1854: 'It now costs £1 for one month. You pay the same whether you find gold or not, and you still can’t vote.',
+};
 
 export const dealings = {
   camp() { // rest, or build something better
@@ -72,9 +81,11 @@ export const dealings = {
       who.body.shadow.position.set(x, this.valley.height(x, z) + 0.04, z);
     }, 2200);
   },
-  chat(who) {
-    this.say(who.body, who.says[this.game.year]);
-    this.game.track('story', 1, who.id);
+  chat(who) { this.say(who.body, who.says[this.game.year]); },
+  hear(who, tale) { // part of someone's own story
+    const { game } = this;
+    play('speck', 2);
+    this.cards.show({ title: tale.title, text: tale.text, more: tale.more, source: tale.source, buttons: [[tale.button ?? 'Carry on', () => { game.track('tale', 1, who.id); if (tale.on) game.track(tale.on); }]] });
   },
   buy(who, ok, thanks, tooDear) {
     if (!ok) { play('no'); return this.say(who.body, tooDear); }
@@ -91,6 +102,7 @@ export const dealings = {
     }
     play('coin');
     bump('cash');
+    if (pence) this.noticed();
     this.say(who.body, words);
     return pence;
   },
@@ -103,18 +115,18 @@ export const dealings = {
       this.say(who.body, 'You poor thing! Eat this. Just this once, mind. Sell me some gold and buy your own next time.');
     }];
     if (game.hungry && s.specks && who.id === 'keeper') return this.trade(who);
-    if (game.hungry && who.sells) return this.food(who);
+    const meal = who.sells && this.food(who), tale = taleOf(who.id, year);
+    if (game.hungry && meal) return meal;
+    if (tale && !this.danger && !game.seen('tale', who.id)) return [tale.on === 'support' ? 'Help Lee Wing' : 'Talk', () => this.hear(who, tale)];
     if (who.signs && game.wants('sign') && !game.seen('sign', who.id)) return ['Ask for a signature', () => { this.say(who.body, who.says[1853]); play('speck', 2); game.track('sign', 1, who.id); }];
     if (who.digs && game.wants('help') && !game.seen('help', who.id)) return ['Ask them to join you', () => this.recruit(who)];
-    const paying = who.id === 'officer' && !s.right && s.pence >= RIGHT;
-    if (year === 1855 && !paying && game.wants('story') && !game.seen('story', who.id) && !(who.id === 'keeper' && s.specks)) return ['Hear their story', () => this.chat(who)];
-    if (who.id === 'keeper' && !s.specks) return this.food(who);
-    if (who.sells && who.id !== 'keeper' && s.energy < s.health - 15) return this.food(who);
+    if (who.id === 'keeper' && !s.specks) return meal;
+    if (who.sells && who.id !== 'keeper' && s.energy < s.health - 15 && meal) return meal;
     switch (who.id) {
       case 'annie':
-        return this.danger ? null : ['Race Annie', () => this.race.start()];
+        return this.danger || !game.reached('gold-1852') ? null : ['Race Annie', () => this.race.start()];
       case 'winder':
-        return this.clock > (this.trips.shaft?.readyAt ?? 0) && s.starving === null && !this.danger ? ['Go down the shaft', () => this.go('shaft', Descent)] : null;
+        return year >= 1855 && this.clock > (this.trips.shaft?.readyAt ?? 0) && s.starving === null && !this.danger ? ['Go down the shaft', () => this.go('shaft', Descent)] : null;
       case 'keeper':
         return this.trade(who);
       case 'smith':
@@ -122,10 +134,10 @@ export const dealings = {
         if (!s.cradle && year >= 1852) return [`Cradle, ${money(CRADLE)}`, () => this.buy(who, game.buyCradle(), 'Rock it like a baby and the gold stays behind.', `A cradle is ${money(CRADLE)}. It washes twice as much dirt.`)];
         return null;
       case 'officer':
-        if (year === 1854 && !s.licence) return [`Licence, ${money(LICENCE)}`, () => {
+        if (game.licenceFee && !s.licence) return [`Licence, ${money(game.licenceFee)}`, () => {
           const ok = game.buyLicence();
-          this.buy(who, ok, 'Keep it on you. A trooper may ask for it.', 'One pound for one month. No licence, no digging!');
-          if (ok) this.cards.show({ kind: 'paper', title: 'Your gold licence', text: 'It costs £1 for one month. You pay the same whether you find gold or not, and you still can’t vote.', buttons: [['Keep it safe']] });
+          this.buy(who, ok, 'Keep it on you. A trooper may ask for it.', `That’s ${money(game.licenceFee)}, gold or no gold. No licence, no digging!`);
+          if (ok) this.cards.show({ kind: 'paper', title: 'Your gold licence', text: PAPER[year], source: LICENCE_SOURCE, buttons: [['Keep it safe']] });
         }];
         if (year >= 1855 && !s.right) return [`Miner’s right, ${money(RIGHT)}`, () => {
           const ok = game.buyRight();
@@ -142,7 +154,7 @@ export const dealings = {
         }];
       case 'buyer':
         if (s.specks) return ['Sell at the Melbourne price', () => { if (this.gang.active) this.gang.flee(); const got = game.sellCity(); this.sold(who, got, `You made it! ${money(got)}, the full Melbourne price.`); }];
-        return year >= 1855 && !this.danger && this.clock > (this.trips.coach?.readyAt ?? 0) ? ['Drive the coach', () => this.go('coach', Ride)] : null;
+        return game.reached('letter') && !this.danger && this.clock > (this.trips.coach?.readyAt ?? 0) ? ['Drive the coach', () => this.go('coach', Ride)] : null;
       default: return null;
     }
   },
@@ -168,7 +180,7 @@ export const dealings = {
   },
   // Buy a meal: straight away if they sell one thing, or from a list.
   food(who) {
-    const { game } = this, list = who.sells.filter((id) => FOODS[id].from <= game.year);
+    const { game } = this, list = who.sells.filter((id) => served(id, game.year));
     if (!list.length) return null;
     const eat = (id) => () => {
       if (!game.eat(id)) { play('no'); return this.say(who.body, `That’s ${money(FOODS[id].price)}. Come back when you have it.`); }
