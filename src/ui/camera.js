@@ -37,12 +37,14 @@ export class FollowCamera {
       this.camera.position.x += (random() - 0.5) * this.shake;
       this.camera.position.y += (random() - 0.5) * this.shake;
     }
+    const wide = this.fov + player.sprint * 7; // the view widens as you sprint
+    if (Math.abs(wide - this.camera.fov) > 0.05) { this.camera.fov += (wide - this.camera.fov) * min(1, dt * 5); this.camera.updateProjectionMatrix(); }
     this.camera.lookAt(this.aim);
     this.camera.updateMatrixWorld();
   }
   resize(w, h) {
     this.camera.aspect = w / h;
-    this.camera.fov = w < h ? 68 : 52;
+    this.camera.fov = this.fov = w < h ? 68 : 52;
     this.camera.updateProjectionMatrix();
   }
 }

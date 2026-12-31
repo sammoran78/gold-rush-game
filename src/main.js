@@ -6,7 +6,7 @@ import '@fontsource/im-fell-english/latin-400.css';
 import './ui/style.css';
 import { toon } from './world/shapes.js';
 import { Valley } from './world/valley.js';
-import { Play } from './play.js';
+import { Play, ZONE } from './play.js';
 import { Game } from './core/rules.js';
 import { CHAPTERS } from './core/chapters.js';
 import { load, save } from './core/save.js';
@@ -35,11 +35,12 @@ const cards = new Cards((open) => { input.off = open || !started; input.clear();
 const input = new Input($('view'), {
   any: wake,
   jump: () => { if (!play.panning) play.you.jump(); },
-  act: () => play.offer()?.[1](),
-  side: (dir) => play.swirl(dir),
-  swap: () => play.swirl(0),
+  act: () => (play.panning ? play.swirl() : play.offer()?.[1]()),
+  side: () => play.swirl(),
+  swap: () => play.swirl(),
   turn: (a) => view.turn(a),
   story: () => play.story(),
+  next: () => play.stayed && !play.chased && play.goOn(),
 });
 input.off = true;
 
@@ -70,7 +71,9 @@ $('jump').append(...CHAPTERS.slice(1).map((c) => {
 }));
 (saved ? $('continue') : $('new')).focus({ preventScroll: true });
 $('act').addEventListener('click', () => { wake(); play.offer()?.[1](); });
+$('pan').addEventListener('pointerdown', () => play.swirl());
 $('storyButton').addEventListener('click', () => { if (!cards.now) play.story(); });
+$('onward').addEventListener('click', () => { if (!play.chased) play.goOn(); });
 $('mute').addEventListener('click', () => { setMuted(!muted); $('mute').textContent = muted ? 'Sound off' : 'Sound on'; });
 
 let sharp = Math.min(devicePixelRatio, 1.5);
@@ -88,7 +91,11 @@ function drawPanels() {
   $('act').hidden = !o || !!cards.now;
   if (o) $('actText').textContent = o[0];
   $('pan').hidden = !pan;
-  if (pan) $('fill').style.width = `${(pan.n / play.game.swirls) * 100}%`;
+  if (pan) {
+    $('fill').style.width = `${(pan.n / play.game.swirls) * 100}%`;
+    $('dot').style.left = `${play.marker * 100}%`;
+    $('zone').style.left = `${(pan.zone - ZONE) * 100}%`;
+  }
   $('hint').hidden = !!pan;
   $('danger').style.opacity = play.chased ? 0.75 : play.danger ? 0.3 : 0;
   const { talk } = play, b = $('bubble'), head = talk && talk.body.stand.position;
@@ -110,7 +117,7 @@ function frame(ms) {
     if (!cards.now) for (let left = dt; left > 0 && !cards.now; left -= 0.034) play.tick(Math.min(left, 0.034), input);
     const t = Math.floor(play.clock * FPS_POSE) / FPS_POSE;
     if (t !== posed) play.pose((posed = t));
-    view.move(dt, play.you, !!play.panning);
+    view.move(dt, play.you, !!play.panning || play.dog.happy > 0.3);
     drawPanels();
   } else { // look around the valley behind the start screen
     const a = clock * 0.05 + 2.6;

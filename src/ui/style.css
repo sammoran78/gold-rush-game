@@ -23,8 +23,8 @@ button{font:inherit;color:inherit;border:0;cursor:pointer;touch-action:none}
 #act{background:var(--gold);border-radius:28px;min-height:54px;padding:6px 26px 4px 10px;font-size:26px;display:flex;align-items:center;gap:12px;box-shadow:0 5px 0 #b97a12;white-space:nowrap}
 kbd{font:inherit;background:var(--cream);border-radius:9px;min-width:38px;padding:5px 10px 2px;text-align:center;display:inline-block}
 #act kbd{border-radius:20px}
-#pan{width:min(430px,100%);background:var(--cream);border-radius:22px;padding:14px 20px 16px;text-align:center;font-size:25px}
-#pan div{height:20px;border-radius:10px;background:#dcc9a2;margin-top:10px;overflow:hidden}
+#pan{width:min(500px,100%);background:var(--cream);border-radius:22px;padding:14px 20px 16px;text-align:center;font-size:25px}
+#pan{cursor:pointer;touch-action:none}#pan p{margin:0}#pan div{border-radius:14px;background:#a5774a;margin-top:12px;position:relative}#band{height:34px}#washed{height:12px;background:#dcc9a2!important;overflow:hidden}#zone{position:absolute;top:0;bottom:0;width:24%;background:var(--gold);border-radius:14px}#dot{position:absolute;top:50%;width:28px;height:28px;margin:-14px;border-radius:50%;background:#fff;border:5px solid var(--ink)}
 #fill{display:block;height:100%;width:0;background:var(--gold);border-radius:10px;transition:width .15s}
 #bubble{position:absolute;transform:translate(-50%,-100%);background:#fff;border-radius:18px;padding:12px 20px 9px;width:max-content;max-width:min(330px,80vw);text-align:center}
 #bubble::after{content:"";position:absolute;left:50%;bottom:-9px;width:20px;height:20px;background:#fff;transform:translateX(-50%) rotate(45deg);z-index:-1}
@@ -94,3 +94,13 @@ kbd{font:inherit;background:var(--cream);border-radius:9px;min-width:38px;paddin
 #card footer:has(small){flex-direction:column;align-items:center}
 footer button small{display:block;font-size:18px;font-weight:500}
 footer button:disabled{background:#dcc9a2;box-shadow:none;color:#6a5c49;cursor:default}
+#goals .extra{margin-top:4px;padding-left:0;color:#7a4a1c}#goals .extra::before,#goals .extra::after{display:none}
+#onward{position:absolute;top:122px;left:14px;background:var(--gold);border-radius:28px;min-height:54px;padding:6px 26px 4px 10px;font-size:24px;box-shadow:0 5px 0 #b97a12}
+.art svg{display:block;width:100%;height:100%}#card .art{width:150px;height:150px;margin:0 auto 8px}
+.shelf{display:grid;grid-template-columns:repeat(6,1fr);gap:8px;margin:12px 0}
+.shelf>*{aspect-ratio:1;border-radius:14px;background:#ead7ae;display:grid;place-items:center;font-size:32px;color:#a88f66;padding:8px}
+#card .shelf .art{width:100%;height:100%;margin:0}
+.stars{list-style:none;margin:0 auto;padding:0;width:max-content;max-width:100%;text-align:left;font-size:22px}
+.stars li{padding:5px 0 5px 46px;position:relative;color:#8a785c}.stars li::before{content:"★";position:absolute;left:0;top:-3px;font-size:36px;line-height:1.2;color:#dcc9a2}
+.stars .won{color:var(--ink)}.stars .won::before{color:#eda71d}
+#card .wares footer{display:grid;grid-template-columns:1fr 1fr;align-items:stretch}#card .wares{max-width:640px}#card .wares button{font-size:22px;padding:9px 14px 6px}#card .wares button small{font-size:17px}

@@ -3,6 +3,8 @@ import assert from 'node:assert/strict';
 import { Game, ESCORT_TIME, FINE } from '../src/core/rules.js';
 import { CHAPTERS } from '../src/core/chapters.js';
 import { FOODS, STARVE, WEAKEST } from '../src/core/food.js';
+import { FINDS, findsIn } from '../src/core/finds.js';
+import { CAST } from '../src/actors/cast.js';
 import { money } from '../src/core/money.js';
 import { save, load } from '../src/core/save.js';
 
@@ -232,4 +234,42 @@ test('the year cannot turn once you have passed out', () => {
   g.passOut();
   assert.equal(g.advance(), false);
   assert.equal(g.year, 1853);
+});
+
+test('finds, a perfect wash and the goals each win a star', () => {
+  const g = Game.at(1851);
+  assert.equal(g.stars.filter((x) => x.won).length, 0);
+  for (const f of g.buried) assert.ok(g.found(f.id));
+  assert.equal(g.buried.length, 0);
+  assert.equal(g.found('slate'), false, 'only once');
+  g.dig(3);
+  assert.equal(g.wash(2), 5);
+  g.dig(0);
+  assert.equal(g.wash(2), 0, 'no gold, no bonus');
+  for (const goal of g.goals) g.s.progress[goal.id] = goal.need;
+  assert.equal(g.stars.filter((x) => x.won).length, 3);
+  g.advance();
+  assert.equal(g.s.stars[1851], 3);
+  assert.equal(g.s.perfect, 0);
+});
+
+test('every year has two finds, each with a source', () => {
+  for (const c of CHAPTERS) assert.equal(findsIn(c.year).length, 2);
+  for (const f of FINDS) assert.match(f.source[1], /^https:/);
+});
+
+test('clothes are bought once and then yours to change', () => {
+  const g = new Game({ pence: 60 });
+  assert.ok(g.wear('blue'));
+  assert.ok(g.wear('green'));
+  assert.equal(g.s.pence, 12);
+  assert.ok(g.wear('blue'), 'already yours');
+  assert.equal(g.s.pence, 12);
+  assert.equal(g.s.wearing.shirt, 'blue');
+  assert.equal(g.wear('top'), false);
+});
+
+test('the arrow always points at someone or somewhere real', () => {
+  const places = new Set([undefined, 'creek', 'hill', 'signer', 'teller', ...CAST.map((w) => w.id)]);
+  for (const c of CHAPTERS) for (const g of c.goals) assert.ok(places.has(g.to), g.to);
 });

@@ -10,17 +10,21 @@ export class GoldSpots {
     this.spots.forEach((g) => this.move(g));
     if (first) Object.assign(this.spots[0], first, { left: EACH });
   }
-  move(g) {
+  // A fresh spot of ground, clear of everything, or null.
+  somewhere(g = { x: 99, z: 99 }) {
     const { land, solid } = this.valley;
     for (let i = 0; i < 400; i++) {
       const x = random() * 40 - 20, z = random() * 40 - 20;
       if (hypot(x, z) > 21 || inCamp(x, z) || byCreek(x, z, 5) || onRoad(x, z, 2) || hypot(x - HILL.x, z - HILL.z) < 5 || hypot(x - COACH.x, z - COACH.z) < 5) continue;
       if (hypot(x - g.x, z - g.z) < 7 || land.depth(x, z) > 0.1 || this.spots.some((o) => o !== g && o.left && hypot(o.x - x, o.z - z) < 5)) continue;
       if (solid.some((o) => hypot(o.x - x, o.z - z) < o.r + 1.6)) continue;
-      return Object.assign(g, { x, z, left: EACH });
+      return { x, z };
     }
-    g.left = 0;
-    return g;
+    return null;
+  }
+  move(g) {
+    const to = this.somewhere(g);
+    return Object.assign(g, to, { left: to ? EACH : 0 });
   }
   at(x, z) { return this.spots.find((g) => g.left > 0 && hypot(g.x - x, g.z - z) < 2.6); }
   nearest(x, z) { return this.spots.filter((g) => g.left > 0).sort((a, b) => hypot(a.x - x, a.z - z) - hypot(b.x - x, b.z - z))[0] ?? null; }

@@ -1,5 +1,6 @@
 // The story, year by year. Everything under `real` happened; each one names its source.
 // A goal counts events from the rules: { on: event name, count, text, hint, cost }.
+// `to` is who or where the golden arrow points: someone in cast.js, 'creek' or 'hill'.
 // A goal marked `last` opens only when the others are done.
 import { POUND, SHILLING } from './money.js';
 
@@ -18,9 +19,9 @@ export const CHAPTERS = [
     },
     goals: [
       { id: 'first-gold', on: 'gold', count: 5, text: 'Wash your first gold', hint: 'Follow your dog and dig where it barks' },
-      { id: 'first-sale', on: 'sale', text: 'Sell it at the general store', hint: 'Take your gold to the general store' },
-      { id: 'meal', on: 'meal', cost: 6, text: 'Buy something to eat', hint: 'Digging is hungry work. Buy food at the general store' },
-      { id: 'steel', on: 'steel', cost: STEEL, text: 'Put new steel on your shovel', hint: 'Ask the shovel maker for new steel' },
+      { id: 'first-sale', to: 'keeper', on: 'sale', text: 'Sell it at the general store', hint: 'Take your gold to the general store' },
+      { id: 'meal', to: 'keeper', on: 'meal', cost: 6, text: 'Buy something to eat', hint: 'Digging is hungry work. Buy food at the general store' },
+      { id: 'steel', to: 'smith', on: 'steel', cost: STEEL, text: 'Put new steel on your shovel', hint: 'Ask the shovel maker for new steel' },
     ],
     valley: { trees: 46, tents: 1, windlasses: 0, sheep: 5, wear: 0, mud: 0, store: 'store', smith: 'smith' },
   },
@@ -33,9 +34,9 @@ export const CHAPTERS = [
       source: ['Gold rushes of the 1850s, Governor of Victoria', 'https://www.governor.vic.gov.au/sites/default/files/2024-04/gold_rushes_of_the_1850s.pdf'],
     },
     goals: [
-      { id: 'cradle', on: 'cradle', cost: CRADLE, text: 'Buy a cradle', hint: 'Buy a cradle from the shovel maker' },
+      { id: 'cradle', to: 'smith', on: 'cradle', cost: CRADLE, text: 'Buy a cradle', hint: 'Buy a cradle from the shovel maker' },
       { id: 'gold-1852', on: 'gold', count: 20, text: 'Wash 0.20 oz of gold', hint: 'Follow your dog and dig where it barks' },
-      { id: 'escort', on: 'escort', gold: 8, text: 'Send gold with the escort', hint: 'Take your gold to the escort cart by the commissioner’s tent' },
+      { id: 'escort', to: 'guard', on: 'escort', gold: 8, text: 'Send gold with the escort', hint: 'Take your gold to the escort cart by the commissioner’s tent' },
     ],
     valley: { trees: 36, tents: 4, windlasses: 1, sheep: 2, wear: 0.3, mud: 0.25, store: 'store', smith: 'smith' },
   },
@@ -49,8 +50,8 @@ export const CHAPTERS = [
     },
     goals: [
       { id: 'bedrock', on: 'bedrock', count: 2, text: 'Dig 2 holes down to solid rock', hint: 'Keep digging one hole until you hit rock' },
-      { id: 'petition', on: 'sign', count: 3, text: 'Get 3 names on the petition', hint: 'Ask the diggers and the shovel maker to sign' },
-      { id: 'coach', on: 'coach', gold: 8, text: 'Carry gold to the Melbourne coach', hint: 'Follow the track to the Melbourne coach, and watch for bushrangers' },
+      { id: 'petition', to: 'signer', on: 'sign', count: 3, text: 'Get 3 names on the petition', hint: 'Ask the diggers and the shovel maker to sign' },
+      { id: 'coach', to: 'buyer', on: 'coach', gold: 8, text: 'Carry gold to the Melbourne coach', hint: 'Follow the track to the Melbourne coach, and watch for bushrangers' },
     ],
     valley: { trees: 26, tents: 7, windlasses: 3, sheep: 0, wear: 0.6, mud: 0.6, store: 'storeTimber', smith: 'smith' },
   },
@@ -65,7 +66,7 @@ export const CHAPTERS = [
     goals: [
       { id: 'hunt', on: 'safe', text: 'Escape a licence hunt, or pay £1', hint: 'Dig gold, and listen for the diggers’ warning: “Joe!”' },
       { id: 'gold-1854', on: 'gold', count: 20, text: 'Wash 0.20 oz of gold', hint: 'Follow your dog and dig where it barks' },
-      { id: 'eureka', on: 'choice', last: true, text: 'Go to the meeting at the flag', hint: 'Join the crowd under the blue flag' },
+      { id: 'eureka', to: 'hill', on: 'choice', last: true, text: 'Go to the meeting at the flag', hint: 'Join the crowd under the blue flag' },
     ],
     valley: { trees: 16, tents: 10, windlasses: 5, sheep: 0, wear: 0.85, mud: 0.85, store: 'storeTimber', smith: 'smithTimber', flag: true },
   },
@@ -78,8 +79,8 @@ export const CHAPTERS = [
       source: ['Eurekapedia', 'https://eurekapedia.org/Eureka_Timeline'],
     },
     goals: [
-      { id: 'right', on: 'right', cost: RIGHT, text: 'Buy a miner’s right', hint: 'Buy a miner’s right at the commissioner’s tent' },
-      { id: 'stories', on: 'story', count: 4, text: 'Hear how 4 people’s lives have changed', hint: 'Talk to people around the camp' },
+      { id: 'right', to: 'officer', on: 'right', cost: RIGHT, text: 'Buy a miner’s right', hint: 'Buy a miner’s right at the commissioner’s tent' },
+      { id: 'stories', to: 'teller', on: 'story', count: 4, text: 'Hear how 4 people’s lives have changed', hint: 'Talk to people around the camp' },
     ],
     valley: { trees: 11, tents: 8, windlasses: 6, sheep: 0, wear: 0.95, mud: 1, store: 'storeTimber', smith: 'smithBig' },
   },
@@ -91,7 +92,7 @@ export const CHAPTERS = [
       text: 'In 1858, a group of 22 miners at Ballarat found the Welcome Nugget. It weighed 2,217 ounces, or 63 kilograms, and sold for more than £10,000.',
       source: ['State Library Victoria', 'https://ergo.slv.vic.gov.au/explore-history/golden-victoria/finding-gold/richest-discoveries'],
     },
-    goals: [{ id: 'welcome', on: 'nugget', text: 'Dig up the Welcome Nugget', hint: 'Go to the red flag and dig right down to the rock' }],
+    goals: [{ id: 'welcome', to: 'hill', on: 'nugget', text: 'Dig up the Welcome Nugget', hint: 'Go to the red flag and dig right down to the rock' }],
     valley: { trees: 8, tents: 5, windlasses: 6, sheep: 0, wear: 1, mud: 1, store: 'storeTimber', smith: 'smithBig', marker: true },
   },
 ];

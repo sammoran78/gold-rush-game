@@ -19,11 +19,12 @@
   </div>
   <div id="energy"><span id="energyText">Energy</span><div><i id="energyNow"></i><u id="energyMost"></u></div></div>
   <ol id="goals" aria-label="This year’s goals"></ol>
-  <div id="side"><button id="storyButton">Story</button><button id="mute">Sound on</button></div>
+  <button id="onward" hidden><kbd>N</kbd> Next year</button>
+  <div id="side"><button id="storyButton">Journal</button><button id="mute">Sound on</button></div>
   <p id="speed"><span id="fps">–</span> fps</p>
   <div id="low">
     <button id="act" hidden><kbd>E</kbd><span id="actText"></span></button>
-    <div id="pan" hidden>Swirl! <kbd>←</kbd> <kbd>→</kbd> <kbd>←</kbd> <kbd>→</kbd><div><i id="fill"></i></div></div>
+    <div id="pan" hidden><p>Press <kbd>E</kbd> or tap when the dot is on gold</p><div id="band"><i id="zone"></i><b id="dot"></b></div><div id="washed"><i id="fill"></i></div></div>
     <div id="hint"></div>
   </div>
   <div id="bubble" role="status" hidden></div>
@@ -37,6 +38,7 @@
       <dt><kbd>↑</kbd><kbd>↓</kbd><kbd>←</kbd><kbd>→</kbd></dt><dd>Run</dd>
       <dt><kbd>Space</kbd></dt><dd>Jump</dd>
       <dt><kbd>F</kbd> or click</dt><dd>Dig (hold it down)</dd>
+      <dt><kbd>Space</kbd> then <kbd>F</kbd></dt><dd>Slam! A bigger dig</dd>
       <dt><kbd>E</kbd></dt><dd>Wash, sell, buy, eat and talk</dd>
     </dl>
     <div id="begin"><button id="continue" hidden></button><button id="new"></button></div>

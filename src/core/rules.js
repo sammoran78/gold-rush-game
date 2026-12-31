@@ -1,6 +1,8 @@
 // The rules of the game, with no graphics, sound or page in them, so they can be tested on their own.
 import { CHAPTERS, STEEL, CRADLE, LICENCE, RIGHT } from './chapters.js';
 import { FOODS, FULL, WEAKEST, DIG, DIG_STEEL, HUNGER, HUNGRY, STARVE, RESTED } from './food.js';
+import { findsIn } from './finds.js';
+import { WARES } from './wares.js';
 
 export const STORE_PRICE = 7, CITY_PRICE = 9; // pence a speck, about £3 and £3 15s an ounce; estimates
 export const ESCORT_FEE = 12, ESCORT_TIME = 45; // sourced: 1s an ounce. The wait is made up for play
@@ -10,6 +12,7 @@ export const FINE = 1200; // sourced: up to £5
 const fresh = () => ({
   chapter: 0, load: 0, inLoad: 0, specks: 0, pence: 0, found: 0,
   steel: false, cradle: false, licence: 0, right: false, sent: null, choice: null, finished: false,
+  finds: [], stars: {}, perfect: 0, dug: 0, owned: [], wearing: {},
   energy: FULL, health: FULL, starving: null, over: false,
   progress: {}, seen: [],
 });
@@ -59,6 +62,8 @@ export class Game {
     if (!this.chapterDone || this.s.over) return false;
     if (this.s.chapter === CHAPTERS.length - 1) { this.s.finished = true; this.emit('change'); return false; }
     this.escortBack();
+    this.s.stars = { ...this.s.stars, [this.year]: this.stars.filter((x) => x.won).length };
+    this.s.perfect = this.s.dug = 0;
     this.s.chapter++;
     this.s.licence = 0;
     this.s.energy = this.s.health = Math.max(RESTED, this.s.health); // a good rest between chapters
@@ -77,9 +82,34 @@ export class Game {
     return new Game({ chapter, progress, steel: chapter > 0, cradle: chapter > 1, right: chapter > 4, pence: chapter * 40, found: chapter * 45 });
   }
 
+  // ---- Extras: buried finds, stars and things to wear
+  found(id) { // true the first time
+    if (this.s.finds.includes(id)) return false;
+    this.s.finds = [...this.s.finds, id];
+    this.emit('change');
+    return true;
+  }
+  get buried() { return findsIn(this.year).filter((f) => !this.s.finds.includes(f.id)); }
+  get stars() { // three to win each year
+    const all = findsIn(this.year).length;
+    return [
+      { text: 'Finish the year’s goals', won: this.chapterDone },
+      { text: `Dig up ${all} buried finds (${all - this.buried.length}/${all})`, won: !this.buried.length },
+      { text: 'Wash a bucket perfectly', won: this.s.perfect > 0 },
+    ];
+  }
+  owns(id) { return this.s.owned.includes(id); }
+  wear(id) { // buy it if you need to, then put it on
+    const w = WARES[id];
+    if (!this.owns(id) && !this.buy(w.price, () => (this.s.owned = [...this.s.owned, id]), 'wares')) return false;
+    this.s.wearing = { ...this.s.wearing, [w.slot]: id };
+    this.emit('change');
+    return true;
+  }
+
   // ---- Food and hunger
   get hungry() { return this.s.energy < HUNGRY; }
-  get pace() { return this.s.energy <= 0 ? 0.7 : 1; } // running
+  get pace() { return (this.s.energy <= 0 ? 0.7 : 1) * (this.owns('boots') ? 1.1 : 1); } // running
   get strength() { return this.hungry ? 0.65 : 1; } // digging
   work() { // one swing of the shovel; false when you have nothing left
     if (this.s.energy <= 0 || this.s.over) return false;
@@ -114,12 +144,14 @@ export class Game {
   dig(specks) { // one shovelful into the bucket
     if (this.s.load >= this.full) return false;
     this.s.load++;
+    this.s.dug++;
     this.s.inLoad += specks;
     this.emit('change');
     return true;
   }
-  wash() {
-    const n = this.s.inLoad;
+  wash(bonus = 0) { // a perfect wash catches a little more, if there was any gold there
+    const n = this.s.inLoad && this.s.inLoad + bonus;
+    if (bonus && n) this.s.perfect++;
     this.s.load = this.s.inLoad = 0;
     this.s.specks += n;
     this.s.found += n;
@@ -194,22 +226,23 @@ export class Game {
   }
   choose(option) { this.s.choice = option; this.track('choice'); }
 
-  // ---- What to do next, in one line
-  get hint() {
+  // ---- What to do next: [one line of advice, the place it means]
+  get hint() { return this.next[0]; }
+  get next() {
     const { s } = this;
     if (this.hungry) {
-      if (s.pence >= CHEAPEST) return 'You’re getting hungry. Buy some food';
-      if (s.specks) return 'You’re getting hungry. Sell your gold and buy food';
-      if (s.inLoad) return 'You’re getting hungry. Wash your dirt and hope for gold';
+      if (s.pence >= CHEAPEST) return ['You’re getting hungry. Buy some food', this.year >= 1852 && s.pence >= FOODS.stew.price ? 'gardener' : 'keeper'];
+      if (s.specks) return ['You’re getting hungry. Sell your gold and buy food', 'keeper'];
+      if (s.inLoad) return ['You’re getting hungry. Wash your dirt and hope for gold', 'creek'];
     }
     const goal = this.chapter.goals.find((g) => !this.done(g) && this.open(g));
-    if (!goal) return 'Dig, wash and sell as much gold as you like';
+    if (!goal) return ['Dig, wash and sell as much gold as you like'];
     if (goal.on === 'gold' || goal.on === 'sale' || goal.cost > s.pence || goal.gold > s.specks || goal.on === 'safe') {
-      if (s.load >= this.full) return 'Your bucket is full. Wash it in the creek';
-      if (s.specks >= 5 && (goal.cost > s.pence || goal.on === 'sale')) return 'Take your gold to the general store';
-      if (goal.on === 'safe') return goal.hint;
-      return s.inLoad ? 'There’s gold in that dirt! Fill your bucket' : 'Follow your dog and dig where it barks';
+      if (s.load >= this.full) return ['Your bucket is full. Wash it in the creek', 'creek'];
+      if (s.specks >= 5 && (goal.cost > s.pence || goal.on === 'sale')) return ['Take your gold to the general store', 'keeper'];
+      if (goal.on === 'safe') return [goal.hint];
+      return [s.inLoad ? 'There’s gold in that dirt! Fill your bucket' : 'Follow your dog and dig where it barks'];
     }
-    return goal.hint;
+    return [goal.hint, goal.to];
   }
 }

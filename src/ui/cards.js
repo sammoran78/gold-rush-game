@@ -1,5 +1,6 @@
 // Cards stop the game to tell you something or ask you to choose. They queue up, one at a time.
 import { CHAPTERS } from '../core/chapters.js';
+import { FINDS } from '../core/finds.js';
 
 const $ = (id) => document.getElementById(id);
 const el = (tag, props = {}, ...kids) => { const e = Object.assign(document.createElement(tag), props); e.append(...kids); return e; };
@@ -33,10 +34,11 @@ export class Cards {
     if (c) {
       const box = el('div', { className: c.kind ?? '' });
       if (c.year) box.append(timeline(c.year), el('p', { className: 'bigyear', textContent: c.year }));
+      if (c.art) box.append(picture(c.art));
       box.append(el('h2', { id: 'cardTitle', textContent: c.title }));
       for (const text of [c.text, c.more].filter(Boolean)) box.append(el('p', { textContent: text }));
       if (c.source) box.append(link(c.source));
-      if (c.list) box.append(c.list);
+      if (c.list) box.append(...[c.list].flat());
       box.append(el('footer', {}, ...c.buttons.map(([label, , { note, off } = {}], i) => { const b = el('button', { textContent: label, disabled: !!off }); if (note) b.append(el('small', { textContent: note })); b.addEventListener('click', () => this.press(i)); return b; })));
       $('card').replaceChildren(box);
       box.querySelector('button:enabled').focus({ preventScroll: true });
@@ -54,6 +56,20 @@ function timeline(year) {
   return el('ol', { className: 'years', ariaHidden: 'true' }, ...CHAPTERS.map((c) => el('li', { className: c.year < year ? 'past' : c.year === year ? 'now' : '', textContent: c.year })));
 }
 // The story so far: every year you have reached, with what really happened.
+const picture = (art) => { const d = el('div', { className: 'art' }); d.innerHTML = `<svg viewBox="0 0 100 100" aria-hidden="true">${art}</svg>`; return d; };
+// Everything you have dug up, with gaps for what is still out there. `open` shows one again.
+export function shelf(have, open) {
+  return el('div', { className: 'shelf' }, ...FINDS.map((f) => {
+    if (!have.includes(f.id)) return el('span', { textContent: '?', title: `Buried in ${f.year}` });
+    const b = el('button', { title: f.name, ariaLabel: f.name });
+    b.append(picture(f.art));
+    b.addEventListener('click', () => open(f));
+    return b;
+  }));
+}
+export function starList(stars) {
+  return el('ul', { className: 'stars' }, ...stars.map((s) => el('li', { className: s.won ? 'won' : '', textContent: s.text })));
+}
 export function storyList(chapter) {
   return el('ol', { className: 'story' }, ...CHAPTERS.map((c, i) => (i <= chapter
     ? el('li', {}, el('b', { textContent: `${c.year}: ${c.real.headline}` }), el('p', { textContent: c.real.text }), link(c.real.source))

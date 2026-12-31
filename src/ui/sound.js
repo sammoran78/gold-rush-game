@@ -39,6 +39,7 @@ function hiss(freq, len, gain, q = 1) {
 const all = {
   dig: () => { hiss(420, 0.16, 0.5); tone(130, 60, 0.12, 0.25); },
   clink: () => { tone(1500, 1100, 0.09, 0.07, 0, 'square'); hiss(2600, 0.08, 0.2); },
+  slam: () => { hiss(180, 0.35, 0.9); tone(150, 38, 0.32, 0.4); },
   splash: () => hiss(1300, 0.28, 0.3, 0.7),
   jump: () => tone(220, 440, 0.13, 0.09),
   land: () => hiss(240, 0.1, 0.35),

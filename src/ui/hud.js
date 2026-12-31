@@ -1,11 +1,14 @@
 // The panels round the edge of the screen.
 import { money, ounces } from '../core/money.js';
+import { findsIn } from '../core/finds.js';
 
 const $ = (id) => document.getElementById(id);
 export const bump = (id) => $(id).animate([{ transform: 'scale(1.35)' }, { transform: 'none' }], { duration: 260, easing: 'ease-out' });
 
-export function drawHud(game, { danger, message }) {
+export function drawHud(game, { danger, message, stayed }) {
   const { s } = game;
+  $('onward').hidden = !stayed;
+  $('goals').hidden = !!stayed;
   $('year').textContent = game.year;
   $('gold').textContent = ounces(s.specks);
   $('cash').textContent = money(s.pence);
@@ -25,7 +28,7 @@ export function drawHud(game, { danger, message }) {
     if (g.need > 1 && !g.done && g.on !== 'gold') li.append(` (${g.have}/${g.need})`);
     if (g.on === 'gold' && !g.done && g.have) li.append(` (${(g.have / 100).toFixed(2)})`);
     return li;
-  }));
+  }), Object.assign(document.createElement('li'), { className: 'extra', textContent: `Buried finds: ${findsIn(game.year).length - game.buried.length} of ${findsIn(game.year).length}` }));
   $('hint').textContent = message ?? game.hint;
   $('hint').classList.toggle('danger', danger);
 }

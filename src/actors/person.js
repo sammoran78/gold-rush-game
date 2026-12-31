@@ -53,7 +53,7 @@ export class Person {
   }
 
   build() {
-    const { shirt, trousers, skin, hair, hat, apron, beard, braces = true, skirt, bun } = this.o;
+    const { shirt, trousers, skin, hair, hat, tall, apron, beard, braces = true, skirt, bun, boots = '#4a2f22' } = this.o;
     const body = [
       part(cap(0.19, 0.26), shirt, [0, 0.3, 0], [0, 0, 0], [1.08, 1, 0.8]),
       part(cyl(0.2, 0.19, 0.16), trousers, [0, 0.02, 0], [0, 0, 0], [1, 1, 0.82]),
@@ -96,7 +96,12 @@ export class Person {
       part(cyl(0.21, 0.205, 0.13, 16), this.o.cap, [0, 0.33, -0.01]),
       part(cyl(0.14, 0.15, 0.02, 14), '#2b1a14', [0, 0.28, 0.13], [0.2, 0, 0]),
     );
-    if (hat) {
+    if (hat && tall) h.push(
+      part(cyl(0.29, 0.3, 0.03, 20), hat, [0, 0.31, -0.02], [-0.1, 0, 0]),
+      part(cyl(0.2, 0.19, 0.42, 16), hat, [0, 0.51, -0.03], [-0.06, 0, 0]),
+      part(cyl(0.2, 0.205, 0.06, 16), '#b23a2e', [0, 0.35, -0.01], [-0.06, 0, 0]),
+    );
+    else if (hat) {
       h.push(
         part(cyl(0.32, 0.34, 0.03, 22), hat, [0, 0.31, -0.02], [-0.14, 0, 0]),
         part(cyl(0.16, 0.215, 0.18, 16), hat, [0, 0.39, -0.01]),
@@ -112,8 +117,8 @@ export class Person {
       thigh.add(mesh([part(cap(0.092, THIGH - 0.06), trousers, [0, -THIGH / 2, 0])]), shin);
       shin.add(mesh([
         part(cap(0.078, SHIN - 0.16), trousers, [0, -0.13, 0]),
-        part(cyl(0.09, 0.085, 0.22), '#4a2f22', [0, -0.26, 0]),
-        part(cap(0.075, 0.12), '#4a2f22', [0, -0.365, 0.06], [PI / 2, 0, 0], [1, 1, 0.8]),
+        part(cyl(0.09, 0.085, 0.22), boots, [0, -0.26, 0]),
+        part(cap(0.075, 0.12), boots, [0, -0.365, 0.06], [PI / 2, 0, 0], [1, 1, 0.8]),
       ]));
       this.hips.add(thigh);
       return { thigh, shin };
@@ -270,6 +275,29 @@ export class Person {
     p.updateMatrix();
     this.reach(1, V(0, 0.4, 0).applyMatrix4(p.matrix));
     this.reach(0, V(0, -0.02, 0).applyMatrix4(p.matrix));
+  }
+
+  slam() { // shovel first, knees up
+    this.leg(0, -1.2, 1.5);
+    this.leg(1, -0.9, 1.4);
+    this.torso.rotation.x = 0.35;
+    this.head.rotation.x = 0.1;
+    const p = this.prop('shovel');
+    p.visible = true;
+    p.position.set(0, -0.1, 0.32);
+    p.rotation.set(-0.25, 0, 0);
+    this.reach(0, V(-0.05, 0.12, 0.36));
+    this.reach(1, V(0.05, 0.4, 0.3));
+  }
+
+  pat(t) { // bent down to the dog
+    this.hips.position.y = 0.5;
+    this.leg(0, -1.3, 1.85);
+    this.leg(1, -0.5, 1.7);
+    this.torso.rotation.x = 0.5;
+    this.head.rotation.x = -0.15;
+    this.reach(1, V(0.12 + sin(t * 11) * 0.09, 0.02, 0.5));
+    this.reach(0, V(-0.2, -0.05, 0.25));
   }
 
   hammer(t) {

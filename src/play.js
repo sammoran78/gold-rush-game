@@ -9,17 +9,23 @@ import { GoldSpots } from './world/gold.js';
 import { creekAt, WATER, COACH, HILL, inCamp, byCreek, onRoad } from './world/terrain.js';
 import { CHAPTERS, STEEL, CRADLE, LICENCE, RIGHT, EUREKA } from './core/chapters.js';
 import { FOODS, DIET } from './core/food.js';
+import { WARES } from './core/wares.js';
+import { FINDS } from './core/finds.js';
 import { money, ounces } from './core/money.js';
 import { GOLD, DUST, WET } from './ui/effects.js';
 import { banner, bump } from './ui/hud.js';
 import { play } from './ui/sound.js';
-import { storyList } from './ui/cards.js';
+import { storyList, shelf, starList } from './ui/cards.js';
+import { Pointer } from './world/pointer.js';
 import * as THREE from 'three';
 import { toon, merge, part, ball } from './world/shapes.js';
 
 const { sin, cos, max, min, hypot, atan2, random, floor, PI } = Math;
+// A patch of disturbed ground with something poking out
+const MOUND = merge([part(ball(0.5, 9), '#7d4a2a', [0, -0.02, 0], [0, 0, 0], [1, 0.32, 0.85]), part(ball(0.22, 7), '#a8703f', [0.36, 0.04, 0.24], [0, 0, 0], [1, 0.5, 1]), part(ball(0.1, 6), '#e9d9ae', [-0.05, 0.17, 0.05], [0.4, 0, 0.5], [1.5, 0.6, 1])]);
 const between = (a, b) => a + random() * (b - a);
 const ROCK = 1.8; // how deep you can dig before you hit solid rock
+export const ZONE = 0.12; // half the width of the gold band when panning
 const LOADED = 8; // bushrangers want at least this many specks
 
 export class Play {
@@ -36,8 +42,9 @@ export class Play {
       return p;
     };
     this.cast = CAST.map((who) => ({ ...who, body: this.person(who.look, ...who.at) }));
-    this.you = new Player(this.person(YOU), valley, {
+    this.you = new Player(this.person(this.look), valley, {
       strike: (x, z) => this.strike(x, z),
+      slam: (x, z) => this.slam(x, z),
       jump: () => play('jump'),
       land: (y) => { play('land'); fx.burst(7, this.you.x, y + 0.05, this.you.z, DUST, { up: 1.8, out: 2, size: 0.1, life: 0.45, g: 5 }); },
       step: (wet) => { play(wet ? 'splash' : 'step'); if (!wet) fx.burst(2, this.you.x, this.you.at.y + 0.05, this.you.z, DUST, { up: 1.2, out: 0.7, size: 0.09, life: 0.4, g: 3 }); },
@@ -52,6 +59,7 @@ export class Play {
       H, solid: valley.solid, you: this.you.at, dog: this.dog,
       safe: () => !game.s.specks || inCamp(this.you.x, this.you.z) || hypot(this.you.x - COACH.x, this.you.z - COACH.z) < 3.5, on: this.gangEvents(),
     });
+    this.pointer = new Pointer(valley.scene);
     this.nugget = new THREE.Mesh(merge([[0, 0, 0, 0.5], [0.42, 0.1, 0.1, 0.34], [-0.4, 0.08, -0.05, 0.36], [0.1, 0.3, -0.12, 0.33], [-0.12, -0.16, 0.26, 0.32], [0.62, -0.08, -0.1, 0.2]].map(([x, y, z, r], i) => part(ball(r, 8), ['#ffc93c', '#ffb82a', '#ffd95c'][i % 3], [x, y, z], [i, i, 0], [1, 0.8, 0.9]))), toon);
     this.nugget.visible = false;
     this.nugget.scale.setScalar(1.3);
@@ -61,7 +69,20 @@ export class Play {
       .on('starving', () => { this.moaned = this.clock + 3.5; play('no'); banner('You’re starving!', 'Eat within a minute, or you’ll pass out'); })
       .on('over', () => { this.faintAt = this.clock; this.panning = null; this.hunt.stop(); this.gang.stop(); play('robbed'); redraw(); })
       .on('escortBack', (pence) => { play('coin'); bump('cash'); banner('The escort got through', `Your gold sold for ${money(pence)} in Melbourne`); });
+    this.mounds = [0, 1].map(() => { const m = new THREE.Mesh(MOUND, toon); valley.scene.add(m); return m; });
+    this.dress();
     this.enterYear();
+  }
+  get look() { return Object.values(this.game.s.wearing).reduce((o, id) => ({ ...o, ...WARES[id].look }), YOU); }
+  dress() { // put on whatever you have bought
+    const { you, valley } = this, old = you.person;
+    you.person = this.person(this.look, you.x, you.z, you.face);
+    you.person.stand.position.copy(you.at);
+    you.at = you.person.stand.position;
+    this.hunt.w.you = this.gang.w.you = you.at;
+    valley.scene.remove(old.stand, old.shadow);
+    old.stand.traverse((o) => o.geometry?.dispose());
+    this.dog.bandana.visible = this.game.owns('bandana');
   }
   get hidden() { return !this.you.air && this.valley.land.depth(this.you.x, this.you.z) > HIDE && !!this.idle && !this.panning; }
   get danger() { return this.game.s.starving !== null || (this.hunt.active && !this.game.s.licence) || this.gang.chasing; }
@@ -94,6 +115,10 @@ export class Play {
       valley.solid.push({ x, z, r: 0.45 });
     }
     this.spots.reset(year === 1851 ? { x: 5.6, z: -2.4 } : null);
+    this.dog.trail = null;
+    this.stayed = false;
+    this.buried = game.buried.map((find) => ({ find, ...(this.spots.somewhere() ?? { x: 6, z: 15 }) }));
+    this.mounds.forEach((m, i) => { const b = this.buried[i]; m.visible = !!b; if (b) m.position.set(b.x, valley.height(b.x, b.z), b.z); });
     this.roos.show(max(0, 5 - floor((year - 1851) * 1.3)));
     this.you.put(0, 3, PI);
     this.you.strong = game.s.steel;
@@ -106,25 +131,61 @@ export class Play {
   }
   turnYear() { // when this year's goals are done and nothing is chasing you
     this.turnAt = Infinity;
+    const { game } = this, next = CHAPTERS[game.s.chapter + 1]?.year, won = game.stars.filter((x) => x.won).length;
+    play('cheer');
+    this.cards.show({
+      kind: 'result', title: `${game.year}: ${['', 'you made it', 'a good year', 'a golden year!'][won]}`, text: `You’ve found ${ounces(game.s.found)} of gold so far. This year you dug ${game.s.dug} shovelfuls.`, list: starList(game.stars),
+      buttons: [[next ? `On to ${next}` : 'Finish the story', () => this.goOn()], ['Stay a while', () => { this.stayed = true; this.redraw(); }]],
+    });
+  }
+  goOn() {
+    this.stayed = false;
+    this.redraw();
     if (this.game.advance()) { this.enterYear(); play('cheer'); return this.yearCard('Start'); }
     const { s } = this.game;
     this.cards.show({
       kind: 'year', year: 1858, title: 'You lived through the gold rush', text: `You found ${ounces(s.found)} of gold of your own between 1851 and 1858. Who do you think did best out of the rush: the diggers, the shopkeepers, or someone else? And who lost the most?`,
-      buttons: [['See the whole story', () => this.story()], ['Keep digging']],
+      list: starList([{ text: `${Object.values(s.stars).reduce((a, b) => a + b, 0) + this.game.stars.filter((x) => x.won).length} of ${CHAPTERS.length * 3} stars`, won: true }, { text: `${s.finds.length} of ${FINDS.length} buried finds`, won: s.finds.length === FINDS.length }]),
+      buttons: [['See your journal', () => this.story()], ['Keep digging']],
     });
   }
   gameOver() {
     const { game } = this, { year, s } = game;
     this.faintAt = null;
-    const again = (what) => () => { game[what](); this.enterYear(); this.yearCard(); };
+    const again = (what) => () => { game[what](); this.dress(); this.enterYear(); this.yearCard(); };
     this.cards.show({
       kind: 'over', title: 'You passed out from hunger', text: `Your digging ends in ${year}. You found ${ounces(s.found)} of gold, but you couldn’t keep yourself fed.`, more: DIET.text, source: DIET.source,
       buttons: [[`Try ${year} again`, again('retry')], ...(year > 1851 ? [['Start again from 1851', again('restart')]] : [])],
     });
   }
-  story() { this.cards.show({ kind: 'long', title: 'Your story so far', list: storyList(this.game.s.chapter), buttons: [['Back to the game']] }); }
+  story() {
+    const { s } = this.game;
+    this.cards.show({
+      kind: 'long', title: 'Your journal', buttons: [['Back to the game']],
+      list: [shelf(s.finds, (f) => { this.cards.press(0); this.showFind(f, 'Back', () => this.story()); }), storyList(s.chapter)],
+    });
+  }
+  showFind(f, label, then) { this.cards.show({ kind: 'find', art: f.art, title: f.name, text: f.text, source: f.source, buttons: [[label, then]] }); }
+  unearth(b) {
+    this.buried.splice(this.buried.indexOf(b), 1);
+    this.mounds.forEach((m) => { if (m.position.x === b.x && m.position.z === b.z) m.visible = false; });
+    this.dog.trail = null;
+    this.game.found(b.find.id);
+    play('cheer');
+    this.fx.burst(36, b.x, this.valley.height(b.x, b.z) + 0.4, b.z, GOLD, { up: 6, out: 2.4, size: 0.1, life: 1.2 });
+    this.showFind(b.find, 'Put it in your journal');
+  }
 
   // ---- Digging
+  slam(x, z) { // a jumping dig: two shovelfuls at once
+    const { fx, you, roos } = this, y = you.at.y;
+    play('slam');
+    fx.burst(26, you.x, y + 0.1, you.z, DUST, { up: 2.4, out: 5.5, size: 0.14, life: 0.55, g: 6 });
+    this.strike(x, z);
+    if (this.game.s.load < this.game.full) this.strike(x, z);
+    this.view.shake = 0.24;
+    roos.startle(you);
+  }
   strike(x, z) {
     const { game, valley: { land }, fx, spots, you } = this, { steel } = game.s, y = you.at.y;
     const final = game.year === 1858 && hypot(x - HILL.x, z - HILL.z) < 2.4;
@@ -151,6 +212,8 @@ export class Play {
       if (final && game.wants('nugget')) return this.findNugget(x, z);
       game.track('bedrock', 1, `${Math.round(x / 3)},${Math.round(z / 3)}`);
     }
+    const b = this.buried.find((q) => hypot(q.x - x, q.z - z) < 1.7);
+    if (b && deep > 0.45) return this.unearth(b);
     if (game.s.load >= game.full) return fx.pop('Bucket full', x, top + 1.3, z);
     let n = 0, big = false;
     if (gold && was > 0.3) { // gold lies in the clay and gravel, not the topsoil
@@ -180,24 +243,31 @@ export class Play {
     const { you } = this, side = you.z > creekAt(you.x) ? 1 : -1;
     you.at.z = creekAt(you.x) + side * 2.55;
     you.face = side > 0 ? PI : 0;
-    this.panning = { n: 0, side: 0 };
+    this.panning = { n: 0, t: 0, wait: 0, zone: 0.5, good: 0, bad: 0 };
     this.redraw();
   }
-  swirl(dir) { // dir 0 means whichever way is next
+  // Swirl when the marker is over the gold band to wash faster. A mistimed swirl still washes a little.
+  get marker() { return 0.5 + sin(this.panning.t * (this.game.s.cradle ? 3.4 : 2.7)) * 0.5; }
+  swirl() {
     const pan = this.panning, { you, fx, game } = this;
-    if (!pan || (dir && dir === pan.side)) return;
-    pan.side = dir || (pan.side === 1 ? -1 : 1);
-    pan.n++;
+    if (!pan || pan.wait > 0) return;
+    const good = Math.abs(this.marker - pan.zone) < ZONE;
+    pan.n += good ? 3 : 1;
+    pan.wait = good ? 0.2 : 0.6;
+    good ? pan.good++ : pan.bad++;
+    pan.zone = between(0.14, 0.86);
     play('splash');
+    if (good) play('speck', pan.good);
     const [x, z] = you.front(0.75), y = you.at.y;
     fx.burst(7, x, y + 0.55, z, WET, { up: 2.6, out: 1.5, size: 0.07, life: 0.5 });
+    if (good && pan.n < game.swirls) fx.pop(['Good!', 'Great!', 'Perfect!'][min(2, pan.good - 1)], x, y + 1.3, z);
     if (pan.n >= game.swirls) {
       this.panning = null;
-      const n = game.wash();
+      const n = game.wash(pan.bad ? 0 : 2);
       if (n) {
         fx.burst(12 + n * 2, x, y + 0.7, z, GOLD, { up: 5, out: 1.6, size: 0.09, life: 1.2, g: 9 });
         for (let i = 0; i < min(n, 7); i++) setTimeout(() => play('speck', i), i * 80);
-        fx.pop(`${ounces(n)} of gold!`, x, y + 1.5, z, true);
+        fx.pop(pan.bad ? `${ounces(n)} of gold!` : `Perfect! ${ounces(n)}`, x, y + 1.5, z, true);
         bump('gold');
       } else { play('no'); fx.pop('Only mud this time', x, y + 1.4, z); }
     }
@@ -214,7 +284,17 @@ export class Play {
     const who = this.staff.filter((w) => w.reach && hypot(w.at[0] - you.x, w.at[1] - you.z) < w.reach).sort((a, b) => hypot(a.at[0] - you.x, a.at[1] - you.z) - hypot(b.at[0] - you.x, b.at[1] - you.z))[0];
     if (who) return this.business(who) ?? ['Talk', () => this.chat(who)];
     if (byCreek(you.x, you.z, 3.4) && game.s.load) return [game.s.cradle ? 'Wash with your cradle' : 'Wash your dirt', () => this.startPan()];
+    if (this.still > 0.7 && !this.danger && hypot(this.dog.x - you.x, this.dog.z - you.z) < 2.6) return ['Pat your dog', () => this.pat()];
     return null;
+  }
+  pat() {
+    const { dog, you, fx } = this;
+    dog.happy = 1.8;
+    you.face = atan2(dog.x - you.x, dog.z - you.z);
+    play('bark');
+    const b = this.buried.sort((p, q) => hypot(p.x - you.x, p.z - you.z) - hypot(q.x - you.x, q.z - you.z))[0];
+    if (b) { dog.trail = b; setTimeout(() => fx.pop('Sniff, sniff!', dog.x, dog.valley.height(dog.x, dog.z) + 1.4, dog.z), 1900); }
+    for (let i = 0; i < 3; i++) setTimeout(() => fx.pop('♥', dog.x + between(-0.4, 0.4), dog.valley.height(dog.x, dog.z) + 1.3, dog.z), i * 280);
   }
   chat(who) {
     this.say(who.body, who.says[this.game.year]);
@@ -288,11 +368,29 @@ export class Play {
       bump('energy');
       this.say(who.body, FOODS[id].health > 0 ? 'That’ll do you good.' : game.s.health < 70 ? 'You look poorly. You need fresh food, not more mutton.' : 'There you are. Eat up.');
     };
-    if (list.length === 1) return [`${FOODS[list[0]].name}, ${money(FOODS[list[0]].price)}`, eat(list[0])];
-    return ['Buy food', () => this.cards.show({
-      kind: 'menu', title: 'What will you eat?', text: `“${who.says[game.year]}” You have ${money(game.s.pence)}.`,
-      buttons: [...list.map((id) => { const f = FOODS[id]; return [`${f.name}, ${money(f.price)}`, eat(id), { note: f.note, off: game.s.pence < f.price }]; }), ['Not now']],
+    if (who.id !== 'keeper') return [`${FOODS[list[0]].name}, ${money(FOODS[list[0]].price)}`, eat(list[0])];
+    return ['Buy food and clothes', () => this.cards.show({
+      kind: 'menu', title: 'General store', text: `“${who.says[game.year]}” You have ${money(game.s.pence)}.`,
+      buttons: [...list.map((id) => { const f = FOODS[id]; return [`${f.name}, ${money(f.price)}`, eat(id), { note: f.note, off: game.s.pence < f.price }]; }), ['Clothes and boots', () => this.wares(who)], ['Not now']],
     })];
+  }
+  wares(who) {
+    const { game } = this, { wearing } = game.s;
+    const pick = (id) => () => {
+      if (!game.wear(id)) return play('no');
+      play('coin');
+      bump('cash');
+      this.dress();
+      this.fx.burst(24, this.you.x, this.you.at.y + 1.2, this.you.z, GOLD, { up: 5, out: 2.4, size: 0.08 });
+      this.say(who.body, id === 'top' ? 'Well, look at you!' : id === 'bandana' ? 'Your dog looks very fine.' : 'That suits you.');
+    };
+    this.cards.show({
+      kind: 'menu wares', title: 'Clothes and boots', text: `You have ${money(game.s.pence)}.`,
+      buttons: [...Object.entries(WARES).map(([id, w]) => {
+        const on = wearing[w.slot] === id, own = game.owns(id);
+        return [`${w.name}${own ? '' : `, ${money(w.price)}`}`, pick(id), { note: on ? 'Wearing it' : own ? 'Yours. Put it on' : w.note, off: on || (!own && game.s.pence < w.price) }];
+      }), ['Not now']],
+    });
   }
   meeting() {
     const pick = (option) => () => {
@@ -350,6 +448,18 @@ export class Play {
     if (far > 9 && far < 17 && !inCamp(you.x, you.z) && onRoad(you.x, you.z, 5)) this.gang.spring(atan2(COACH.x - you.x, COACH.z - you.z));
   }
 
+  // Where the golden arrow points: [x, z], or null when there is nowhere particular to go.
+  get target() {
+    const { game, you } = this, to = this.panning || this.gang.chasing || (this.hunt.active && !game.s.licence) ? null : game.next[1];
+    if (!to) return null;
+    if (to === 'creek') return [you.x, creekAt(you.x) + (you.z > creekAt(you.x) ? 2.6 : -2.6)];
+    if (to === 'hill') return [HILL.x, HILL.z];
+    const asked = { signer: 'sign', teller: 'story' }[to];
+    const who = this.staff.filter((w) => (asked ? w.reach && (asked === 'story' || w.signs) && !game.seen(asked, w.id) : w.id === to));
+    const near = who.sort((a, b) => hypot(a.at[0] - you.x, a.at[1] - you.z) - hypot(b.at[0] - you.x, b.at[1] - you.z))[0];
+    return near ? near.at : null;
+  }
+
   // ---- Every moment
   tick(dt, input) {
     this.clock += dt;
@@ -357,13 +467,19 @@ export class Play {
     this.idle = input.idle;
     const fainted = this.faintAt !== null;
     if (fainted && this.clock > this.faintAt + 2.4) return this.gameOver();
+    this.still = input.idle && !you.air ? (this.still ?? 0) + dt : 0;
+    if (this.panning) { this.panning.t += dt; this.panning.wait -= dt; }
     you.pace = game.pace;
     you.strength = game.strength;
     if (input.dig && !fainted && game.s.energy <= 0 && this.clock > (this.moaned ?? 0)) { this.moaned = this.clock + 1.5; play('no'); this.fx.pop('Too hungry to dig!', you.x, you.at.y + 2.2, you.z); }
-    you.move(dt, { steer, camera: view.yaw, dig: input.dig && game.s.energy > 0, still: !!this.panning || fainted, aim: input.dig && this.spots.at(...you.front()) });
+    you.move(dt, { steer, camera: view.yaw, dig: input.dig && game.s.energy > 0, calm: !this.chased, still: !!this.panning || fainted || dog.happy > 0.4, aim: input.dig && this.spots.at(...you.front()) });
     view.follow(dt, steer, you.moving);
     dog.move(dt, you, you.face, this.spots, { foe: this.gang.closest, seek: !this.panning && !this.gang.chasing && game.s.load < game.full && game.s.specks < 5 && game.year !== 1858 });
     this.roos.move(dt, you);
+    if ((this.twinkle = (this.twinkle ?? 0) - dt) < 0) { // something buried glints when you are near
+      this.twinkle = 0.45;
+      for (const b of this.buried) if (hypot(b.x - you.x, b.z - you.z) < 11) this.fx.burst(1, b.x + between(-0.3, 0.3), this.valley.height(b.x, b.z) + 0.35, b.z + between(-0.3, 0.3), GOLD, { up: 1.7, out: 0.2, size: 0.1, life: 0.9, g: 1.5 });
+    }
     game.tick(dt);
     this.watchRoad();
     this.gang.move(dt);
@@ -381,9 +497,10 @@ export class Play {
   }
   pose(t) {
     const { you } = this;
-    you.pose(t, this.faintAt !== null ? { action: 'faint', t } : this.panning ? { action: 'pan', t: this.panning.n * 0.32 + t * 0.25 } : this.hunt.active && this.hidden ? { action: 'hide', t } : null);
+    you.pose(t, this.faintAt !== null ? { action: 'faint', t } : this.panning ? { action: 'pan', t: this.panning.n * 0.32 + t * 0.25 } : this.dog.happy > 0.4 ? { action: 'pat', t } : this.hunt.active && this.hidden ? { action: 'hide', t } : null);
     for (const w of this.staff) if (hypot(w.at[0] - you.x, w.at[1] - you.z) < 24) w.body.pose(t);
     this.dog.pose(t);
+    this.pointer.pose(t, you, this.target, (x, z) => this.valley.height(x, z));
     this.hunt.pose(t);
     this.gang.pose(t);
     this.valley.pose(t);

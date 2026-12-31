@@ -7,13 +7,14 @@ const angle = (a) => atan2(sin(a), cos(a));
 const EDGE = 25.5, REACH = 1.15;
 
 export class Player {
-  constructor(person, valley, on) { // on: { strike(x, z), step(wet), jump(), land() }
-    Object.assign(this, { person, valley, on, at: person.stand.position, face: PI, vy: 0, air: false, squash: 0, run: 0, swing: 0, bitten: false, stride: 0, moving: false, strong: false, pace: 1, strength: 1 });
+  constructor(person, valley, on) { // on: { strike(x, z), slam(x, z), step(wet), jump(), land() }
+    Object.assign(this, { person, valley, on, at: person.stand.position, face: PI, vy: 0, air: false, squash: 0, run: 0, swing: 0, bitten: false, stride: 0, moving: false, strong: false, slam: 0, warm: 0, pace: 1, strength: 1 });
   }
   get x() { return this.at.x; }
   get z() { return this.at.z; }
   front(d = REACH) { return [this.at.x + sin(this.face) * d, this.at.z + cos(this.face) * d]; }
-  put(x, z, face = this.face) { this.at.set(x, this.valley.height(x, z), z); this.face = face; this.air = false; this.swing = 0; }
+  get sprint() { return min(1, max(0, this.warm - 1)); }
+  put(x, z, face = this.face) { this.at.set(x, this.valley.height(x, z), z); this.face = face; this.air = false; this.swing = this.slam = this.warm = 0; }
   jump() {
     if (this.air) return;
     this.vy = 7.2;
@@ -21,18 +22,23 @@ export class Player {
     this.on.jump();
   }
   // steer: { x, y } from the keys, camera: where the view points, dig: is the button held, still: busy panning
-  move(dt, { steer, camera, dig, still, aim }) {
-    const { at, valley } = this, digging = !still && !this.air && (dig || this.swing > 0);
+  // calm: nobody is chasing you, so you can break into a sprint
+  move(dt, { steer, camera, dig, still, aim, calm }) {
+    const { at, valley } = this;
+    if (dig && this.air && !this.slam && !still && this.vy < 5) { this.slam = 1; this.vy = 3; } // hang for a moment, then come down hard
+    if (this.slam === 1 && this.vy < 0) { this.slam = 2; this.vy = -15; }
+    const digging = !still && !this.air && !this.slam && (dig || this.swing > 0);
     this.moving = !still && !digging && !!(steer.x || steer.y);
     if (this.moving) {
-      const want = camera + atan2(-steer.x, steer.y), wet = valley.height(at.x, at.z) < WATER - 0.1, v = (wet ? 3 : 6) * this.pace;
+      const want = camera + atan2(-steer.x, steer.y), wet = valley.height(at.x, at.z) < WATER - 0.1, v = ((wet ? 3 : 6) + this.sprint * 1.6) * this.pace * (this.slam ? 0.3 : 1);
       this.face += angle(want - this.face) * min(1, dt * 14);
       at.x += sin(want) * v * dt;
       at.z += cos(want) * v * dt;
-      this.run += dt * (wet ? 0.8 : 1.35) * this.pace;
+      this.run += dt * (wet ? 0.8 : 1.35 + this.sprint * 0.3) * this.pace;
       this.stride += dt;
-      if (this.stride > 0.27 && !this.air) { this.stride = 0; this.on.step(wet); }
+      if (this.stride > 0.27 - this.sprint * 0.05 && !this.air) { this.stride = 0; this.on.step(wet); }
     }
+    this.warm = this.moving && calm && valley.height(at.x, at.z) > WATER ? min(2, this.warm + dt) : 0;
     const d = hypot(at.x, at.z);
     if (d > EDGE) { at.x *= EDGE / d; at.z *= EDGE / d; }
     for (const o of valley.solid) {
@@ -43,7 +49,7 @@ export class Player {
     if (this.air) {
       this.vy -= 20 * dt;
       at.y += this.vy * dt;
-      if (at.y <= floor && this.vy < 0) { this.air = false; this.squash = 0.22; this.on.land(floor); }
+      if (at.y <= floor && this.vy < 0) { this.air = false; this.squash = 0.22; if (this.slam === 2) { this.squash = 0.36; this.on.slam(...this.front(0.35)); } else this.on.land(floor); this.slam = 0; }
     } else if (at.y - floor > 0.7) { this.air = true; this.vy = 0; }
     if (!this.air) at.y += (floor - at.y) * min(1, dt * 16);
 
@@ -61,7 +67,7 @@ export class Player {
     person.root.rotation.y = this.face;
     person.root.scale.set(1.05 * (1 - q * 0.6), 1.05 * (1 + q), 1.05 * (1 - q * 0.6));
     person.shadow.position.set(this.at.x, this.valley.height(this.at.x, this.at.z) + 0.05, this.at.z);
-    person.action = special?.action ?? (this.digging ? 'dig' : this.air || this.moving ? 'walk' : 'idle');
+    person.action = special?.action ?? (this.slam ? 'slam' : this.digging ? 'dig' : this.air || this.moving ? 'walk' : 'idle');
     person.pose(special ? special.t : person.action === 'walk' ? (this.air ? 0.18 : Math.floor(this.run * 16) / 16) : person.action === 'dig' ? this.swing / 0.55 : t);
   }
 }

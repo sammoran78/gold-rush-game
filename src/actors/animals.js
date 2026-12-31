@@ -8,7 +8,7 @@ const angle = (a) => atan2(sin(a), cos(a));
 
 export class Dog {
   constructor(valley, on) {
-    Object.assign(this, { valley, on, x: 1.6, z: 3.6, face: PI, v: 0, wait: 3, hop: 0, spot: null, g: new THREE.Group(), shadow: valley.shadow(0.32) });
+    Object.assign(this, { valley, on, x: 1.6, z: 3.6, face: PI, v: 0, wait: 3, hop: 0, happy: 0, spot: null, g: new THREE.Group(), shadow: valley.shadow(0.32) });
     const C = '#c98a4a', W = '#f2e2c2', D = '#4a2f22';
     this.g.add(mesh([
       part(cap(0.15, 0.34), C, [0, 0.4, 0], [PI / 2, 0, 0]), part(ball(0.13, 10), W, [0, 0.36, 0.2]),
@@ -30,16 +30,21 @@ export class Dog {
       this.g.add(l);
       return l;
     });
-    this.g.add(this.head, this.tail);
+    this.bandana = mesh([part(cyl(0.12, 0.14, 0.07, 10), '#d8432f', [0, 0.56, 0.27], [0.7, 0, 0]), part(new THREE.ConeGeometry(0.1, 0.16, 4), '#d8432f', [0, 0.47, 0.4], [PI - 0.3, 0, 0], [1, 1, 0.4])]);
+    this.bandana.visible = false;
+    this.trail = null; // something buried that it is leading you to
+    this.g.add(this.head, this.tail, this.bandana);
     valley.scene.add(this.g);
   }
   // foe: a bushranger to chase. seek: whether to lead you to gold.
   move(dt, you, face, spots, { foe, seek }) {
     this.wait -= dt;
+    this.happy = max(0, this.happy - dt);
+    if (this.happy) { this.v = 0; this.face += angle(atan2(you.x - this.x, you.z - this.z) - this.face) * min(1, dt * 8); return; }
     this.hop = max(0, this.hop - dt);
     if (foe || !seek || (this.spot && (this.spot.left <= 0 || hypot(this.spot.x - you.x, this.spot.z - you.z) > 26))) this.spot = null;
     if (!this.spot && seek && !foe) this.spot = spots.nearest(you.x, you.z);
-    const near = hypot(this.x - you.x, this.z - you.z), lead = this.spot;
+    const near = hypot(this.x - you.x, this.z - you.z), lead = foe ? null : this.trail ?? this.spot;
     let to = [you.x + sin(face + 2.3) * 1.5, you.z + cos(face + 2.3) * 1.5]; // at heel
     if (foe) to = [foe.x, foe.z];
     else if (lead) { // stay in sight: run ahead, then wait for you
@@ -67,7 +72,8 @@ export class Dog {
     this.g.position.set(this.x, max(ground, WATER - 0.2) + hop + abs(sin(t * 13)) * 0.07 * run, this.z);
     this.g.rotation.set(sin(t * 13) * 0.08 * run, this.face, 0);
     this.legs.forEach((l, i) => (l.rotation.x = sin(t * 13 + (i % 3 ? PI : 0)) * 0.8 * run));
-    this.tail.rotation.z = sin(t * 16) * 0.6;
+    this.tail.rotation.z = sin(t * (this.happy ? 30 : 16)) * (this.happy ? 1 : 0.6);
+    if (this.happy) this.g.rotation.z = sin(t * 9) * 0.12;
     this.head.rotation.x = hop ? -0.4 : sin(t * 2) * 0.06;
     this.shadow.position.set(this.x, ground + 0.05, this.z);
   }
@@ -93,6 +99,7 @@ export class Kangaroos {
       return { x, z, g, face: i, t: i * 0.3, fear: 0, shadow: valley.shadow(0.45) };
     });
   }
+  startle(at) { for (const r of this.all) if (hypot(r.x - at.x, r.z - at.z) < 12) { r.fear = 2.2; r.face = atan2(r.x - at.x, r.z - at.z); } }
   show(n) { this.all.forEach((r, i) => { r.g.visible = r.shadow.visible = i < n; }); }
   move(dt, you) {
     for (const r of this.all) {

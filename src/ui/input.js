@@ -2,15 +2,15 @@
 const MAP = { ArrowLeft: 'l', KeyA: 'l', ArrowRight: 'r', KeyD: 'r', ArrowUp: 'u', KeyW: 'u', ArrowDown: 'd', KeyS: 'd', KeyF: 'dig', ShiftLeft: 'dig', ShiftRight: 'dig' };
 
 export class Input {
-  constructor(view, on) { // on: { any(), jump(), act(), side(dir), swap(), turn(amount), story() }
+  constructor(view, on) { // on: { any(), jump(), act(), side(), swap(), turn(amount), story(), next() }
     this.held = new Set();
     this.mouseDig = false;
     this.off = false; // while a card is open
     let drag = null;
-    const press = (k) => { this.held.add(k); if (k === 'l') on.side(-1); if (k === 'r') on.side(1); };
+    const press = (k) => { this.held.add(k); if (k === 'l' || k === 'r') on.side(); };
     addEventListener('keydown', (e) => {
       if (this.off || e.ctrlKey || e.metaKey || e.altKey) return;
-      const k = MAP[e.code], once = { Space: on.jump, KeyE: on.act, KeyJ: on.story }[e.code];
+      const k = MAP[e.code], once = { Space: on.jump, KeyE: on.act, KeyJ: on.story, KeyN: on.next }[e.code];
       if (!k && !once) return;
       e.preventDefault();
       on.any();
