@@ -30,7 +30,12 @@ const FPS_POSE = 14; // people move in steps, like hand-drawn animation
 
 toon.uniforms.fogFar.value = 75;
 toon.uniforms.haze.value.set('#f6dcae');
-const renderer = new THREE.WebGLRenderer({ canvas: $('view'), antialias: true, powerPreference: 'high-performance' });
+let renderer;
+try { renderer = new THREE.WebGLRenderer({ canvas: $('view'), antialias: true, powerPreference: 'high-performance' }); } catch (e) { // some schools turn 3D graphics off
+  $('begin').replaceChildren(Object.assign(document.createElement('p'), { id: 'no3d', textContent: 'This computer can’t show 3D graphics, so the game can’t start. Tell your teacher: “WebGL is turned off”.' }));
+  $('skip').hidden = true;
+  throw e;
+}
 const scene = new THREE.Scene();
 const valley = new Valley(scene);
 const view = new FollowCamera(valley);
