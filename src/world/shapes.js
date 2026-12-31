@@ -36,6 +36,9 @@ export const toon = new THREE.ShaderMaterial({
       #ifdef USE_INSTANCING
         p = instanceMatrix * p;
         m = mat3(instanceMatrix) * m;
+        #ifdef USE_INSTANCING_COLOR
+          c *= instanceColor;
+        #endif
       #endif
       n = mat3(modelMatrix) * m;
       #ifdef LAMP

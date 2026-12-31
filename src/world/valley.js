@@ -99,7 +99,9 @@ export class Valley {
     const [sky, hills, clouds] = makeSky();
     this.sky = sky;
     this.clouds = clouds;
-    scene.add(sky, hills, clouds, ...this.land.tiles, this.water, this.dark);
+    this.backdrop = new THREE.Group(); // moves with you when you leave the valley
+    this.backdrop.add(sky, hills, clouds);
+    scene.add(this.backdrop, ...this.land.tiles, this.water, this.dark);
     this.daylight(0.1);
     this.trees = scatter(11, 46, (x, z) => free(x, z, 3.4) && hypot(x, z - 3) > 5 && clearOf(TENTS, x, z, 2.8) && clearOf(WINDLASSES, x, z, 2.6) && hypot(x - HOME.x, z - HOME.z) > 4, 1.15, 1.8);
     // Fell trees nearest the camp first.

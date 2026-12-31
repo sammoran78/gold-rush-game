@@ -23,6 +23,7 @@ export class Effects {
     }
     this.mesh.instanceColor.needsUpdate = true;
   }
+  clear() { for (const b of this.bits) b.life = 0; }
   move(dt) {
     this.bits.forEach((b, i) => {
       if (b.life > 0) {

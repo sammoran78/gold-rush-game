@@ -12,8 +12,6 @@ import { Dog } from './actors/animals.js';
 import { YOU } from './actors/cast.js';
 import { Game } from './core/rules.js';
 import { CHAPTERS } from './core/chapters.js';
-import { ounces } from './core/money.js';
-import { CANDLE } from './core/shaft.js';
 import { load, save } from './core/save.js';
 import { Input } from './ui/input.js';
 import { Effects } from './ui/effects.js';
@@ -42,7 +40,7 @@ const redraw = () => (dirty = true);
 const cards = new Cards((open) => { input.off = open || !started; input.clear(); if (!open) $('view').focus({ preventScroll: true }); });
 const input = new Input($('view'), {
   any: wake,
-  jump: () => { if (!play.panning && !play.under) play.you.jump(); },
+  jump: () => { play.trip ? play.trip.jump() : !play.panning && play.you.jump(); },
   act: () => (play.panning ? play.swirl() : play.offer()?.[1]()),
   side: () => play.swirl(),
   swap: () => play.swirl(),
@@ -137,12 +135,14 @@ function drawPanels() {
     b.style.left = `${Math.min(80, Math.max(20, at[0]))}%`;
     b.style.top = `${Math.min(70, Math.max(30, at[1]))}%`;
   }
-  $('candle').hidden = !play.under;
-  if (play.under) {
-    const { candle, low } = play.mine.shaft;
-    $('candleNow').style.width = `${(candle / CANDLE) * 100}%`;
-    $('haul').textContent = `Gold ${ounces(play.mine.shaft.specks)}`;
-    $('candle').classList.toggle('low', low);
+  $('meter').hidden = !play.trip;
+  if (play.trip) {
+    const { label, share, text, low } = play.trip.meter;
+    $('meterName').textContent = label;
+    $('meterNow').style.width = `${share * 100}%`;
+    $('haul').textContent = text;
+    $('meter').classList.toggle('low', low);
+    $('hint').textContent = play.trip.message;
   }
   if (dirty) { dirty = false; drawHud(play.game, play); }
 }
@@ -155,9 +155,9 @@ function frame(ms) {
     if (!cards.now) for (let left = dt; left > 0 && !cards.now; left -= 0.034) play.tick(Math.min(left, 0.034), input);
     const t = Math.floor(play.clock * FPS_POSE) / FPS_POSE;
     if (t !== posed) play.pose((posed = t));
-    if (play.under) play.mine.look(view.camera, dt, play.you, view.shake); else view.move(dt, play.you, !!play.panning || play.dog.happy > 0.3);
+    if (play.trip) play.trip.look(view.camera, dt); else view.move(dt, play.you, !!play.panning || play.dog.happy > 0.3);
     drawPanels();
-    music({ chased: play.chased && !cards.now, creek: play.under ? 0 : Math.max(play.weather.much * 1.5, 1 - Math.abs(play.you.z - creekAt(play.you.x)) / 11), dusk: play.day > 0.78, on: sound === 0, quiet: !!cards.now });
+    music({ chased: (play.trip ? play.trip.music.chased : play.chased) && !cards.now, creek: play.trip ? 0 : Math.max(play.weather.much * 1.5, 1 - Math.abs(play.you.z - creekAt(play.you.x)) / 11), dusk: play.day > 0.78, on: sound === 0, quiet: !!cards.now });
   } else scenery(clock);
   clock += dt;
   valley.tick(clock);
@@ -171,7 +171,7 @@ function frame(ms) {
     if (slow >= 3 && sharp <= 0.7) valley.plain = true; // the last resort: no grass
     if (slow >= 3 && sharp > 0.7) { sharp = Math.max(0.7, sharp - 0.2); slow = 0; resize(); }
   }
-  renderer.render(play?.under ? play.mine.scene : scene, view.camera); // after any resize, which wipes the picture
+  renderer.render(play?.trip?.scene ?? scene, view.camera); // after any resize, which wipes the picture
   requestAnimationFrame(frame);
 }
 valley.show(CHAPTERS[saved?.chapter ?? 0].valley);

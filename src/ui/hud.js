@@ -2,6 +2,7 @@
 import { money, ounces } from '../core/money.js';
 import { findsIn } from '../core/finds.js';
 
+const SHOWN = 3; // goals on screen at once
 const $ = (id) => document.getElementById(id);
 export const bump = (id) => $(id).animate([{ transform: 'scale(1.35)' }, { transform: 'none' }], { duration: 260, easing: 'ease-out' });
 
@@ -22,7 +23,8 @@ export function drawHud(game, { danger, message, stayed }) {
   $('paper').textContent = s.licence ? `${s.licence} hunt${s.licence > 1 ? 's' : ''}` : 'none';
   $('paperBox').classList.toggle('none', !s.licence);
   const now = game.goals.find((g) => !g.done && g.open)?.id; // small screens show only this one
-  $('goals').replaceChildren(...game.goals.map((g) => {
+  const { goals } = game, from = Math.max(0, Math.min(goals.length - SHOWN, goals.findIndex((g) => !g.done))); // a few at a time
+  $('goals').replaceChildren(...goals.filter((g, i) => goals.length <= SHOWN + 1 || (i >= from && i < from + SHOWN)).map((g) => {
     const li = document.createElement('li');
     li.className = g.done ? 'done' : g.id === now ? 'now' : g.open ? '' : 'later';
     li.textContent = g.text;

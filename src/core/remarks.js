@@ -11,6 +11,7 @@ export const REMARKS = [
   [(g) => g.s.home >= 3, 'I saw your cottage. Very grand!'],
   [(g) => g.s.home === 2, 'A hut of your own! You’re going up in the world.'],
   [(g) => g.s.health < 75, 'All that mutton is doing you no good. Try some greens.'],
+  [(g) => g.year >= 1855, 'The coach wants a driver. Know anything about horses?'],
   [(g) => g.s.load >= g.full, 'Full bucket? Get it to the creek!'],
   [(g) => g.s.finds.length >= 3, 'You’re the one who digs up all those odd things.'],
   [(g, p) => p.dusk, 'Nearly dark. Time to put the billy on.'],
