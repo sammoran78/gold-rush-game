@@ -11,6 +11,7 @@ import { creekAt, WATER, COACH, HILL, HOME, inCamp, byCreek, onRoad } from './wo
 import { CHAPTERS, STEEL, CRADLE, LICENCE, RIGHT, EUREKA } from './core/chapters.js';
 import { FOODS, DIET } from './core/food.js';
 import { WARES } from './core/wares.js';
+import { SCALES } from './core/scales.js';
 import { HOMES } from './core/home.js';
 import { FINDS } from './core/finds.js';
 import { money, ounces } from './core/money.js';
@@ -422,7 +423,23 @@ export class Play {
   }
   trade(who) {
     const { game } = this;
-    return ['Sell your gold', () => { const n = game.s.specks, got = game.sellStore(); this.sold(who, got, `That’s ${ounces(n)}. Here’s ${money(got)} for it.`); }];
+const sell = (said) => { const got = game.sellStore(said); this.sold(who, got, `That’s ${ounces(said)}. Here’s ${money(got)} for it.`); };
+    const fact = (title, text) => this.cards.show({ title, text, more: SCALES.text, source: SCALES.source, buttons: [['Carry on']] });
+    return ['Sell your gold', () => {
+      const n = game.s.specks, said = game.weigh();
+      if (said === null) return sell(n);
+      this.cards.show({
+        kind: 'find', art: SCALES.art, title: `“I make that ${ounces(said)}”`, text: 'The storekeeper has weighed your gold. Does that match your purse at the top of the screen?',
+        buttons: [['Sell it', () => { sell(said); if (said < n) fact('The scales were wrong!', `You had ${ounces(n)}, but you were paid for ${ounces(said)}. Next time, check.`); }],
+          ['Check the scales', () => {
+            const caught = game.checkScales(said);
+            sell(n);
+            play(caught ? 'cheer' : 'no');
+            if (caught) fact('Well spotted!', `The scales were wrong. You are paid for all ${ounces(n)}, and get ${money(SCALES.sorry)} to say sorry.`);
+            else this.say(who.body, `Fair and square! That’s ${money(SCALES.bother)} for my trouble.`);
+          }]],
+      });
+    }];
   }
   // Buy a meal: straight away if they sell one thing, or from a list.
   food(who) {

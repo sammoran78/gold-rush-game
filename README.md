@@ -10,7 +10,7 @@ A 3D browser game about the Victorian gold rush, for Years 5–6 on school Chrom
 
 | Folder | What is in it |
 | --- | --- |
-| `src/core/` | The rules, with no graphics. `chapters.js` holds every year, goal, real event and source. `rules.js` handles digging, selling, buying, hunts and progress. `food.js` holds every food, its price and how hunger works. `finds.js` holds the 12 buried finds and their sources, `wares.js` the clothes, and `home.js` your camp. `money.js` and `save.js` do what they say |
+| `src/core/` | The rules, with no graphics. `chapters.js` holds every year, goal, real event and source. `rules.js` handles digging, selling, buying, hunts and progress. `food.js` holds every food, its price and how hunger works. `finds.js` holds the 12 buried finds and their sources, `wares.js` the clothes, `home.js` your camp, and `scales.js` the storekeeper’s crooked scales. `money.js` and `save.js` do what they say |
 | `src/world/` | The valley: diggable ground, scenery for each year, and where gold is hidden |
 | `src/actors/` | You, the townspeople and what they say (`cast.js`), the dog, kangaroos, sheep and cockatoos, the trooper, the bushrangers |
 | `src/ui/` | Panels, cards, controls, camera, effects, sound, music and styles |
@@ -25,4 +25,4 @@ Most school Chromebooks are slow, so keep each view under about 50 draw calls an
 
 ## What is real
 
-Text under `real` in `chapters.js` and the text in `finds.js` is sourced. These are made up for play: gold, food, clothing and camp prices, energy amounts, the cradle's price, new rushes and runaway sheep, keeping a shilling after a fine, the escort's 45-second trip, a licence lasting four hunts, hiding from troopers in holes, and everything people say. The Wadawurrung and Chinese characters are placeholders until consultants have reviewed them.
+Text under `real` in `chapters.js` and the text in `finds.js` is sourced. These are made up for play: gold, food, clothing and camp prices, energy amounts, the cradle's price, new rushes and runaway sheep, keeping a shilling after a fine, how often the scales are wrong, the escort's 45-second trip, a licence lasting four hunts, hiding from troopers in holes, and everything people say. The Wadawurrung and Chinese characters are placeholders until consultants have reviewed them.

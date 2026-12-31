@@ -290,3 +290,21 @@ test('your camp grows when you can pay, and a night there restores energy', () =
   g.tire(1);
   assert.equal(g.rest(), false);
 });
+
+test('the store scales can be wrong, and checking them pays off only when they are', () => {
+  const g = Game.at(1852);
+  g.s.pence = 0;
+  g.s.specks = 20;
+  assert.equal(g.weigh(0), null); // the first sale is never questioned
+  const said = g.weigh(0);
+  assert.equal(said, 14);
+  assert.ok(g.checkScales(said));
+  g.sellStore();
+  assert.equal(g.s.pence, 12 + 20 * 7);
+  g.s.specks = 20;
+  g.weigh();
+  assert.equal(g.weigh(0.9), 20);
+  assert.equal(g.checkScales(20), false);
+  assert.equal(g.sellStore(14), 14 * 7);
+  assert.equal(g.s.specks, 0);
+});

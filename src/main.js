@@ -18,7 +18,7 @@ import { Effects } from './ui/effects.js';
 import { FollowCamera } from './ui/camera.js';
 import { Cards } from './ui/cards.js';
 import { drawHud } from './ui/hud.js';
-import { wake, setMuted } from './ui/sound.js';
+import { wake, doze, setMuted } from './ui/sound.js';
 import { music } from './ui/music.js';
 import { creekAt } from './world/terrain.js';
 
@@ -34,7 +34,8 @@ const valley = new Valley(scene);
 const view = new FollowCamera(valley);
 const fx = new Effects(scene, view.camera, $('game'), (x, z) => valley.height(x, z));
 
-let play = null, started = false, dirty = true;
+let play = null, started = false, dirty = true, unsaved = false;
+function keep() { if (play && unsaved && !play.game.s.over) save(play.game.s); unsaved = false; }
 const redraw = () => (dirty = true);
 const cards = new Cards((open) => { input.off = open || !started; input.clear(); if (!open) $('view').focus({ preventScroll: true }); });
 const input = new Input($('view'), {
@@ -70,7 +71,7 @@ function begin(game, { fresh }) {
   valley.shadows.length = 0;
   if (play) location.reload(); // only one game at a time
   play = new Play({ game, valley, view, fx, cards, redraw });
-  game.on('change', redraw).on('goal', () => save(game.s)).on('year', () => save(game.s)).on('over', () => save({ ...JSON.parse(game.s.start), start: game.s.start }));
+  game.on('change', () => { redraw(); unsaved = true; }).on('goal', () => save(game.s)).on('year', () => save(game.s)).on('over', () => save({ ...JSON.parse(game.s.start), start: game.s.start }));
   started = true;
   input.off = false;
   $('start').hidden = true;
@@ -111,6 +112,7 @@ function resize() {
   view.resize(w, h);
 }
 addEventListener('resize', resize);
+addEventListener('visibilitychange', () => { keep(); doze(document.hidden); }); // quiet when you switch tabs
 resize();
 
 function drawPanels() {
@@ -155,7 +157,9 @@ function frame(ms) {
     $('fps').textContent = fps;
     frames = 0;
     since = ms;
+    if (Math.floor(ms / 1000) % 10 === 0) keep();
     slow = fps < 38 ? slow + 1 : 0;
+    if (slow >= 3 && sharp <= 0.7) valley.plain = true; // the last resort: no grass
     if (slow >= 3 && sharp > 0.7) { sharp = Math.max(0.7, sharp - 0.2); slow = 0; resize(); }
   }
   renderer.render(scene, view.camera); // after any resize, which wipes the picture

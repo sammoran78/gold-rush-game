@@ -127,6 +127,7 @@ export class Valley {
     spots.forEach((p, i) => { m.setMatrixAt(i, matrix(p)); });
     m.frustumCulled = false;
     this.now.add(m);
+    return m;
   }
   put(name, x, z, r, turn = 0, bouncy = false) { // canvas is bouncy
     const { geo, sign } = model(name), at = place([x, this.height(x, z), z], [0, turn, 0]);
@@ -161,7 +162,7 @@ export class Valley {
     this.stamp(this.shapes.tall, standing.filter((_, i) => !(i % 2)));
     this.stamp(model('stump').geo, this.trees.slice(trees));
     this.stamp(disc, standing, shade, ([x, z, s]) => place([x + 0.4, this.height(x, z) + 0.05, z - 0.4], [0, 0, 0], [1.25 * s, 1, 1.1 * s]));
-    this.stamp(this.shapes.grass, scatter(5, Math.round(280 * (1 - wear * 0.75)), (x, z) => !inCamp(x, z) && !byCreek(x, z, 3), 0.8, 1.5));
+    this.grass = this.stamp(this.shapes.grass, scatter(5, Math.round(280 * (1 - wear * 0.75)), (x, z) => !inCamp(x, z) && !byCreek(x, z, 3), 0.8, 1.5));
     this.stamp(this.shapes.rock, [...scatter(8, 26, (x, z) => !inCamp(x, z) && !onRoad(x, z, 1.6), 0.6, 1.3), ...scatter(9, 16, (x, z) => abs(abs(z - creekAt(x)) - 2.3) < 0.3, 0.7, 1.2)]);
 
     this.put(smith, -12.5, -3.4, smith === 'smith' ? 1.7 : 2, 0, smith === 'smith');
@@ -209,6 +210,7 @@ export class Valley {
     this.scene.add(this.house);
   }
   tick(clock) {
+    if (this.grass) this.grass.visible = !this.plain;
     this.water.material.uniforms.t.value = clock;
     this.clouds.rotation.y = clock * 0.004;
     let n = 0;

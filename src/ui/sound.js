@@ -6,6 +6,7 @@ export function wake() {
   ctx ??= new AudioContext();
   if (ctx.state === 'suspended') ctx.resume();
 }
+export const doze = (yes) => { if (ctx) yes ? ctx.suspend() : ctx.resume(); };
 // For the music: the clock, one note at a set time, and the steady sound of water
 export const audio = () => (muted ? null : ctx);
 export function note(f, at, len, gain, type, to = f) {

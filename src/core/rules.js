@@ -3,6 +3,7 @@ import { CHAPTERS, STEEL, CRADLE, LICENCE, RIGHT } from './chapters.js';
 import { FOODS, FULL, WEAKEST, DIG, DIG_STEEL, HUNGER, HUNGRY, STARVE, RESTED } from './food.js';
 import { findsIn } from './finds.js';
 import { WARES } from './wares.js';
+import { SCALES } from './scales.js';
 import { HOMES } from './home.js';
 
 export const STORE_PRICE = 7, CITY_PRICE = 9; // pence a speck, about £3 and £3 15s an ounce; estimates
@@ -13,7 +14,7 @@ export const FINE = 1200; // sourced: up to £5
 const fresh = () => ({
   chapter: 0, load: 0, inLoad: 0, specks: 0, pence: 0, found: 0,
   steel: false, cradle: false, licence: 0, right: false, sent: null, choice: null, finished: false,
-  finds: [], stars: {}, perfect: 0, dug: 0, owned: [], wearing: {}, home: 0,
+  finds: [], stars: {}, perfect: 0, dug: 0, owned: [], wearing: {}, home: 0, sales: 0,
   energy: FULL, health: FULL, starving: null, over: false,
   progress: {}, seen: [],
 });
@@ -174,8 +175,21 @@ export class Game {
   }
 
   // ---- Selling
-  sellStore() {
-    const got = this.take() * STORE_PRICE;
+  // What the storekeeper says your gold weighs, or null when nobody makes a fuss of it.
+  weigh(luck = Math.random()) {
+    const { specks } = this.s;
+    if (this.year < SCALES.from || specks < SCALES.least || ++this.s.sales % SCALES.every) return null;
+    return luck < SCALES.cheat ? specks - Math.ceil(specks * SCALES.short) : specks;
+  }
+  // You asked to check the scales. Returns whether you caught them out.
+  checkScales(said) {
+    const right = said < this.s.specks;
+    this.earn(right ? SCALES.sorry : -Math.min(SCALES.bother, this.s.pence));
+    return right;
+  }
+  sellStore(said = this.s.specks) {
+    this.take();
+    const got = said * STORE_PRICE;
     this.earn(got);
     if (got) this.track('sale');
     return got;
