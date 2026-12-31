@@ -197,12 +197,13 @@ export class Person {
     this.leg(0, -s * 0.62, 0.12 + max(0, c) * 0.95);
     this.leg(1, s * 0.62, 0.12 + max(0, -c) * 0.95);
     this.hips.position.y = STAND - 0.015 - s * s * 0.055;
-    this.torso.rotation.set(0.1, s * 0.13, c * 0.03);
-    this.head.rotation.set(-0.1, -s * 0.1, 0);
+    this.torso.rotation.set(0.1, -s * 0.13, c * 0.03);
+    this.head.rotation.set(-0.1, s * 0.1, 0);
     if (this.skirt) this.skirt.rotation.set(s * 0.05, 0, c * 0.04);
     if (this.o.carry) return this.carry(Math.abs(c) * 0.02);
-    this.reach(0, V(-0.29, 0.02, s * 0.26 + 0.06));
-    this.reach(1, V(0.29, 0.02, -s * 0.26 + 0.06));
+    // Each arm swings against the leg on its own side, and the hand lifts as it comes forward.
+    this.reach(0, V(-0.29, 0.02 + max(0, -s) * 0.14, -s * 0.28 + 0.06));
+    this.reach(1, V(0.29, 0.02 + max(0, s) * 0.14, s * 0.28 + 0.06));
   }
 
   ride() {

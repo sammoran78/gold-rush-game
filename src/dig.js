@@ -708,4 +708,4 @@ function frame(ms) {
 }
 hud();
 requestAnimationFrame(frame);
-if (location.hash === '#test') window.test = { hunt, land, hidden, closeCard, face: () => face, s, p, RICH, dog, keys, you, swirl, act, jump, info: () => ({ ...renderer.info.render, sharp }), turn: (f) => { face = camYaw = f; }, go: (x, z) => { p.x = x; p.z = z; p.y = H(x, z); }, offer: () => offer()?.[0], skip: (t) => { for (let i = 0; i < t * 30; i++) tick(1 / 30); } };
+if (location.hash === '#test') window.test = { person: you, renderer, scene, camera, hunt, land, hidden, closeCard, face: () => face, s, p, RICH, dog, keys, you, swirl, act, jump, info: () => ({ ...renderer.info.render, sharp }), turn: (f) => { face = camYaw = f; }, go: (x, z) => { p.x = x; p.z = z; p.y = H(x, z); }, offer: () => offer()?.[0], skip: (t) => { for (let i = 0; i < t * 30; i++) tick(1 / 30); } };
