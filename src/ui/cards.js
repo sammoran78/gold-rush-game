@@ -1,6 +1,6 @@
 // Cards stop the game to tell you something or ask you to choose. They queue up, one at a time.
 import { CHAPTERS } from '../core/chapters.js';
-import { DEEDS, story as told } from '../core/diary.js';
+import { deed, story as told } from '../core/diary.js';
 import { FINDS } from '../core/finds.js';
 
 const $ = (id) => document.getElementById(id);
@@ -20,7 +20,7 @@ export class Cards {
         all[(all.indexOf(document.activeElement) + step + all.length) % all.length].focus();
         return e.preventDefault();
       }
-      if (!['KeyE', 'Escape'].includes(e.code) || e.repeat) return;
+      if (!['KeyE', 'Escape'].includes(e.code) || e.repeat || this.fresh) return;
       if (this.now.buttons.length === 1) { e.preventDefault(); this.press(0); }
     });
   }
@@ -33,6 +33,7 @@ export class Cards {
     globalThis.speechSynthesis?.cancel();
     const c = (this.now = this.queue.shift() ?? null);
     $('card').hidden = !c;
+    this.since = performance.now();
     if (c) {
       const box = el('div', { className: c.kind ?? '' });
       if (c.year) box.append(timeline(c.year), el('p', { className: 'bigyear', textContent: c.year }));
@@ -41,13 +42,14 @@ export class Cards {
       for (const text of [c.text, c.more].filter(Boolean)) box.append(el('p', { textContent: text }));
       for (const s of c.sources ?? (c.source ? [c.source] : [])) box.append(link(s), ' ');
       if (c.list) box.append(...[c.list].flat());
-      box.append(el('footer', {}, ...c.buttons.map(([label, , { note, off } = {}], i) => { const b = el('button', { textContent: label, disabled: !!off }); if (note) b.append(el('small', { textContent: note })); b.addEventListener('click', () => this.press(i)); return b; })));
+      box.append(el('footer', {}, ...c.buttons.map(([label, , { note, off } = {}], i) => { const b = el('button', { textContent: label, disabled: !!off }); if (note) b.append(el('small', { textContent: note })); b.addEventListener('click', (e) => { if (e.detail || !this.fresh) this.press(i); }); return b; })));
       if (globalThis.speechSynthesis && c.text && !c.kind?.startsWith('menu')) box.append(readAloud([c.year, c.title, c.text, c.more].filter(Boolean).join('. ')));
       $('card').replaceChildren(box);
       box.querySelector('button:enabled').focus({ preventScroll: true });
     }
     this.onChange(!!c);
   }
+  get fresh() { return performance.now() - this.since < 500; } // so a key you were already pressing doesn't choose for you
   press(i) {
     const go = this.now.buttons[i][1];
     this.next();
@@ -108,6 +110,6 @@ export function copyStory(s) {
 }
 export function storyList(chapter, diary = []) {
   return el('ol', { className: 'story' }, ...CHAPTERS.map((c, i) => (i <= chapter
-    ? el('li', {}, el('b', { textContent: `${c.year}: ${c.real.headline}` }), el('p', { textContent: c.real.text }), link(c.real.source), ...(diary.some((d) => d.year === c.year) ? [el('p', { className: 'mine' }, el('b', { textContent: 'You: ' }), diary.filter((d) => d.year === c.year).map((d) => DEEDS[d.id]).join(' '))] : []))
+    ? el('li', {}, el('b', { textContent: `${c.year}: ${c.real.headline}` }), el('p', { textContent: c.real.text }), link(c.real.source), ...(diary.some((d) => d.year === c.year) ? [el('p', { className: 'mine' }, el('b', { textContent: 'You: ' }), diary.filter((d) => d.year === c.year).map((d) => deed(d.id)).join(' '))] : []))
     : el('li', { className: 'later' }, el('b', { textContent: `${c.year}: still to come` })))));
 }

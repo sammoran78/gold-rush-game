@@ -139,6 +139,7 @@ export class Play {
     this.sheep.show(false);
     this.magpie.hide();
     this.bow.on = false;
+    this.askAt = this.clock + (game.waiting?.echo ? 25 : between(55, 80));
     this.team = 0;
     this.staff = this.cast.filter((w) => here(w, year));
     for (const w of this.staff) { w.body.action = w.look.action ?? 'idle'; w.at = CAST.find((c) => c.id === w.id).at; w.body.root.rotation.y = w.at[2]; } // back where they belong
@@ -437,6 +438,7 @@ export class Play {
     if (!this.race.on) this.rushes(dt);
     this.race.tick(dt);
     this.weather.tick(dt);
+    if (this.clock > this.askAt && this.turnAt === Infinity) this.ask();
     this.notice();
     if ((this.twinkle = (this.twinkle ?? 0) - dt) < 0) { // something buried glints when you are near
       this.twinkle = 0.45;

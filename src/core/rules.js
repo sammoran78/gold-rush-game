@@ -4,6 +4,7 @@ import { CHAPTERS, STEEL, CRADLE, LICENCE, RIGHT } from './chapters.js';
 import { FOODS, FULL, WEAKEST, DIG, DIG_STEEL, DIG_FIRST, HUNGER, HUNGRY, STARVE, RESTED } from './food.js';
 import { FINDS, findsIn } from './finds.js';
 import { WARES } from './wares.js';
+import { waiting, priceOf } from './dilemmas.js';
 import { SCALES } from './scales.js';
 import { HOMES } from './home.js';
 
@@ -18,7 +19,7 @@ const fresh = () => ({
   chapter: 0, load: 0, inLoad: 0, specks: 0, pence: 0, found: 0,
   steel: false, cradle: false, licence: 0, right: false, sent: null, choice: null, finished: false,
   finds: [], stars: {}, diary: [], perfect: 0, dug: 0, owned: [], wearing: {}, home: 0, sales: 0, fines: 0,
-  energy: FULL, health: FULL, starving: null, over: false, helped: false,
+  energy: FULL, health: FULL, starving: null, over: false, helped: false, chosen: {},
   progress: {}, seen: [],
 });
 const CHEAPEST = Math.min(...Object.values(FOODS).map((f) => f.price));
@@ -160,6 +161,17 @@ export class Game {
     s.starving = null;
     this.track('meal');
     return true;
+  }
+  // ---- Hard choices, and how they come back to you
+  get waiting() { return waiting(this.s, this.year); }
+  decide(id, option) {
+    this.s.chosen = { ...this.s.chosen, [id]: { option } };
+    this.did(`${id}:${option}`);
+    this.earn(priceOf(id, option));
+  }
+  hear({ id, pence }) {
+    this.s.chosen = { ...this.s.chosen, [id]: { ...this.s.chosen[id], told: true } };
+    this.earn(pence);
   }
   // Starving with nothing to sell? The storekeeper gives you one free meal in the whole game.
   get kindness() { const { s } = this; return s.starving !== null && !s.helped && !s.specks && s.pence < CHEAPEST; }

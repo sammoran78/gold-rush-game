@@ -73,6 +73,16 @@ export const extras = {
     play('cheer');
     banner('A rainbow!', 'Is there gold at the end of it?');
   },
+  // ---- A hard choice, or an old one coming back
+  ask() {
+    const { game } = this, w = game.waiting;
+    if (!w) { this.askAt = Infinity; return; }
+    if (this.danger || this.race.on || this.panning || this.talk || this.you.air || this.sheep.out || this.magpie.active || this.faintAt !== null) return;
+    this.askAt = w.echo ? this.clock + 45 : Infinity; // there may be a new one still to come
+    const pay = (pence) => { if (pence) { play('coin'); bump('cash'); } };
+    if (w.echo) return this.cards.show({ title: w.title, text: w.text, buttons: [['Carry on', () => { game.hear(w); pay(w.pence); }]] });
+    this.cards.show({ title: w.title, text: w.text, more: 'What will you do?', buttons: w.options.map((o) => [o.label, () => { game.decide(w.id, o.id); pay(o.pence); }]) });
+  },
   magpieEvents() {
     const above = (text, big) => this.fx.pop(text, this.you.x, this.you.at.y + 2.6, this.you.z, big);
     return {

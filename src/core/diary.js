@@ -1,5 +1,6 @@
 // Your own story, written down as it happens, so you can look back on it and copy it out for class.
 import { CHAPTERS } from './chapters.js';
+import { deedOf } from './dilemmas.js';
 import { money, ounces } from './money.js';
 
 export const DEEDS = {
@@ -11,6 +12,7 @@ export const DEEDS = {
   home1: 'I moved into a canvas tent.', home2: 'I built a bark hut.', home3: 'I built a timber cottage with a vegetable patch.', annie: 'I beat Annie in a race.', song: 'I played a tune by the campfire while the neighbours danced.', helped: 'The storekeeper gave me a free meal when I had nothing.', rainbow: 'I found gold at the end of a rainbow.', lucky: 'I dug up a nugget from deep in a hole.', magpie: 'I scared off a swooping magpie.', drove: 'I drove the coach along the rough road to Melbourne.', sheep: 'I chased a runaway sheep home.',
   hungry: 'I ran out of food and nearly passed out.', nugget: 'I helped dig up the Welcome Nugget.',
 };
+export const deed = (id) => (id.includes(':') ? deedOf(id) : DEEDS[id]);
 export const QUESTIONS = [
   'Who did best out of the gold rush: the diggers, the shopkeepers, or someone else? Why?',
   'Who lost the most, and what did they lose?',
@@ -20,7 +22,7 @@ export const QUESTIONS = [
 export function story(s) {
   const lines = [];
   for (const c of CHAPTERS.slice(0, s.chapter + 1)) {
-    const mine = s.diary.filter((d) => d.year === c.year).map((d) => DEEDS[d.id]);
+    const mine = s.diary.filter((d) => d.year === c.year).map((d) => deed(d.id));
     lines.push(`${c.year}: ${c.real.headline}`, `What really happened: ${c.real.text} (${c.real.source[0]}, ${c.real.source[1]})`, `My story: ${mine.join(' ') || 'I looked around and learned the ropes.'}`, '');
   }
   return [...lines, `I found ${ounces(s.found)} of gold and have ${money(s.pence)}.`, '', 'To think about:', ...QUESTIONS.map((q, i) => `${i + 1}. ${q}`)].join('\n');
