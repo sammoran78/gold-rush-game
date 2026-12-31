@@ -28,6 +28,7 @@ import { Pointer } from './world/pointer.js';
 import * as THREE from 'three';
 import { toon, merge, part, ball } from './world/shapes.js';
 import { dealings, EVENING } from './events/dealings.js';
+import { Steed, SEAT } from './actors/steed.js';
 import { Newcomer } from './events/newcomer.js';
 import { Yabbies } from './actors/yabbies.js';
 import { extras } from './events/extras.js';
@@ -44,7 +45,7 @@ const SMOKE = ['#d9cfc4', '#c4b8ad'];
 
 export class Play {
   constructor({ game, valley, view, fx, cards, redraw }) {
-    Object.assign(this, { game, valley, view, fx, cards, redraw, clock: 0, panning: null, talk: null, robAt: year === 1854 ? this.clock + 60 : 0, huntAt: Infinity, caught: false, turnAt: Infinity, trip: null, trips: {} });
+    Object.assign(this, { game, valley, view, fx, cards, redraw, clock: 0, panning: null, talk: null, robAt: 0, huntAt: Infinity, caught: false, turnAt: Infinity, trip: null, trips: {} });
     const H = (x, z) => valley.height(x, z);
     this.spots = new GoldSpots(valley);
     this.person = (look, x = 0, z = 0, face = 0) => {
@@ -69,7 +70,7 @@ export class Play {
         if (n === 5) game.did('bounce');
       },
       land: (y) => { this.yabbies.pounce(this.you); play('land'); fx.burst(7, this.you.x, y + 0.05, this.you.z, DUST, { up: 1.8, out: 2, size: 0.1, life: 0.45, g: 5 }); },
-      step: (wet) => { play(wet ? 'splash' : 'step'); if (!wet) fx.burst(2, this.you.x, this.you.at.y + 0.05, this.you.z, DUST, { up: 1.2, out: 0.7, size: 0.09, life: 0.4, g: 3 }); },
+      step: (wet) => { if (this.steed.ridden) play('hoof', 0.6); else play(wet ? 'splash' : 'step'); if (!wet) fx.burst(2, this.you.x, this.you.at.y + 0.05, this.you.z, DUST, { up: 1.2, out: 0.7, size: 0.09, life: 0.4, g: 3 }); },
     });
     this.dog = new Dog(valley, { bark: (d) => { play('bark'); fx.pop('Woof!', d.x, H(d.x, d.z) + 1.4, d.z); } });
     this.roos = new Kangaroos(valley);
@@ -81,6 +82,7 @@ export class Play {
     this.weather = new Weather(this);
     this.evening = new Evening(this);
     this.newcomer = new Newcomer(this);
+    this.steed = new Steed(valley);
     this.race = new Race(this, this.cast.find((w) => w.id === 'annie'));
     this.hunt = new Hunt(valley.scene, this.person(TROOPER), {
       H: (x, z) => max(H(x, z), WATER - 0.4) + min(1.4, valley.land.depth(x, z)), // the horse steps over holes
@@ -143,11 +145,12 @@ export class Play {
     this.hunt.stop();
     this.gang.stop();
     this.gang.robbed = this.hunt.catches = 0; // each capture makes the next chase easier
-    Object.assign(this, { panning: null, talk: null, caught: false, faintAt: null, turnAt: Infinity, robAt: 0, huntAt: year === 1854 ? this.clock + 25 : Infinity });
+    Object.assign(this, { panning: null, talk: null, caught: false, faintAt: null, turnAt: Infinity, robAt: year === 1854 ? this.clock + 60 : 0, huntAt: year === 1854 ? this.clock + 25 : Infinity });
     this.nugget.visible = false;
     valley.show(game.chapter.valley);
     valley.add({ garden: year >= 1852, escort: year >= 1852, coach: year >= 1853 });
     valley.home(game.s.home);
+    this.steed.show(game.s.horse);
     this.sheep.show(false);
     this.magpie.hide();
     this.newcomer.stop();
@@ -342,7 +345,22 @@ export class Play {
   // ---- People
   say(body, text) { this.talk = { body, text, until: this.clock + 4.5 }; }
   // What the action key does where you are standing: [label, action], or null.
-  offer() {
+  offer() { // on a horse, you get off before doing anything else
+    const o = this.choice();
+    if (!this.steed.ridden || this.trip) return o;
+    return o ? [o[0], () => { this.getOff(); o[1](); }] : this.still > 0.6 ? ['Get off', () => this.getOff()] : null;
+  }
+  getOn() { this.steed.ridden = true; play('hoof'); this.redraw(); }
+  getOff() {
+    const { you, steed } = this;
+    if (!steed.ridden) return;
+    steed.ridden = false;
+    you.at.x += cos(you.face) * 1.1;
+    you.at.z -= sin(you.face) * 1.1;
+    play('land');
+    this.redraw();
+  }
+  choice() {
     if (this.race.on || this.evening.on) return null;
     if (this.trip) return this.trip.offer();
     if (this.panning || this.faintAt !== null || this.you.flip) return null;
@@ -353,6 +371,7 @@ export class Play {
     if (hello) return hello;
     const who = this.staff.filter((w) => w.reach && hypot(w.at[0] - you.x, w.at[1] - you.z) < w.reach).sort((a, b) => hypot(a.at[0] - you.x, a.at[1] - you.z) - hypot(b.at[0] - you.x, b.at[1] - you.z))[0];
     if (who) return this.business(who) ?? ['Talk', () => this.chat(who)];
+    if (this.steed.near(you) && !this.danger) return ['Ride your horse', () => this.getOn()];
     if (!this.danger && hypot(you.x - HOME.x, you.z - HOME.z) < [1.9, 2.8, 2.9, 3.2][game.s.home]) return ['Your camp', () => this.camp()];
     if (this.still > 1 && this.clock > (this.patted ?? 0) && !this.danger && hypot(this.dog.x - you.x, this.dog.z - you.z) < 2.6) return ['Pat your dog', () => this.pat()];
     return null;
@@ -442,10 +461,14 @@ export class Play {
     if (fainted && this.clock > this.faintAt + 2.4) return this.gameOver();
     this.still = input.idle && !you.air ? (this.still ?? 0) + dt : 0;
     if (this.panning) { this.panning.t += dt; this.panning.wait -= dt; }
-    you.pace = game.pace;
+    const { steed } = this;
+    if (steed.ridden && (input.dig || fainted)) this.getOff();
+    you.pace = game.pace * (steed.ridden ? 1.7 : 1);
+    you.spring = steed.ridden ? 8.8 : 7.2;
     you.strength = game.strength * (this.weather.wet ? SOFT : 1);
     if (input.dig && !fainted && game.s.energy <= 0 && this.clock > (this.moaned ?? 0)) { this.moaned = this.clock + 1.5; play('no'); this.fx.pop('Too hungry to dig!', you.x, you.at.y + 2.2, you.z); }
     you.move(dt, { steer, camera: view.yaw, dig: input.dig && game.s.energy > 0, calm: !this.chased, still: !!this.panning || fainted || this.race.state === 'ready' || dog.happy > 0.4, aim: input.dig && this.spots.at(...you.front()) });
+    steed.move(dt, you);
     view.follow(dt, steer, you.moving);
     dog.move(dt, you, you.face, this.spots, { foe: this.gang.closest, seek: !this.panning && !this.gang.chasing && game.s.load < game.full && game.s.specks < 5 && game.year !== 1858 });
     this.roos.move(dt, you);
@@ -490,7 +513,10 @@ export class Play {
   pose(t) {
     const { you } = this;
     if (this.trip) return this.trip.pose(t);
-    you.pose(t, this.faintAt !== null ? { action: 'faint', t } : this.evening.on ? { action: 'squeeze', t } : this.panning ? { action: 'pan', t: this.panning.n * 0.32 + t * 0.25 } : this.dog.happy > 0.4 ? { action: 'pat', t } : this.hunt.active && this.hidden ? { action: 'hide', t } : null);
+    const { steed } = this;
+    steed.pose(t, you);
+    you.seat = steed.ridden ? SEAT + steed.lift : 0;
+    you.pose(t, steed.ridden ? { action: 'ride', t } : this.faintAt !== null ? { action: 'faint', t } : this.evening.on ? { action: 'squeeze', t } : this.panning ? { action: 'pan', t: this.panning.n * 0.32 + t * 0.25 } : this.dog.happy > 0.4 ? { action: 'pat', t } : this.hunt.active && this.hidden ? { action: 'hide', t } : null);
     for (const w of this.staff) if (hypot(w.at[0] - you.x, w.at[1] - you.z) < 24) w.body.pose(t);
     const grey = Math.round(this.weather.much * 20) / 20;
     if (Math.abs(this.day - (this.lit ?? 9)) > 0.002 || grey !== this.grey) this.valley.daylight((this.lit = this.day), (this.grey = grey));

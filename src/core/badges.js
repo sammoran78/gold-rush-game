@@ -14,6 +14,7 @@ export const BADGES = [
   { id: 'shaft', name: 'Deep digger', hint: 'Bring gold up from the deep shaft, from 1853' },
   { id: 'escaped', name: 'Too quick for them', hint: 'Get away from a licence hunt in 1854' },
   { id: 'drove', name: 'Coach driver', hint: 'Drive the Melbourne coach, from 1855' },
+  { id: 'horse', name: 'In the saddle', hint: 'Buy a horse at your camp, from 1855' },
   { id: 'home3', name: 'Home builder', hint: 'Build a timber cottage' },
   { id: 'finds', name: 'Treasure hunter', hint: 'Dig up all 12 buried finds' },
 ];

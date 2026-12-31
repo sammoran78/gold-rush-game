@@ -337,3 +337,12 @@ test('the storekeeper gives one free meal, and only to someone with nothing', ()
   g.tick(61);
   assert.ok(g.s.over);
 });
+
+test('a horse can be bought once, from 1855, and is still yours in 1858', () => {
+  const early = Game.at(1854), g = Game.at(1855);
+  early.s.pence = g.s.pence = 400;
+  assert.equal(early.buyHorse(), false);
+  assert.ok(g.buyHorse());
+  assert.equal(g.buyHorse(), false, 'one is enough');
+  assert.ok(new Game(JSON.parse(JSON.stringify(g.s))).s.horse);
+});

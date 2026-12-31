@@ -7,7 +7,7 @@ import { WARES } from './wares.js';
 import { waiting, priceOf } from './dilemmas.js';
 import { SCALES } from './scales.js';
 import { YABBIES, YABBY } from './creek.js';
-import { HOMES } from './home.js';
+import { HOMES, HORSE, HORSE_FROM } from './home.js';
 
 export const STORE_PRICE = 7, CITY_PRICE = 9; // pence a speck, about £3 and £3 15s an ounce; estimates
 export const ESCORT_FEE = 12, ESCORT_TIME = 45; // sourced: 1s an ounce. The wait is made up for play
@@ -20,7 +20,7 @@ const fresh = () => ({
   chapter: 0, load: 0, inLoad: 0, specks: 0, pence: 0, found: 0,
   steel: false, cradle: false, licence: 0, right: false, sent: null, choice: null, finished: false,
   finds: [], stars: {}, diary: [], perfect: 0, streak: 0, dug: 0, owned: [], wearing: {}, home: 0, sales: 0, fines: 0,
-  energy: FULL, health: FULL, starving: null, over: false, helped: false, chosen: {}, yabbies: {}, river: false,
+  energy: FULL, health: FULL, starving: null, over: false, helped: false, chosen: {}, yabbies: {}, river: false, horse: false,
   progress: {}, seen: [],
 });
 const CHEAPEST = Math.min(...Object.values(FOODS).map((f) => f.price));
@@ -299,6 +299,7 @@ export class Game {
     this.track(event);
     return true;
   }
+  buyHorse() { return this.year >= HORSE_FROM && !this.s.horse && this.buy(HORSE, () => { this.s.horse = true; this.did('horse'); }, 'horse'); }
   buySteel() { return this.buy(STEEL, () => (this.s.steel = true), 'steel'); }
   buyCradle() { return this.buy(CRADLE, () => (this.s.cradle = true), 'cradle'); }
   buyLicence() { return this.buy(LICENCE, () => { this.s.licence = MONTH; this.did('licence'); }, 'safe'); }

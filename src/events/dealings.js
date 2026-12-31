@@ -7,7 +7,7 @@ import { WARES } from '../core/wares.js';
 import { Descent } from './descent.js';
 import { Ride } from './ride.js';
 import { SCALES } from '../core/scales.js';
-import { HOMES } from '../core/home.js';
+import { HOMES, HORSE, HORSE_FROM } from '../core/home.js';
 import { money, ounces } from '../core/money.js';
 import { GOLD, DUST } from '../ui/effects.js';
 import { banner, bump } from '../ui/hud.js';
@@ -42,6 +42,13 @@ export const dealings = {
           you.at.z = HOME.z + cos(a) * 2.9;
           banner(`Your ${next.name.toLowerCase()}!`, 'Your camp is getting better');
         }, { note: next.note, off: s.pence < next.price }]] : []),
+        ...(game.year >= HORSE_FROM && !s.horse ? [[`A horse, ${money(HORSE)}`, () => {
+          if (!game.buyHorse()) return play('no');
+          this.steed.show(true);
+          play('cheer');
+          bump('cash');
+          banner('Your own horse!', 'Stand beside it and press E to ride'.replace('press E', matchMedia('(pointer: coarse)').matches ? 'tap the button' : 'press E'));
+        }, { note: 'Ride fast and jump high', off: s.pence < HORSE }]] : []),
         ['Not now'],
       ],
     });

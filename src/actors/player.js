@@ -8,7 +8,7 @@ const EDGE = 25.5, REACH = 1.15;
 
 export class Player {
   constructor(person, valley, on) { // on: { strike(x, z), slam(x, z), step(wet), jump(), land() }
-    Object.assign(this, { person, valley, on, at: person.stand.position, face: PI, vy: 0, air: false, squash: 0, run: 0, swing: 0, bitten: false, stride: 0, moving: false, strong: false, slam: 0, warm: 0, tap: 0, flip: 0, bounces: 0, pace: 1, strength: 1 });
+    Object.assign(this, { person, valley, on, at: person.stand.position, face: PI, vy: 0, air: false, squash: 0, run: 0, swing: 0, bitten: false, stride: 0, moving: false, strong: false, slam: 0, warm: 0, tap: 0, spring: 7.2, seat: 0, flip: 0, bounces: 0, pace: 1, strength: 1 });
   }
   get x() { return this.at.x; }
   get z() { return this.at.z; }
@@ -18,7 +18,7 @@ export class Player {
   jump() {
     this.tap = 0.24; // pressed just before touching canvas, it throws you higher
     if (this.air) return;
-    this.vy = 7.2;
+    this.vy = this.spring;
     this.air = true;
     this.on.jump();
   }
@@ -76,7 +76,7 @@ export class Player {
     const { person } = this, q = this.air ? clamp(this.vy * 0.018, -0.08, 0.12) : -this.squash;
     const over = this.flip ? (1 - this.flip) * PI * 2 : 0; // a somersault, turning about the middle
     person.root.rotation.set(over, this.face, 0, 'YXZ');
-    person.root.position.set(-0.9 * sin(this.face) * sin(over), 0.9 * (1 - cos(over)), -0.9 * cos(this.face) * sin(over));
+    person.root.position.set(-0.9 * sin(this.face) * sin(over), 0.9 * (1 - cos(over)) + this.seat, -0.9 * cos(this.face) * sin(over));
     person.root.scale.set(1.05 * (1 - q * 0.6), 1.05 * (1 + q), 1.05 * (1 - q * 0.6));
     person.shadow.position.set(this.at.x, this.valley.height(this.at.x, this.at.z) + 0.05, this.at.z);
     person.action = special?.action ?? (this.slam ? 'slam' : this.digging ? 'dig' : this.air || this.moving ? 'walk' : 'idle');

@@ -1,5 +1,7 @@
 // What people call out as you pass, depending on how you are getting on. Lines are invented.
 // Each entry: [when, what they say]. `g` is the game and `p` is what is happening around you.
+import { HORSE, HORSE_FROM } from './home.js';
+
 export const REMARKS = [
   [(g) => g.s.starving !== null, 'You look terrible! Get some food into you.'],
   [(g) => g.hungry, 'You’re pale as a ghost. When did you last eat?'],
@@ -11,6 +13,8 @@ export const REMARKS = [
   [(g) => g.s.home >= 3, 'I saw your cottage. Very grand!'],
   [(g) => g.s.home === 2, 'A hut of your own! You’re going up in the world.'],
   [(g) => g.s.health < 75, 'All that mutton is doing you no good. Try some greens.'],
+  [(g) => g.s.horse, 'That’s a fine horse! What do you call it?'],
+  [(g) => g.year >= HORSE_FROM && !g.s.horse && g.s.pence >= HORSE, 'You could buy a horse with that much money. Ask around at your camp.'],
   [(g) => g.year >= 1855, 'The coach wants a driver. Know anything about horses?'],
   [(g) => g.year <= 1852 && g.yabbies && g.s.energy < 60, 'Hungry? There are yabbies in the creek. Jump on one!'],
   [(g) => g.year === 1853, 'Hardly a yabby left. Look at the colour of that water.'],
