@@ -44,7 +44,7 @@ const SMOKE = ['#d9cfc4', '#c4b8ad'];
 
 export class Play {
   constructor({ game, valley, view, fx, cards, redraw }) {
-    Object.assign(this, { game, valley, view, fx, cards, redraw, clock: 0, panning: null, talk: null, robAt: 0, huntAt: Infinity, caught: false, turnAt: Infinity, trip: null, trips: {} });
+    Object.assign(this, { game, valley, view, fx, cards, redraw, clock: 0, panning: null, talk: null, robAt: year === 1854 ? this.clock + 60 : 0, huntAt: Infinity, caught: false, turnAt: Infinity, trip: null, trips: {} });
     const H = (x, z) => valley.height(x, z);
     this.spots = new GoldSpots(valley);
     this.person = (look, x = 0, z = 0, face = 0) => {

@@ -6,7 +6,7 @@ import { GOLD } from '../ui/effects.js';
 import { banner } from '../ui/hud.js';
 import { play } from '../ui/sound.js';
 
-const { min, hypot, atan2, PI } = Math;
+const { min, max, hypot, atan2, PI } = Math;
 const between = (a, b) => a + Math.random() * (b - a);
 const LOADED = 8; // bushrangers want at least this many specks
 
@@ -36,6 +36,7 @@ export const trouble = {
         if (what === 'expired') banner('Your licence has run out', 'Another month costs another £1');
         this.caught = false;
         this.huntAt = this.clock + between(60, 90) + 15 * min(3, this.hunt.catches);
+        this.breather(30);
         this.redraw();
       },
     };
@@ -47,12 +48,17 @@ export const trouble = {
       caught: () => {
         const n = this.game.robbed();
         this.robAt = this.clock + 40;
+        this.breather(30);
         play('robbed');
         this.fx.burst(24, this.you.x, this.you.at.y + 1, this.you.z, GOLD, { up: 5, out: 3, size: 0.09 });
         this.cards.show({ title: 'Robbed!', text: `The bushrangers take your ${ounces(n)} of gold. Dig some more, then try again or send it with the escort.`, buttons: [['Dig up some more']] });
       },
       end: () => { this.robAt = this.clock + 60; play('phew'); if (this.game.s.specks) this.fx.pop('They’ve run off!', this.you.x, this.you.at.y + 2.2, this.you.z, true); this.redraw(); },
     };
+  },
+  // After one lot of trouble, nothing else starts for a while
+  breather(seconds) {
+    for (const next of ['robAt', 'huntAt', 'rushAt', 'askAt']) this[next] = max(this[next], this.clock + seconds);
   },
   watchRoad() {
     const { you, game } = this, far = hypot(you.x - COACH.x, you.z - COACH.z);
