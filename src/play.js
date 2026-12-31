@@ -52,7 +52,7 @@ const SMOKE = ['#d9cfc4', '#c4b8ad'];
 
 export class Play {
   constructor({ game, valley, view, fx, cards, redraw }) {
-    Object.assign(this, { game, valley, view, fx, cards, redraw, clock: 0, panning: null, talk: null, robAt: 0, huntAt: Infinity, caught: false, turnAt: Infinity, trip: null, trips: {} });
+    Object.assign(this, { game, valley, view, fx, cards, redraw, clock: 0, plain: 0, panning: null, talk: null, robAt: 0, huntAt: Infinity, caught: false, turnAt: Infinity, trip: null, trips: {} });
     const H = (x, z) => valley.height(x, z);
     this.spots = new GoldSpots(valley);
     this.person = (look, x = 0, z = 0, face = 0) => {
@@ -253,6 +253,14 @@ export class Play {
   }
 
   // ---- Digging
+  beat(x, y, z) { // dig in time and the shovel rings, a note higher each go
+    const { game, fx, you: { beat: { run } } } = this;
+    if (!run) { if (++this.plain === 12) fx.pop('Tap Dig as the shovel lifts to go faster', x, y + 2.6, z); return; }
+    this.plain = 99;
+    play('ring', run);
+    if (run % 5 === 0) fx.pop(`In rhythm × ${run}!`, x, y + 2.6, z, true);
+    game.record('rhythm', run);
+  }
   slam(x, z) { // a jumping dig: two shovelfuls at once
     const { fx, you, roos } = this, y = you.at.y;
     play('slam');
@@ -286,6 +294,7 @@ export class Play {
       return fx.pop(gold ? 'This hole’s worked out' : 'Solid rock', x, y + 1, z);
     }
     if (gold && game.s.load >= game.full) { play('no'); return fx.pop('Bucket full', x, y + 1.2, z); } // don't waste good dirt
+    this.beat(x, y, z);
     if (!game.work()) return; // hitting rock costs nothing, so a worked-out hole can't starve you
     land.dig(x, z, steel ? 1.5 : 1.15, steel ? 0.62 : 0.38);
     const top = land.height(x, z), deep = land.depth(x, z);

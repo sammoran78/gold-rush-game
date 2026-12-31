@@ -1,4 +1,5 @@
 // You: running, jumping, and swinging a shovel. What a shovelful means is decided elsewhere.
+import { Beat } from '../core/beat.js';
 import { WATER } from '../world/terrain.js';
 
 const { sin, cos, max, min, hypot, atan2, PI } = Math;
@@ -8,7 +9,7 @@ const EDGE = 25.5, REACH = 1.15;
 
 export class Player {
   constructor(person, valley, on) { // on: { strike(x, z), slam(x, z), step(wet), jump(), land() }
-    Object.assign(this, { person, valley, on, at: person.stand.position, face: PI, vy: 0, air: false, squash: 0, run: 0, swing: 0, bitten: false, stride: 0, moving: false, strong: false, slam: 0, warm: 0, tap: 0, spring: 7.2, seat: 0, flip: 0, bounces: 0, pace: 1, strength: 1, fling: null, lean: 0 });
+    Object.assign(this, { person, valley, on, at: person.stand.position, face: PI, vy: 0, air: false, squash: 0, run: 0, swing: 0, bitten: false, stride: 0, moving: false, strong: false, slam: 0, warm: 0, beat: new Beat(), held: false, tap: 0, spring: 7.2, seat: 0, flip: 0, bounces: 0, pace: 1, strength: 1, fling: null, lean: 0 });
   }
   get x() { return this.at.x; }
   get z() { return this.at.z; }
@@ -30,6 +31,8 @@ export class Player {
     this.flip = max(0, this.flip - dt * 1.3);
     if (dig && this.air && !this.slam && !still && this.vy < 5) { this.slam = 1; this.vy = 3; } // hang for a moment, then come down hard
     if (this.slam === 1 && this.vy < 0) { this.slam = 2; this.vy = -15; }
+    if (dig && !this.held) this.beat.press(this.swing);
+    this.held = dig;
     const digging = !still && !this.air && !this.slam && (dig || this.swing > 0);
     this.moving = !still && !digging && !this.fling && !!(steer.x || steer.y);
     if (this.fling && this.air) { at.x += this.fling.x * dt; at.z += this.fling.z * dt; } // thrown from the rope swing
@@ -65,11 +68,14 @@ export class Player {
     if (!this.air) at.y += (floor - at.y) * min(1, dt * 16);
 
     if (digging) { // one swing: down, bite, lift
-      this.swing += dt * (this.strong ? 2.1 : 1.65) * this.strength;
+      this.swing += dt * (this.strong ? 2.1 : 1.65) * this.strength * this.beat.pace;
       if (this.swing > 0.22 && !this.bitten) { this.bitten = true; this.on.strike(...this.front()); }
-      if (this.swing >= 1) { this.swing = 0; this.bitten = false; }
+      if (this.swing >= 1) {
+        this.bitten = false;
+        this.swing = this.beat.next() ? 0.001 : 0; // a well-timed press carries straight on
+      }
       if (aim && this.swing < 0.05) this.face += clamp(angle(atan2(aim.x - at.x, aim.z - at.z) - this.face), -0.2, 0.2) * 0.3;
-    }
+    } else this.beat.stop();
     this.digging = digging;
     this.squash = max(0, this.squash - dt * 1.6);
   }
