@@ -250,6 +250,15 @@ export class Person {
     this.reach(1, V(0.07, 0.26 + k * 0.05, 0.38 - k * 0.16));
   }
 
+  kneel() { // on one knee, with one hand raised
+    this.hips.position.y = 0.42;
+    this.leg(0, -1.5, 1.5);
+    this.leg(1, 0.1, 1.75);
+    this.head.rotation.x = -0.3;
+    this.reach(0, V(-0.2, 0.05, 0.2));
+    this.reach(1, V(0.3, 0.75, 0.16));
+  }
+
   hide() { // tucked down, holding your hat
     this.crouch();
     this.torso.rotation.x = 0.5;

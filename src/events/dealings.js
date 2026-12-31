@@ -214,9 +214,9 @@ export const dealings = {
     this.cards.show({ kind: 'menu', title: VOTE.title, text: VOTE.text, buttons: Object.entries(VOTE.options).map(([k, [label, note]]) => [label, pick(k), { note }]) });
   },
   meeting() {
-    const pick = (option) => () => {
+    const pick = (option) => () => this.oath.start(option, () => {
       this.cards.show({ title: 'The Eureka Stockade', text: EUREKA.after[option], more: EUREKA.real, source: EUREKA.source, buttons: [['Carry on', () => this.game.choose(option)]] });
-    };
+    });
     this.cards.show({ title: EUREKA.title, text: EUREKA.text, buttons: Object.entries(EUREKA.options).map(([k, label]) => [label, pick(k)]) });
   },
 };

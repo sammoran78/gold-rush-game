@@ -175,7 +175,7 @@ function frame(ms) {
     const t = Math.floor(play.clock * FPS_POSE) / FPS_POSE;
     if (t !== posed) play.pose((posed = t));
     if (play.photo) { play.photo = false; play.lit = 9; snap(play.game.year, renderer, valley.scene, valley, [play.pointer.near, play.pointer.far]); }
-    const scene = play.trip ?? (play.evening.on && play.evening);
+    const scene = play.trip ?? [play.evening, play.oath].find((s) => s.on);
     if (scene) scene.look(view.camera, dt); else view.move(dt, play.you, !!play.panning || play.dog.happy > 0.3);
     drawPanels();
     bush(dt, { night: valley.night, dusk: play.day > 0.68 || play.day < 0.08, trees: valley.standing.length / 46, creek: Math.max(0, 1 - Math.abs(play.you.z - creekAt(play.you.x)) / 9), clean: play.game.year < 1854, on: sound < 2 && !cards.now && !play.trip && !play.evening.on && !play.chased && play.weather.much < 0.3 });

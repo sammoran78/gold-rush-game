@@ -138,3 +138,4 @@ footer button:disabled{background:#dcc9a2;box-shadow:none;color:#6a5c49;cursor:d
 .words{background:#fbf0d3;border-radius:14px;padding:10px 16px;margin:0 0 12px;text-align:left}.words summary{font-size:22px;font-weight:700;cursor:pointer}.words p{margin-top:8px!important;font-size:20px!important}.words dl{display:grid;grid-template-columns:auto 1fr;gap:6px 16px;margin:0;font-size:19px;line-height:1.25}.words dt{font-weight:700;color:var(--red,#b8401c)}.words dd{margin:0;font-weight:500}
 .hauling #goals,.hauling #energy{visibility:hidden}.hauling #meter{top:72px}
 #card .names footer{display:grid;grid-template-columns:repeat(3,1fr)}#card .names p:empty{display:none}
+.oath #banner{top:50%}.oath #hint,.oath #top{visibility:hidden}

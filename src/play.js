@@ -19,6 +19,7 @@ import { GOLD, DUST, WET } from './ui/effects.js';
 import { banner, bump } from './ui/hud.js';
 import { play } from './ui/sound.js';
 import { storyList, thenAndNow, wordList, shelf, badgeList, starList, copyStory } from './ui/cards.js';
+import { Oath } from './events/oath.js';
 import { Evening } from './events/evening.js';
 import { Race } from './events/race.js';
 import { Weather, SOFT } from './events/weather.js';
@@ -86,6 +87,7 @@ export class Play {
     this.bow = new Rainbow(valley.scene);
     this.weather = new Weather(this);
     this.evening = new Evening(this);
+    this.oath = new Oath(this);
     this.newcomer = new Newcomer(this);
     this.steed = new Steed(valley);
     this.haul = new Haul(this);
@@ -147,6 +149,7 @@ export class Play {
     const { game, valley } = this, { year } = game;
     this.race.stop();
     if (this.evening.on) this.evening.stop();
+    if (this.oath.on) this.oath.stop();
     this.weather.reset();
     this.used = new Set(); // remarks people have made this year
     this.hunt.stop();
@@ -380,6 +383,7 @@ export class Play {
   choice() {
     if (this.haul.on) return ['Heave!', () => this.haul.pull()];
     if (this.swing.on) return ['Let go!', () => this.letGo()];
+    if (this.oath.on) return this.oath.t > 1.5 ? ['Carry on', () => this.oath.finish()] : null;
     if (this.race.on || this.evening.on) return null;
     if (this.trip) return this.trip.offer();
     if (this.panning || this.faintAt !== null || this.you.flip) return null;
@@ -477,6 +481,7 @@ export class Play {
     this.clock += dt;
     if (this.trip) return this.trip.tick(dt, input);
     if (this.evening.on) return this.evening.tick(dt);
+    if (this.oath.on) return this.oath.tick(dt);
     const { you, game, dog, view } = this, was = this.hidden, steer = input.steer;
     this.idle = input.idle;
     const fainted = this.faintAt !== null;
@@ -543,7 +548,7 @@ export class Play {
     you.seat = steed.ridden ? SEAT + steed.lift : 0;
     this.swing.pose();
     you.lean = this.swing.on ? -this.swing.a : 0;
-    you.pose(t, this.swing.on ? { action: 'hang', t: this.swing.v } : this.haul.on ? { action: 'heave', t: 0.4 - this.haul.tug * 0.8 } : steed.ridden ? { action: 'ride', t } : this.faintAt !== null ? { action: 'faint', t } : this.evening.on ? { action: 'squeeze', t } : this.panning ? (this.game.s.cradle ? { action: 'rock', t: (this.panning.t * ROCKING) / 4.2 } : { action: 'pan', t: this.panning.n * 0.32 + t * 0.25 }) : this.dog.happy > 0.4 ? { action: 'pat', t } : this.hunt.active && this.hidden ? { action: 'hide', t } : null);
+    you.pose(t, this.swing.on ? { action: 'hang', t: this.swing.v } : this.oath.on ? { action: this.oath.option === 'join' ? 'kneel' : 'idle', t } : this.haul.on ? { action: 'heave', t: 0.4 - this.haul.tug * 0.8 } : steed.ridden ? { action: 'ride', t } : this.faintAt !== null ? { action: 'faint', t } : this.evening.on ? { action: 'squeeze', t } : this.panning ? (this.game.s.cradle ? { action: 'rock', t: (this.panning.t * ROCKING) / 4.2 } : { action: 'pan', t: this.panning.n * 0.32 + t * 0.25 }) : this.dog.happy > 0.4 ? { action: 'pat', t } : this.hunt.active && this.hidden ? { action: 'hide', t } : null);
     for (const w of this.staff) if (hypot(w.at[0] - you.x, w.at[1] - you.z) < 24) w.body.pose(t);
     const grey = Math.round(this.weather.much * 20) / 20;
     if (Math.abs(this.day - (this.lit ?? 9)) > 0.002 || grey !== this.grey) this.valley.daylight((this.lit = this.day), (this.grey = grey));
