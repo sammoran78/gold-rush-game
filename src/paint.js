@@ -8,7 +8,9 @@ export const rnd = (a = 1, b) => {
   return b === undefined ? r * a : a + r * (b - a);
 };
 const pick = (a) => a[Math.floor(rnd(a.length))];
-const TAU = Math.PI * 2, INK = '#2b1a14';
+const TAU = Math.PI * 2, INK = '#2b1a14'; // solid dark things: rope, iron
+// Outlines are thin and mid-brown, so shapes read by colour first.
+const EDGE = '#74503a', LINE = 1.5;
 
 export const WORLD = { w: 40, d: 30 };
 export const creekZ = (x) => 3.4 - 0.26 * x + 0.75 * Math.sin(x * 0.42);
@@ -90,12 +92,12 @@ export function ground(wear) {
   strip(-HALF, HALF, WATER[wear][0], 0.08);
   strip(-HALF + 0.35, HALF - 0.3, WATER[wear][1], 0.12);
   strip(-0.45, 0.5, WATER[wear][2], 0.16);
-  g.lineWidth = 3;
+  g.lineWidth = LINE;
   for (const o of [-HALF - 0.22, HALF + 0.02]) {
     g.beginPath();
     for (let x = -21; x <= 21; x += 0.25)
       g.lineTo(X(x), Z(creekZ(x) + o + Math.sin(x * (o < 0 ? 2.7 : 2.1) + (o < 0 ? 0 : 2)) * 0.1));
-    g.strokeStyle = INK;
+    g.strokeStyle = EDGE;
     g.globalAlpha = 0.75;
     g.stroke();
   }
@@ -110,8 +112,8 @@ export function ground(wear) {
     const x = rnd(-20, 20), z = creekZ(x) + rnd(-8, 7), r = rnd(2, 6);
     if (Math.abs(z - creekZ(x)) < HALF + 0.1) continue;
     g.globalAlpha = 0.8;
-    g.fillStyle = INK;
-    g.beginPath(); g.ellipse(X(x), Z(z) + 1.5, r + 1.5, r * 0.75 + 1, 0, 0, TAU); g.fill();
+    g.fillStyle = '#7d4a2e';
+    g.beginPath(); g.ellipse(X(x), Z(z) + 1.5, r + 0.5, r * 0.7 + 0.5, 0, 0, TAU); g.fill();
     g.fillStyle = pick(['#c9b9a0', '#a08c78', '#dfcfae']);
     g.beginPath(); g.ellipse(X(x), Z(z), r, r * 0.65, 0, 0, TAU); g.fill();
   }
@@ -119,12 +121,12 @@ export function ground(wear) {
 }
 
 // Each painter draws on a w by h world-unit card at 100 px a unit, standing on its bottom edge.
-const poly = (g, pts, fill, lw = 4) => {
+const poly = (g, pts, fill, lw = LINE) => {
   g.beginPath();
   pts.forEach((p) => g.lineTo(...p));
   g.closePath();
   if (fill) { g.fillStyle = fill; g.fill(); }
-  if (lw) { g.lineWidth = lw; g.strokeStyle = INK; g.stroke(); }
+  if (lw) { g.lineWidth = Math.min(lw, LINE); g.strokeStyle = EDGE; g.stroke(); }
 };
 
 function sign(g, x, y, w, h, lines, tilt = 0) {
@@ -179,7 +181,7 @@ function tent(g, w, h, { open = true, board } = {}) {
 function gum(g, w, h, dead) {
   const x = w / 2, b = h - 10;
   const limb = (pts, wide) => {
-    for (const [lw, col] of [[wide + 8, INK], [wide, '#e0d2b6']]) {
+    for (const [lw, col] of [[wide + 2 * LINE, '#a08a6c'], [wide, '#e0d2b6']]) {
       g.beginPath();
       g.moveTo(...pts[0]);
       g.quadraticCurveTo(...pts[1], ...pts[2]);
@@ -204,7 +206,7 @@ function gum(g, w, h, dead) {
     for (const [a, c, rx, ry] of cl) blob(g, a, c + dy, rx + grow, ry + grow, col, 0.13);
     seed = keep;
   };
-  pass(5, INK);
+  pass(LINE, '#46532c');
   pass(0, '#5d6c3a');
   for (const [a, c, rx, ry] of cl) blob(g, a - 5, c - ry * 0.28, rx * 0.84, ry * 0.66, '#7f8a48', 0.16);
   for (const [a, c, rx, ry] of cl) blob(g, a - rx * 0.22, c - ry * 0.45, rx * 0.5, ry * 0.36, '#a3a65c', 0.2);
@@ -236,7 +238,7 @@ function shop(g, w, h, board, big) {
   poly(g, [[door, b], [door, b - 104], [door + 60, b - 104], [door + 60, b]], '#3b251b');
   for (const x of big ? [door + 86, door + 158] : [door + 82]) {
     poly(g, [[x, b - 48], [x, b - 100], [x + 48, b - 100], [x + 48, b - 48]], '#f2cf7a');
-    g.beginPath(); g.moveTo(x + 24, b - 100); g.lineTo(x + 24, b - 48); g.moveTo(x, b - 74); g.lineTo(x + 48, b - 74); g.lineWidth = 4; g.strokeStyle = INK; g.stroke();
+    g.beginPath(); g.moveTo(x + 24, b - 100); g.lineTo(x + 24, b - 48); g.moveTo(x, b - 74); g.lineTo(x + 48, b - 74); g.lineWidth = 3; g.strokeStyle = '#8a5a31'; g.stroke();
   }
   if (big) {
     poly(g, [[f - 16, eave + 34], [w - 4, eave + 34], [w + 0, eave + 56], [f - 24, eave + 56]], '#c9b08a');
@@ -248,7 +250,7 @@ function shop(g, w, h, board, big) {
 function tools(g, x0, y, n) {
   for (let i = 0; i < n; i++) {
     const x = x0 + i * 38;
-    g.lineWidth = 11; g.strokeStyle = INK; g.beginPath(); g.moveTo(x + 14, y - 122); g.lineTo(x, y - 40); g.stroke();
+    g.lineWidth = 5 + 2 * LINE; g.strokeStyle = EDGE; g.beginPath(); g.moveTo(x + 14, y - 122); g.lineTo(x, y - 40); g.stroke();
     g.lineWidth = 5; g.strokeStyle = '#b07c48'; g.stroke();
     poly(g, [[x - 14, y - 46], [x + 13, y - 42], [x + 6, y - 8], [x - 5, y], [x - 16, y - 12]], '#8d979a');
   }
@@ -258,7 +260,7 @@ const barrel = (g, x, y, s = 1) => {
   g.save(); g.translate(x, y); g.scale(s, s);
   g.beginPath(); g.moveTo(-24, -60); g.quadraticCurveTo(-36, -30, -24, 0); g.quadraticCurveTo(0, 12, 24, 0);
   g.quadraticCurveTo(36, -30, 24, -60); g.closePath();
-  g.fillStyle = '#a06c3d'; g.fill(); g.lineWidth = 4; g.strokeStyle = INK; g.stroke();
+  g.fillStyle = '#a06c3d'; g.fill(); g.lineWidth = LINE; g.strokeStyle = EDGE; g.stroke();
   g.beginPath(); g.ellipse(0, -60, 24, 9, 0, 0, TAU); g.fillStyle = '#c4915a'; g.fill(); g.stroke();
   g.strokeStyle = '#4d5356'; g.lineWidth = 6;
   for (const k of [-46, -14]) { g.beginPath(); g.moveTo(-29, k); g.quadraticCurveTo(0, k + 12, 29, k); g.stroke(); }
@@ -293,13 +295,13 @@ export const art = {
   camp: [3.9, 3, (g, w, h) => tent(g, w, h, { board: [196, 112, 190, 62, [['GOLD', 26], ['COMMISSIONER', 25]], 0.02] })],
   sheep: [1.05, 0.8, (g, w, h) => {
     for (const x of [30, 42, 66, 77]) poly(g, [[x, h - 22], [x + 6, h - 22], [x + 5, h - 3], [x + 1, h - 3]], '#4b3a32', 3);
-    blob(g, 55, 40, 36, 24, INK, 0.08); blob(g, 55, 39, 32, 20, '#eee3cb', 0.08); blob(g, 50, 32, 20, 9, '#fbf4e2', 0.1);
-    blob(g, 21, 34, 12, 14, INK, 0.05); blob(g, 21, 34, 8.5, 10.5, '#5b463b', 0.05);
+    blob(g, 55, 39.5, 33.5, 21.5, '#b8a88c', 0.08); blob(g, 55, 39, 32, 20, '#eee3cb', 0.08); blob(g, 50, 32, 20, 9, '#fbf4e2', 0.1);
+    blob(g, 21, 34, 8.5, 10.5, '#5b463b', 0.05);
   }],
   stall: [2, 1.4, (g, w, h) => {
     poly(g, [[16, h - 6], [16, 74], [w - 16, 74], [w - 16, h - 6]], '#a06c3d');
     poly(g, [[8, 60], [w - 8, 60], [w - 14, 80], [14, 80]], '#c4915a');
-    for (const [x, c, r] of [[34, '#6f8a3c', 17], [66, '#8fa648', 16], [98, '#d9772f', 12], [122, '#d9772f', 12], [150, '#e8e2c4', 15], [174, '#6f8a3c', 15]]) { blob(g, x, 52, r + 3.5, r + 2, INK, 0.1); blob(g, x, 51, r, r - 1.5, c, 0.1); }
+    for (const [x, c, r] of [[34, '#6f8a3c', 17], [66, '#8fa648', 16], [98, '#d9772f', 12], [122, '#d9772f', 12], [150, '#e8e2c4', 15], [174, '#6f8a3c', 15]]) { blob(g, x, 52, r + 1, r, EDGE, 0.1); blob(g, x, 51, r, r - 1.5, c, 0.1); }
   }],
   anvil: [1.1, 0.95, (g, w, h) => {
     poly(g, [[30, h - 40], [80, h - 40], [84, h - 4], [26, h - 4]], '#8d5f38');
@@ -314,7 +316,7 @@ export const art = {
     blob(g, w / 2, 46, 26, 26, '#e8642c'); blob(g, w / 2, 50, 16, 20, '#ffb13d'); blob(g, w / 2, 56, 8, 11, '#ffe9a0');
   }],
   windlass: [2.8, 2, (g, w, h) => {
-    blob(g, 214, h - 34, 62, 32, INK); blob(g, 214, h - 36, 57, 28, '#9d6438'); blob(g, 205, h - 46, 36, 14, '#c08650');
+    blob(g, 214, h - 35, 58.5, 29.5, EDGE); blob(g, 214, h - 36, 57, 28, '#9d6438'); blob(g, 205, h - 46, 36, 14, '#c08650');
     poly(g, [[22, h - 6], [60, h - 50], [176, h - 50], [156, h - 6]], '#33201a');
     poly(g, [[14, h - 2], [22, h - 14], [164, h - 14], [160, h - 2]], '#b07c48');
     for (const [a, z] of [[30, 58], [150, 176]]) {
@@ -337,14 +339,14 @@ export const art = {
     g.lineWidth = 2; g.beginPath(); g.ellipse(45, 20, 12, 5, 0, 0, TAU); g.stroke();
   }],
   tuft: [0.7, 0.45, (g, w, h) => {
-    for (const [lw, c] of [[7, INK], [3.6, '#a3a65c']])
+    for (const [lw, c] of [[5, '#7c7c42'], [3.6, '#a3a65c']])
       for (const k of [-24, -13, -3, 8, 19]) {
         g.beginPath(); g.moveTo(35 + k * 0.3, h - 5); g.quadraticCurveTo(35 + k * 0.4, 22, 35 + k, 9 + Math.abs(k) * 0.4);
         g.lineWidth = lw; g.strokeStyle = c; g.stroke();
       }
   }],
   rock: [0.9, 0.55, (g, w, h) => {
-    blob(g, 45, 32, 37, 20, INK, 0.1); blob(g, 45, 31, 33, 16.5, '#a08c78', 0.1); blob(g, 39, 25, 21, 8, '#cdbca2', 0.1);
+    blob(g, 45, 32, 34.5, 18, '#6f5c4c', 0.1); blob(g, 45, 31, 33, 16.5, '#a08c78', 0.1); blob(g, 39, 25, 21, 8, '#cdbca2', 0.1);
   }],
   barrels: [1.3, 1, (g, w, h) => { barrel(g, 84, h - 12); barrel(g, 40, h - 8, 0.8); }],
 };

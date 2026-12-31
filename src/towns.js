@@ -3,7 +3,7 @@
 // Names, clothing and speech for Wadawurrung and Chinese characters are placeholders until consultants review them.
 const smith = { action: 'hammer', shirt: '#e8dcc0', trousers: '#5a4a3d', skin: '#d79a74', hair: '#8b8078', beard: '#a49a90', apron: '#7a4a2c', size: 1.1 };
 const keeper = { shirt: '#4f7d78', trousers: '#4f7d78', skirt: '#4f7d78', skin: '#e8b490', hair: '#7c3f22', apron: '#f0e4c8', bun: true, braces: false, phase: 1.3 };
-const trader = { shirt: '#8b5e3d', trousers: '#6b5138', skin: '#8a5a3e', hair: '#241814', cloak: '#9a6b46', braces: false, phase: 0.4 };
+const trader = { shirt: '#8b5e3d', trousers: '#6b5138', skin: '#8a5a3e', hair: '#241814', cloak: '#85766a', braces: false, phase: 0.4 };
 const gardener = { shirt: '#56708a', trousers: '#4a4f57', skin: '#dba67c', hair: '#201713', hat: '#b08a55', apron: '#cdbb92', braces: false, phase: 2 };
 const trooper = { shirt: '#34486b', trousers: '#ddd0b4', skin: '#e2a57c', hair: '#6b3f24', cap: '#34486b', braces: false, size: 1.1, phase: 0.9 };
 const digger = {

@@ -1,20 +1,11 @@
 // Toon-shaded 3D people, built from simple shapes and posed in code.
 import * as THREE from 'three';
-import { mergeGeometries, mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 
 const ramp = new THREE.DataTexture(new Uint8Array([105, 185, 255]), 3, 1, THREE.RedFormat);
 ramp.minFilter = ramp.magFilter = THREE.NearestFilter;
 ramp.needsUpdate = true;
 const toon = new THREE.MeshToonMaterial({ vertexColors: true, gradientMap: ramp });
-
-// The ink line is a slightly fatter dark copy of each part, seen only from behind.
-export const ink = new THREE.MeshBasicMaterial({ color: 0x2b1a14, side: THREE.BackSide });
-ink.onBeforeCompile = (s) => {
-  s.vertexShader = s.vertexShader.replace(
-    '#include <begin_vertex>',
-    'vec3 transformed = position + normal * 0.022;',
-  );
-};
 
 const V = (x, y, z) => new THREE.Vector3(x, y, z);
 const DOWN = V(0, -1, 0);
@@ -36,15 +27,7 @@ function part(geo, color, p = [0, 0, 0], r = [0, 0, 0], s = [1, 1, 1]) {
 
 function mesh(parts) {
   const geo = mergeGeometries(parts);
-  const hull = geo.clone();
-  hull.deleteAttribute('normal');
-  hull.deleteAttribute('color');
-  const welded = mergeVertices(hull, 1e-4);
-  welded.computeVertexNormals();
-  const m = new THREE.Mesh(geo, toon);
-  const line = new THREE.Mesh(welded, ink);
-  m.add(line);
-  return m;
+  return new THREE.Mesh(geo, toon);
 }
 
 const cyl = (a, b, h, n = 14) => new THREE.CylinderGeometry(a, b, h, n);

@@ -3,7 +3,7 @@ import '@fontsource/rokkitt/latin-500.css';
 import '@fontsource/rokkitt/latin-700.css';
 import '@fontsource/im-fell-english/latin-400.css';
 import '@fontsource/caveat/latin-600.css';
-import { Person, ink } from './character.js';
+import { Person } from './character.js';
 import { ground, cutout, creekZ, HALF, WORLD } from './paint.js';
 import { towns } from './towns.js';
 
@@ -275,8 +275,6 @@ for (const t of document.querySelectorAll('[role=tab]')) t.addEventListener('cli
 });
 for (const b of document.querySelectorAll('[name=year]')) b.addEventListener('change', () => visit(+b.value));
 
-let stepped = true;
-$('stepped').addEventListener('change', (e) => (stepped = e.target.checked));
 
 let heading = 0.5;
 function move(dt) {
@@ -338,7 +336,7 @@ function frame(ms) {
   move(dt);
 
   // Holding each pose for a twelfth of a second gives the hand-drawn feel.
-  const tick = stepped ? Math.floor(clock * 12) / 12 : clock;
+  const tick = Math.floor(clock * 12) / 12;
   if (tick !== posed) {
     posed = tick;
     for (const p of people) if (!reduced || p === player || posed === 0) p.pose(tick);
