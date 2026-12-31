@@ -28,6 +28,7 @@ import { Pointer } from './world/pointer.js';
 import * as THREE from 'three';
 import { toon, merge, part, ball } from './world/shapes.js';
 import { dealings, EVENING } from './events/dealings.js';
+import { Yabbies } from './actors/yabbies.js';
 import { extras } from './events/extras.js';
 import { trouble } from './events/trouble.js';
 
@@ -56,10 +57,10 @@ export class Play {
     this.cast = CAST.map((who) => ({ ...who, body: this.person(who.look, ...who.at) }));
     this.you = new Player(this.person(this.look), valley, {
       strike: (x, z) => this.strike(x, z),
-      slam: (x, z) => this.slam(x, z),
+      slam: (x, z) => { if (!this.yabbies.pounce(this.you)) this.slam(x, z); },
       jump: () => play('jump'),
       bounce: () => { play('boing'); fx.pop('Boing!', this.you.x, this.you.at.y + 1.6, this.you.z); },
-      land: (y) => { play('land'); fx.burst(7, this.you.x, y + 0.05, this.you.z, DUST, { up: 1.8, out: 2, size: 0.1, life: 0.45, g: 5 }); },
+      land: (y) => { this.yabbies.pounce(this.you); play('land'); fx.burst(7, this.you.x, y + 0.05, this.you.z, DUST, { up: 1.8, out: 2, size: 0.1, life: 0.45, g: 5 }); },
       step: (wet) => { play(wet ? 'splash' : 'step'); if (!wet) fx.burst(2, this.you.x, this.you.at.y + 0.05, this.you.z, DUST, { up: 1.2, out: 0.7, size: 0.09, life: 0.4, g: 3 }); },
     });
     this.dog = new Dog(valley, { bark: (d) => { play('bark'); fx.pop('Woof!', d.x, H(d.x, d.z) + 1.4, d.z); } });
@@ -67,6 +68,7 @@ export class Play {
     this.birds = new Cockatoos(valley, { fly: () => play('squawk') });
     this.sheep = new Sheep(valley);
     this.magpie = new Magpie(valley, this.magpieEvents());
+    this.yabbies = new Yabbies(valley, this.creekEvents());
     this.bow = new Rainbow(valley.scene);
     this.weather = new Weather(this);
     this.evening = new Evening(this);
@@ -138,6 +140,7 @@ export class Play {
     valley.home(game.s.home);
     this.sheep.show(false);
     this.magpie.hide();
+    this.yabbies.stock(game.yabbies, this.you);
     this.bow.on = false;
     this.askAt = this.clock + (game.waiting?.echo ? 25 : between(55, 80));
     this.team = 0;
@@ -438,6 +441,7 @@ export class Play {
     if (!this.race.on) this.rushes(dt);
     this.race.tick(dt);
     this.weather.tick(dt);
+    this.creekLife(dt);
     if (this.clock > this.askAt && this.turnAt === Infinity) this.ask();
     this.notice();
     if ((this.twinkle = (this.twinkle ?? 0) - dt) < 0) { // something buried glints when you are near
@@ -481,6 +485,7 @@ export class Play {
     this.birds.pose(t);
     this.sheep.pose(t);
     this.magpie.pose(t);
+    this.yabbies.pose(t);
     this.bow.pose();
     this.dog.pose(t);
     this.pointer.pose(t, you, this.target, (x, z) => this.valley.height(x, z));

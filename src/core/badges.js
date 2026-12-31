@@ -2,6 +2,7 @@
 export const BADGES = [
   { id: 'sheep', name: 'Good shepherd', hint: 'Chase a runaway sheep back to camp' },
   { id: 'annie', name: 'Fast feet', hint: 'Beat Annie in a race, from 1852' },
+  { id: 'yabbies', name: 'Creek hunter', hint: 'Jump on 3 yabbies in the creek, before the water turns muddy' },
   { id: 'magpie', name: 'Magpie boss', hint: 'Jump at a magpie as it swoops. They nest in the trees' },
   { id: 'rainbow', name: 'End of the rainbow', hint: 'After rain, dig where a rainbow ends' },
   { id: 'song', name: 'Fireside star', hint: 'In the evening, play a tune at your camp' },

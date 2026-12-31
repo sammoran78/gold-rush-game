@@ -12,6 +12,8 @@ export const REMARKS = [
   [(g) => g.s.home === 2, 'A hut of your own! You’re going up in the world.'],
   [(g) => g.s.health < 75, 'All that mutton is doing you no good. Try some greens.'],
   [(g) => g.year >= 1855, 'The coach wants a driver. Know anything about horses?'],
+  [(g) => g.year <= 1852 && g.yabbies && g.s.energy < 60, 'Hungry? There are yabbies in the creek. Jump on one!'],
+  [(g) => g.year === 1853, 'Hardly a yabby left. Look at the colour of that water.'],
   [(g) => g.s.load >= g.full, 'Full bucket? Get it to the creek!'],
   [(g) => g.s.finds.length >= 3, 'You’re the one who digs up all those odd things.'],
   [(g, p) => p.dusk, 'Nearly dark. Time to put the billy on.'],

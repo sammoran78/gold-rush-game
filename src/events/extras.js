@@ -1,8 +1,9 @@
 // Surprises between goals: new rushes, rainbows, runaway sheep and a cross magpie.
 // These are methods of Play, kept apart so each file has one job.
-import { inCamp } from '../world/terrain.js';
+import { RIVER } from '../core/creek.js';
+import { inCamp, byCreek, WATER } from '../world/terrain.js';
 import { money } from '../core/money.js';
-import { GOLD } from '../ui/effects.js';
+import { GOLD, WET } from '../ui/effects.js';
 import { banner, bump } from '../ui/hud.js';
 import { play } from '../ui/sound.js';
 
@@ -82,6 +83,32 @@ export const extras = {
     const pay = (pence) => { if (pence) { play('coin'); bump('cash'); } };
     if (w.echo) return this.cards.show({ title: w.title, text: w.text, buttons: [['Carry on', () => { game.hear(w); pay(w.pence); }]] });
     this.cards.show({ title: w.title, text: w.text, more: 'What will you do?', buttons: w.options.map((o) => [o.label, () => { game.decide(w.id, o.id); pay(o.pence); }]) });
+  },
+  // ---- The creek feeds you while it is clean, and shows what the digging does to it
+  creekEvents() {
+    return {
+      flick: (y) => { play('splash'); this.fx.burst(6, y.x, WATER + 0.1, y.z, WET, { up: 2, out: 1.2, size: 0.08, life: 0.4 }); },
+      caught: (y) => {
+        this.game.catchYabby();
+        play('coin');
+        bump('energy');
+        this.fx.burst(14, y.x, WATER + 0.3, y.z, WET, { up: 3.4, out: 2, size: 0.09 });
+        this.fx.pop(this.game.yabbies ? 'Got a yabby! Dinner!' : 'Got the last yabby this year!', this.you.x, this.you.at.y + 2.4, this.you.z, true);
+        this.redraw();
+      },
+    };
+  },
+  creekLife(dt) {
+    const { you, game, yabbies } = this;
+    yabbies.move(dt, you);
+    if (!byCreek(you.x, you.z, 2.2) || this.danger || this.panning || this.race.on || this.talk) return;
+    if (game.year >= 1854 && !game.s.river && this.still > 0.4 && this.turnAt === Infinity) {
+      game.s.river = true;
+      this.cards.show(RIVER);
+    } else if (!this.tipped && yabbies.near(you)) {
+      this.tipped = true;
+      banner('A yabby!', 'Jump and land on it to catch your dinner');
+    }
   },
   magpieEvents() {
     const above = (text, big) => this.fx.pop(text, this.you.x, this.you.at.y + 2.6, this.you.z, big);
