@@ -119,6 +119,7 @@ export class Valley {
     this.shapes.rock = merge([part(ball(0.4, 7), '#a89a88', [0, 0.12, 0], [0, 0, 0], [1.2, 0.8, 1]), part(ball(0.24, 7), '#bfae98', [0.42, 0.06, 0.2])]);
   }
   height(x, z) { return this.land.height(x, z); }
+  slope(x, z) { const h = (a, b) => this.height(x + a, z + b); return [atan2(h(0, 1) - h(0, -1), -2) + PI, 0, atan2(h(1, 0) - h(-1, 0), 2)]; } // the turn that lays something flat on the ground
   // Colour everything for a time of day, from 0 (morning) through noon and dusk to 1 (morning again).
   daylight(when, wet = 0) {
     const next = DAY.findIndex((d) => d.at > when), a = DAY[next - 1], b = DAY[next], k = (when - a.at) / (b.at - a.at);
@@ -176,7 +177,7 @@ export class Valley {
     this.stamp(this.shapes.gum, standing.filter((_, i) => i % 2));
     this.stamp(this.shapes.tall, standing.filter((_, i) => !(i % 2)));
     this.stamp(model('stump').geo, this.trees.slice(trees));
-    this.stamp(disc, standing, shade, ([x, z, s]) => place([x + 0.4, this.height(x, z) + 0.05, z - 0.4], [0, 0, 0], [1.25 * s, 1, 1.1 * s]));
+    this.stamp(disc, standing, shade, ([x, z, s]) => place([x + 0.4, this.height(x + 0.4, z - 0.4) + 0.06, z - 0.4], this.slope(x + 0.4, z - 0.4), [1.25 * s, 1, 1.1 * s]));
     this.grass = this.stamp(this.shapes.grass, scatter(5, Math.round(280 * (1 - wear * 0.75)), (x, z) => !inCamp(x, z) && !byCreek(x, z, 3), 0.8, 1.5));
     this.stamp(this.shapes.rock, [...scatter(8, 26, (x, z) => !inCamp(x, z) && !onRoad(x, z, 1.6), 0.6, 1.3), ...scatter(9, 16, (x, z) => abs(abs(z - creekAt(x)) - 2.3) < 0.3, 0.7, 1.2)]);
 

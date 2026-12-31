@@ -393,9 +393,9 @@ export class Play {
     const who = this.staff.filter((w) => w.reach && hypot(w.at[0] - you.x, w.at[1] - you.z) < w.reach).sort((a, b) => hypot(a.at[0] - you.x, a.at[1] - you.z) - hypot(b.at[0] - you.x, b.at[1] - you.z))[0];
     if (who) return this.business(who) ?? ['Talk', () => this.chat(who)];
     if (this.swing.near(you) && !this.danger) return ['Swing on the rope', () => this.swingOn()];
-    if (this.steed.near(you) && !this.danger) return ['Ride your horse', () => this.getOn()];
+    if (this.steed.near(you) && !this.danger) return [`Ride ${game.s.names.horse ?? 'your horse'}`, () => this.getOn()];
     if (!this.danger && hypot(you.x - HOME.x, you.z - HOME.z) < [1.9, 2.8, 2.9, 3.2][game.s.home]) return ['Your camp', () => this.camp()];
-    if (this.still > 1 && this.clock > (this.patted ?? 0) && !this.danger && hypot(this.dog.x - you.x, this.dog.z - you.z) < 2.6) return ['Pat your dog', () => this.pat()];
+    if (this.still > 1 && this.clock > (this.patted ?? 0) && !this.danger && hypot(this.dog.x - you.x, this.dog.z - you.z) < 2.6) return [`Pat ${game.s.names.dog ?? 'your dog'}`, () => (game.s.names.dog ? this.pat() : this.christen('dog', 'What will you call your dog?', () => this.pat()))];
     return null;
   }
   pat() {

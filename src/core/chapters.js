@@ -24,7 +24,7 @@ export const CHAPTERS = [
       { id: 'first-sale', to: 'keeper', on: 'sale', text: 'Sell it at the general store', hint: 'Take your gold to the general store' },
       { id: 'meal', to: 'keeper', on: 'meal', cost: 6, text: 'Buy something to eat', hint: 'Digging is hungry work. Buy food at the general store' },
       { id: 'steel', to: 'smith', on: 'steel', cost: STEEL, text: 'Put new steel on your shovel', hint: 'Ask the shovel maker for new steel' },
-      { id: 'first-find', on: 'find', text: 'Dig up something buried', hint: 'Pat your dog, and it will sniff out something buried' },
+      { id: 'first-find', on: 'find', text: 'Dig up something buried', hint: 'Pat your dog to sniff out something buried' },
     ],
     valley: { trees: 46, tents: 1, windlasses: 0, sheep: 5, wear: 0, mud: 0, store: 'store', smith: 'smith' },
   },

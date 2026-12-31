@@ -7,6 +7,7 @@ import { WARES } from '../core/wares.js';
 import { Descent } from './descent.js';
 import { Ride } from './ride.js';
 import { SCALES } from '../core/scales.js';
+import { NAMES } from '../core/names.js';
 import { MONEY } from '../core/words.js';
 import { HOMES, HORSE, HORSE_FROM } from '../core/home.js';
 import { money, ounces, spoken } from '../core/money.js';
@@ -48,11 +49,14 @@ export const dealings = {
           this.steed.show(true);
           play('cheer');
           bump('cash');
-          banner('Your own horse!', 'Stand beside it and press E to ride'.replace('press E', matchMedia('(pointer: coarse)').matches ? 'tap the button' : 'press E'));
+          this.christen('horse', 'Your own horse! What will you call it?', (name) => banner(`${name} is yours!`, `Stand beside ${name} and ${matchMedia('(pointer: coarse)').matches ? 'tap the button' : 'press E'} to ride`));
         }, { note: 'Ride fast and jump high', off: s.pence < HORSE }]] : []),
         ['Not now'],
       ],
     });
+  },
+  christen(pet, title, then) { // choose a name
+    this.cards.show({ kind: 'menu names', title, text: '', buttons: NAMES[pet].map((name) => [name, () => { this.game.name(pet, name); then(name); }]) });
   },
   recruit(who) { // off they go to the claim, to wait for you there
     this.say(who.body, 'Count me in! See you at the red flag.');

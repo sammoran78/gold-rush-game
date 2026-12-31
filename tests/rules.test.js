@@ -362,3 +362,10 @@ test('you can vote in 1855, once, and only with a miner’s right', () => {
   assert.equal(g.s.rule, 'big');
   assert.ok(g.s.diary.some((d) => d.id === 'big'));
 });
+
+test('once your dog has a name, the hints use it', () => {
+  const g = new Game();
+  assert.equal(g.hint, 'Follow your dog and dig where it barks');
+  g.name('dog', 'Biscuit');
+  assert.equal(g.hint, 'Follow Biscuit and dig where it barks');
+});

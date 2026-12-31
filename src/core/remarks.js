@@ -1,5 +1,5 @@
 // What people call out as you pass, depending on how you are getting on. Lines are invented.
-// Each entry: [when, what they say]. `g` is the game and `p` is what is happening around you.
+// Each entry: [when, what they say], which can be worked out from the game. `g` is the game and `p` is what is happening around you.
 import { HORSE, HORSE_FROM } from './home.js';
 
 export const REMARKS = [
@@ -13,7 +13,7 @@ export const REMARKS = [
   [(g) => g.s.home >= 3, 'I saw your cottage. Very grand!'],
   [(g) => g.s.home === 2, 'A hut of your own! You’re going up in the world.'],
   [(g) => g.s.health < 75, 'All that mutton is doing you no good. Try some greens.'],
-  [(g) => g.s.horse, 'That’s a fine horse! What do you call it?'],
+  [(g) => g.s.horse, (g) => (g.s.names.horse ? `That’s a fine horse! ${g.s.names.horse}, is it?` : 'That’s a fine horse!')],
   [(g) => g.year >= HORSE_FROM && !g.s.horse && g.s.pence >= HORSE, 'You could buy a horse with that much money. Ask around at your camp.'],
   [(g) => g.year >= 1855, 'The coach wants a driver. Know anything about horses?'],
   [(g) => g.year <= 1852 && g.yabbies && g.s.energy < 60, 'Hungry? There are yabbies in the creek. Jump on one!'],
@@ -24,4 +24,4 @@ export const REMARKS = [
   [(g, p) => p.dusk, 'Nearly dark. Time to put the billy on.'],
   [(g) => g.s.found >= 100, 'They say you’ve found an ounce already!'],
 ];
-export const remarks = (game, around, used) => REMARKS.map(([when, text]) => (!used.has(text) && when(game, around) ? text : null)).filter(Boolean);
+export const remarks = (game, around, used) => REMARKS.map(([when, text]) => { const line = typeof text === 'function' ? text(game) : text; return !used.has(line) && when(game, around) ? line : null; }).filter(Boolean);
