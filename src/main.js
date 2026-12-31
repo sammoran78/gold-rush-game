@@ -17,7 +17,7 @@ import { Input } from './ui/input.js';
 import { Effects } from './ui/effects.js';
 import { FollowCamera } from './ui/camera.js';
 import { Cards } from './ui/cards.js';
-import { drawHud } from './ui/hud.js';
+import { drawHud, foldGoals } from './ui/hud.js';
 import { wake, doze, setMuted } from './ui/sound.js';
 import { music } from './ui/music.js';
 import { snap, photo, forget } from './ui/album.js';
@@ -178,6 +178,7 @@ function frame(ms) {
     const scene = play.trip ?? [play.evening, play.oath].find((s) => s.on);
     if (scene) scene.look(view.camera, dt); else view.move(dt, play.you, !!play.panning || play.dog.happy > 0.3);
     drawPanels();
+    if (!cards.now) foldGoals(dt, play.still ?? 0);
     bush(dt, { night: valley.night, dusk: play.day > 0.68 || play.day < 0.08, trees: valley.standing.length / 46, creek: Math.max(0, 1 - Math.abs(play.you.z - creekAt(play.you.x)) / 9), clean: play.game.year < 1854, on: sound < 2 && !cards.now && !play.trip && !play.evening.on && !play.chased && play.weather.much < 0.3 });
     music({ chased: (play.trip ? play.trip.music.chased : play.chased) && !cards.now, creek: play.trip ? 0 : Math.max(play.weather.much * 1.5, 1 - Math.abs(play.you.z - creekAt(play.you.x)) / 11), dusk: play.day > 0.78, on: sound === 0 && !play.evening.on, quiet: !!cards.now });
   } else scenery(clock);

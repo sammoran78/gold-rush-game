@@ -3,6 +3,8 @@ import { money, ounces } from '../core/money.js';
 import { findsIn } from '../core/finds.js';
 
 const SHOWN = 3; // goals on screen at once
+const READ = 9; // seconds a changed list stays open
+let listed = '', openFor = READ;
 const $ = (id) => document.getElementById(id);
 export const bump = (id) => $(id).animate([{ transform: 'scale(1.35)' }, { transform: 'none' }], { duration: 260, easing: 'ease-out' });
 
@@ -33,8 +35,16 @@ export function drawHud(game, { danger, message, stayed }) {
     if (g.on === 'gold' && !g.done && g.have) li.append(` (${(g.have / 100).toFixed(2)})`);
     return li;
   }), Object.assign(document.createElement('li'), { className: 'extra', textContent: `Buried finds: ${findsIn(game.year).length - game.buried.length} of ${findsIn(game.year).length}` }));
+  const list = goals.map((g) => `${g.id}${g.have}${g.done}`).join();
+  if (list !== listed) { listed = list; openFor = READ; }
   $('hint').textContent = message ?? game.hint;
   $('hint').classList.toggle('danger', danger);
+}
+
+/** Shows every goal after a change or while you stand still, and only the next one while you are busy, so more of the valley is in view. */
+export function foldGoals(dt, still) {
+  openFor -= dt;
+  $('goals').classList.toggle('folded', openFor < 0 && still < 2.5);
 }
 
 export function banner(big, small) {
