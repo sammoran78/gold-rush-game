@@ -122,7 +122,8 @@ export class Play {
     you.person.stand.position.copy(you.at);
     you.at = you.person.stand.position;
     this.hunt.w.you = this.gang.w.you = you.at;
-    valley.scene.remove(old.stand, old.shadow);
+    valley.scene.remove(old.stand);
+    if (old.shadow) valley.drop(old.shadow);
     old.skin.geometry.dispose();
     this.dog.bandana.visible = this.game.owns('bandana');
   }

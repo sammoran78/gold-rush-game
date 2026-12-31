@@ -102,7 +102,7 @@ export class Valley {
     this.water = makeWater();
     this.now = null;
     this.shadows = []; // of things that move, drawn together
-    this.dark = new THREE.InstancedMesh(disc, shade, 48);
+    this.dark = new THREE.InstancedMesh(disc, shade, 64);
     this.dark.frustumCulled = false;
     const [sky, hills, clouds] = makeSky();
     this.sky = sky;
