@@ -8,7 +8,7 @@ export const REMARKS = [
   [(g, p) => p.wet, 'Good digging weather, this. Soft as butter.'],
   [(g) => g.s.specks >= 40, 'That’s a heavy purse. Keep it out of sight!'],
   [(g) => g.year === 1854 && !g.s.licence, 'Have you got your paper? They’re checking today.'],
-  [(g) => g.needsLicence, 'Ten days without gold, and they still want the licence money!'],
+  [(g) => g.needsLicence, 'Days without gold, and they still want the licence money!'],
   [(g) => g.s.wearing.hat === 'top', 'Ooh, look at the fancy hat!'],
   [(g) => g.s.wearing.dog, 'What a smart dog you have.'],
   [(g) => g.s.home >= 3, 'I saw your cottage. Very grand!'],

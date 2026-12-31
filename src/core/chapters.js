@@ -9,9 +9,9 @@ import { POUND, SHILLING } from './money.js';
 export const STEEL = 2.5 * SHILLING; // sourced: 2s 6d a tool point in 1852
 export const CRADLE = 10 * SHILLING; // made up for play
 export const RIGHT = POUND;
-// Sourced: 30s a month from September 1851, about a shilling a day, and £1 a month by 1854. The licence reached Ballarat
-// around 21 September 1851. Charging 10s for the days left in that month is made up for play.
-export const LICENCE = { 1851: 10 * SHILLING, 1852: 30 * SHILLING, 1853: 30 * SHILLING, 1854: POUND };
+// Sourced: 30s a month from September 1851, and £1 a month by 1854. The licence reached Ballarat around 21 September 1851.
+// The Argus of 25 September 1851 says diggers paid half a month's licence for nine days' work, so that is 15s.
+export const LICENCE = { 1851: 15 * SHILLING, 1852: 30 * SHILLING, 1853: 30 * SHILLING, 1854: POUND };
 export const LICENCE_SOURCE = ['Australian National Dictionary Centre', 'https://history.cass.anu.edu.au/centres/andc/licensing-system'];
 const licence = (year, text) => ({ id: `licence-${year}`, to: 'officer', on: 'licence', cost: LICENCE[year], text, hint: 'Pay for your licence at the commissioner’s tent' });
 
@@ -30,7 +30,7 @@ export const CHAPTERS = [
       { id: 'first-sale', to: 'keeper', on: 'sale', text: 'Sell it at the general store', hint: 'Take your gold to the general store' },
       { id: 'meal', to: 'keeper', on: 'meal', cost: 6, text: 'Buy something to eat', hint: 'Digging is hungry work. Buy food at the general store' },
       { id: 'steel', to: 'smith', on: 'steel', cost: STEEL, text: 'Put new steel on your shovel', hint: 'Ask the shovel maker for new steel' },
-      licence(1851, 'Pay 10 shillings for a gold licence'),
+      licence(1851, 'Pay 15 shillings for a gold licence'),
       { id: 'first-find', on: 'find', text: 'Dig up something buried', hint: 'Pat your dog to sniff out something buried' },
     ],
     valley: { trees: 46, tents: 1, windlasses: 0, sheep: 5, wear: 0, mud: 0, store: 'store', smith: 'smith' },

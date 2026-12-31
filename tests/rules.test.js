@@ -390,14 +390,14 @@ test('people who walk about never crowd anyone else', () => {
 });
 
 test('the licence comes in during 1851, costs what it did, and runs out every year', () => {
-  assert.deepEqual([1851, 1852, 1853, 1854, 1855].map((y) => Game.at(y).licenceFee), [120, 360, 360, 240, 0]);
+  assert.deepEqual([1851, 1852, 1853, 1854, 1855].map((y) => Game.at(y).licenceFee), [180, 360, 360, 240, 0]);
   const g = new Game();
   assert.ok(!g.needsLicence, 'nobody asks before you have found your feet');
   for (const id of ['first-gold', 'first-sale', 'meal', 'steel']) g.s.progress[id] = 99;
   assert.ok(g.needsLicence);
-  g.s.pence = 119;
+  g.s.pence = 179;
   assert.ok(!g.buyLicence());
-  g.s.pence = 130;
+  g.s.pence = 190;
   assert.ok(g.buyLicence());
   assert.equal(g.s.pence, 10);
   assert.ok(!g.wants('licence') && !g.needsLicence);

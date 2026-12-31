@@ -20,7 +20,7 @@ export const EVENING = 0.6; // when you can turn in for the night
 
 // What the licence costs you, year by year
 const PAPER = {
-  1851: 'This pays for the last days of September. From now on, it’s 30 shillings a month, whether you find gold or not. Many diggers are angry, because some have found nothing.',
+  1851: 'You paid for half a month, but only about nine days of September are left. After that, it’s 30 shillings a month, whether you find gold or not. Many diggers are angry.',
   1852: 'Your old licence ran out, so that’s another 30 shillings for one month. A digger who finds nothing pays just as much as one who strikes it rich.',
   1853: 'Another 30 shillings for another month. Diggers without a licence can be fined or locked up, and many want the price cut.',
   1854: 'It now costs £1 for one month. You pay the same whether you find gold or not, and you still can’t vote.',
