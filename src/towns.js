@@ -18,6 +18,7 @@ const digger = {
 export const towns = {
   1851: {
     wear: 0,
+    heaps: [[5.6, -1.4, 0.7]],
     hud: { gold: '0.12 oz', cash: '£1 4s', licence: '3 weeks left', sun: 0.22, time: 'Morning' },
     task: 'Find three specks of gold in the creek', done: '1 of 3',
     licence: { sum: 'one pound ten shillings', to: '1851', cost: '30 shillings' },
@@ -41,6 +42,7 @@ export const towns = {
   },
   1853: {
     wear: 1,
+    heaps: [[-9.5, 2.3, 1.2], [5.4, -1.5, 0.9], [-1, 8, 1.3], [9.6, 4.4, 1.3], [2.4, 7.4, 1], [-13, 11, 1.4]],
     hud: { gold: '1.42 oz', cash: '£2 10s 6d', licence: '5 days left', sun: 0.55, time: 'Afternoon' },
     task: 'Sell your gold at the general store', done: '',
     licence: { sum: 'one pound ten shillings', to: '1853', cost: '30 shillings' },
@@ -68,6 +70,7 @@ export const towns = {
   },
   1854: {
     wear: 2,
+    heaps: [[-9.5, 2.3, 1.2], [5.4, -1.5, 0.9], [-1, 7.8, 1.3], [9.4, 4.2, 1.3], [1.2, 7.4, 1.1], [5.5, 5.8, 1.3], [-9.2, 6.4, 1.2], [13, 5, 1.3], [-6.6, 1.3, 0.8]],
     hud: { gold: '0.60 oz', cash: '£1 2s', licence: '1 day left', low: true, sun: 0.8, time: 'Late afternoon' },
     task: 'Renew your licence before the next hunt', done: '',
     licence: { sum: 'one pound', to: '1854', cost: '£1' },

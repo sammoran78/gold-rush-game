@@ -1,40 +1,9 @@
 // Toon-shaded 3D people, built from simple shapes and posed in code.
 import * as THREE from 'three';
-import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import { V, part, mesh, cyl, ball, box, cap } from './shapes.js';
 
-const ramp = new THREE.DataTexture(new Uint8Array([105, 185, 255]), 3, 1, THREE.RedFormat);
-ramp.minFilter = ramp.magFilter = THREE.NearestFilter;
-ramp.needsUpdate = true;
-const toon = new THREE.MeshToonMaterial({ vertexColors: true, gradientMap: ramp });
-
-const V = (x, y, z) => new THREE.Vector3(x, y, z);
 const DOWN = V(0, -1, 0);
 const { sin, cos, max, min, PI } = Math;
-
-// [geometry, colour, position, rotation, scale]
-function part(geo, color, p = [0, 0, 0], r = [0, 0, 0], s = [1, 1, 1]) {
-  const g = geo.index ? geo.toNonIndexed() : geo.clone();
-  g.deleteAttribute('uv');
-  g.applyMatrix4(
-    new THREE.Matrix4().compose(V(...p), new THREE.Quaternion().setFromEuler(new THREE.Euler(...r)), V(...s)),
-  );
-  const c = new THREE.Color(color);
-  const a = new Float32Array(g.attributes.position.count * 3);
-  for (let i = 0; i < a.length; i += 3) c.toArray(a, i);
-  g.setAttribute('color', new THREE.BufferAttribute(a, 3));
-  return g;
-}
-
-function mesh(parts) {
-  const geo = mergeGeometries(parts);
-  return new THREE.Mesh(geo, toon);
-}
-
-const cyl = (a, b, h, n = 14) => new THREE.CylinderGeometry(a, b, h, n);
-const ball = (r) => new THREE.SphereGeometry(r, 16, 12);
-const box = (x, y, z) => new THREE.BoxGeometry(x, y, z);
-const cap = (r, h) => new THREE.CapsuleGeometry(r, h, 4, 12);
-
 const THIGH = 0.36, SHIN = 0.4, UPPER = 0.27, FORE = 0.27, STAND = THIGH + SHIN + 0.04;
 const WOOD = '#9a6a3c', STEEL = '#8d979a';
 

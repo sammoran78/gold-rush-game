@@ -4,7 +4,8 @@ import '@fontsource/rokkitt/latin-700.css';
 import '@fontsource/im-fell-english/latin-400.css';
 import '@fontsource/caveat/latin-600.css';
 import { Person } from './character.js';
-import { ground, cutout, creekZ, HALF, WORLD } from './paint.js';
+import { ground, creekZ, HALF } from './paint.js';
+import { landscape, model, scatter } from './world.js';
 import { towns } from './towns.js';
 
 await Promise.all(['500', '700'].map((w) => document.fonts.load(`${w} 20px Rokkitt`)));
@@ -14,20 +15,46 @@ const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const renderer = new THREE.WebGLRenderer({ canvas: $('view'), antialias: true });
 const scene = new THREE.Scene();
 scene.background = new THREE.Color('#8b8a4c');
-scene.add(new THREE.HemisphereLight('#fff3dc', '#b98d78', 1.5));
-const sun = new THREE.DirectionalLight('#fff0cf', 2.4);
-sun.position.set(-5, 8, 6);
-scene.add(sun);
 
 // A flat, no-perspective camera looking down at 45 degrees.
 const camera = new THREE.OrthographicCamera(-1, 1, 1, -1, 1, 80);
 const focus = new THREE.Vector3(0.6, 0, -1);
 let viewH = 8.6, viewW = 15;
 
-const land = new THREE.Mesh(
-  new THREE.PlaneGeometry(WORLD.w, WORLD.d).rotateX(-Math.PI / 2),
-  new THREE.MeshBasicMaterial(),
-);
+// Shadows of things that never move are drawn once per visit into a picture laid on the ground.
+const caster = new THREE.DirectionalLight('#fff', 1);
+caster.position.set(-12, 17, 2);
+caster.castShadow = true;
+caster.shadow.mapSize.set(2048, 2048);
+Object.assign(caster.shadow.camera, { left: -19, right: 19, top: 15, bottom: -15, near: 1, far: 50 });
+caster.visible = false;
+scene.add(caster);
+renderer.shadowMap.autoUpdate = false;
+const baked = new THREE.WebGLRenderTarget(2048, 1536);
+const catcher = new THREE.ShadowMaterial({ opacity: 0.32 });
+const shadowSheet = new THREE.Mesh(new THREE.PlaneGeometry(40, 30).rotateX(-Math.PI / 2).translate(0, 0.008, 0), catcher);
+shadowSheet.receiveShadow = true;
+shadowSheet.visible = false;
+scene.add(shadowSheet);
+const above = new THREE.OrthographicCamera(-20, 20, 15, -15, 0.001, 0.025); // sees only a sliver at ground level
+above.position.y = 0.03;
+above.rotation.x = -Math.PI / 2;
+function bakeShadows() {
+  const back = scene.background;
+  scene.background = null;
+  caster.visible = renderer.shadowMap.enabled = renderer.shadowMap.needsUpdate = true;
+  shadowSheet.visible = true;
+  renderer.setRenderTarget(baked);
+  renderer.setClearColor(0, 0);
+  renderer.clear();
+  renderer.render(scene, above);
+  renderer.setRenderTarget(null);
+  shadowSheet.visible = false;
+  caster.visible = renderer.shadowMap.enabled = false;
+  scene.background = back;
+}
+
+const { land, setGround } = landscape(baked.texture);
 scene.add(land);
 let town = new THREE.Group(); // everything that changes with the year
 
@@ -43,15 +70,14 @@ function shadow(x, z, rx, rz) {
 
 const cards = [], solid = [];
 function put(name, x, z, r = 0, scale = 1) {
-  const m = cutout(name);
-  m.position.set(x, 0, z);
+  const m = model(name);
+  const deep = m.userData.deep ?? 0; // buildings stand back from the spot named in the layout
+  m.position.set(x, 0, z - deep);
   m.scale.setScalar(scale);
+  m.castShadow = true;
   town.add(m);
   cards.push(m);
-  if (r) {
-    shadow(x + 0.1, z - 0.1, r * 1.08, Math.min(r * 0.45, 0.55));
-    solid.push({ x, z, rx: r, rz: Math.min(r, 0.75) });
-  }
+  if (r) solid.push({ x, z: z - deep, rx: r, rz: deep ? deep + 0.35 : Math.min(r, 0.75) });
 }
 
 // Ripples drifting down the creek.
@@ -88,17 +114,16 @@ function visit(y) {
   town = new THREE.Group();
   scene.add(town);
   cards.length = solid.length = people.length = 0;
-  land.material.map = grounds[y] ??= ground(now.wear);
-  land.material.needsUpdate = true;
+  setGround(grounds[y] ??= ground(now.wear));
   scene.background.set(['#87894a', '#a88a52', '#c08a5a'][now.wear]);
   for (const p of now.props) put(...p);
   for (const [n, x, z, s] of now.trees) put(n, x, z, 0.4, s);
-  for (const [x, z] of now.stumps) put('stump', x, z, 0.32);
-  for (let i = 0; i < [90, 46, 16][now.wear]; i++) {
-    const x = ((i * 7.31) % 32) - 16, z = ((i * 4.77) % 18) - 9, off = z - creekZ(x);
-    if (Math.abs(off) > HALF + 0.5 && !(off < -3.2 && off > -5.4)) put('tuft', x, z, 0, 0.8 + (i % 4) * 0.12);
-  }
-  for (const x of [-13, -8.4, -5.8, 2.9, 5.1, 9.6, 13]) put('rock', x, creekZ(x) + (x % 2 > 0 ? -1.1 : 1.15), 0, 0.9);
+  for (const [x, z] of now.stumps) solid.push({ x, z, rx: 0.32, rz: 0.32 });
+  for (const [x, z, r] of now.heaps) solid.push({ x, z, rx: r * 0.95, rz: r * 0.7 });
+  const small = scatter(now); // stumps, heaps, grass and rocks share one mesh
+  small.castShadow = true;
+  town.add(small);
+  bakeShadows();
   for (const p of now.people) cast(...p);
   player = cast({ player: true, shirt: '#c8402f', trousers: '#4d6379', skin: '#e2a57c', hair: '#6b3f24', hat: '#8a6238', scarf: '#e0b84f', carry: 'pan', size: 1.08 }, at.x, at.z, 0.5);
   if (blocked(at.x, at.z)) player.stand.position.set(0.5, 0, -0.6);
@@ -240,8 +265,8 @@ function showHud() {
 }
 
 function drawMap() {
-  const c = $('map'), g = c.getContext('2d'), src = land.material.map.image;
-  const sx = (x) => ((x + 14.5) / 29) * c.width, sy = (z) => ((z + 8.2) / 17) * c.height, k = src.width / WORLD.w;
+  const c = $('map'), g = c.getContext('2d'), src = grounds[year].image;
+  const sx = (x) => ((x + 14.5) / 29) * c.width, sy = (z) => ((z + 8.2) / 17) * c.height, k = src.width / 40;
   g.drawImage(src, (20 - 14.5) * k, (15 - 8.2) * k, 29 * k, 17 * k, 0, 0, c.width, c.height);
   g.fillStyle = 'rgba(244,232,202,.35)';
   g.fillRect(0, 0, c.width, c.height);
@@ -345,7 +370,7 @@ function frame(ms) {
   for (const r of ripples) {
     const { off, k, len } = r.userData, u = (k + (reduced ? 0 : tick * 0.022)) % 1, x = 17 - u * 34;
     const slope = (creekZ(x + 0.2) - creekZ(x - 0.2)) / 0.4;
-    r.position.set(x, 0.015, creekZ(x) + off);
+    r.position.set(x, -0.2, creekZ(x) + off + 0.08);
     r.rotation.y = -Math.atan(slope);
     r.scale.x = len * (0.8 + 0.4 * Math.sin(tick * 2 + k * 9));
     r.material.opacity = 0.35 + 0.35 * Math.sin(tick * 1.4 + k * 20);
@@ -354,7 +379,10 @@ function frame(ms) {
   const p = player.stand.position;
   for (const c of cards) { // see through whatever the player walks behind
     const { w, h } = c.userData, hidden = h > 1.5 && p.z < c.position.z && c.position.z - p.z < h * 1.3 && Math.abs(p.x - c.position.x) < w * 0.45;
-    c.material.opacity += ((hidden ? 0.35 : 1) - c.material.opacity) * Math.min(1, dt * 8);
+    const o = c.material.opacity + ((hidden ? 0.3 : 1) - c.material.opacity) * Math.min(1, dt * 8);
+    c.material.uniforms.opacity.value = c.material.opacity = o > 0.99 ? 1 : o;
+    if (c.material.transparent !== o <= 0.99) { c.material.transparent = o <= 0.99; c.material.needsUpdate = true; }
+    if (c.children[0]) c.children[0].material.opacity = c.material.opacity;
   }
 
   const mx = Math.max(0, 17 - viewW / 2);
@@ -400,4 +428,4 @@ function frame(ms) {
 }
 visit(1854);
 requestAnimationFrame(frame);
-if (import.meta.env.DEV || location.hash === '#test') window.test = { visit, walkTo, greet: (i) => greet(people.filter((p) => p.o.says)[i]), at: () => player.stand.position.toArray() };
+if (import.meta.env.DEV || location.hash === '#test') window.test = { visit, walkTo, greet: (i) => greet(people.filter((p) => p.o.says)[i]), info: () => ({ ...renderer.info.render }), at: () => player.stand.position.toArray() };
