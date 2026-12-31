@@ -9,7 +9,7 @@ export const FOODS = {
 };
 export const FULL = 100, WEAKEST = 40; // the most energy anyone can hold, and the least a bad diet leaves you
 export const RESTED = 70; // the least you start a new chapter with
-export const DIG = 4, DIG_STEEL = 2.5; // energy for one shovelful
+export const DIG = 4, DIG_STEEL = 2.5, DIG_FIRST = 2.8; // energy for one shovelful, and in 1851 while you are learning
 export const HUNGER = 0.1; // energy lost each second just from living
 export const HUNGRY = 36; // below this you slow down
 export const STARVE = 60; // seconds from no energy to passing out

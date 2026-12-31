@@ -157,11 +157,9 @@ test('progress is saved, and a damaged save is ignored', () => {
 });
 
 test('digging uses energy, and with none left you cannot dig', () => {
-  const g = new Game();
-  let swings = 0;
-  while (g.work()) swings++;
-  assert.equal(swings, 25);
-  assert.equal(g.s.starving, STARVE);
+  const swings = (g) => { let n = 0; while (g.work()) n++; assert.equal(g.s.starving, STARVE); return n; };
+  assert.equal(swings(new Game()), 36); // easier while you are learning
+  assert.equal(swings(new Game({ chapter: 1, steel: false })), 25);
 });
 
 test('starving ends the game unless you eat in time', () => {
@@ -325,4 +323,17 @@ test('your story is written down once, in your own year, and survives saving', (
   const text = story(again.s);
   assert.match(text, /1854: .*\n.*\nMy story: A trooper caught me.*Eureka flag/);
   assert.ok(!text.includes('1855:') && !text.includes('undefined'));
+});
+
+test('the storekeeper gives one free meal, and only to someone with nothing', () => {
+  const g = new Game();
+  g.tire(200);
+  assert.ok(g.kindness);
+  assert.equal(g.next[1], 'keeper');
+  assert.ok(g.acceptHelp());
+  assert.ok(g.s.energy > 0 && g.s.starving === null);
+  g.tire(200);
+  assert.equal(g.acceptHelp(), false);
+  g.tick(61);
+  assert.ok(g.s.over);
 });

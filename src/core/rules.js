@@ -1,7 +1,7 @@
 // The rules of the game, with no graphics, sound or page in them, so they can be tested on their own.
 import { BADGES, badges } from './badges.js';
 import { CHAPTERS, STEEL, CRADLE, LICENCE, RIGHT } from './chapters.js';
-import { FOODS, FULL, WEAKEST, DIG, DIG_STEEL, HUNGER, HUNGRY, STARVE, RESTED } from './food.js';
+import { FOODS, FULL, WEAKEST, DIG, DIG_STEEL, DIG_FIRST, HUNGER, HUNGRY, STARVE, RESTED } from './food.js';
 import { FINDS, findsIn } from './finds.js';
 import { WARES } from './wares.js';
 import { SCALES } from './scales.js';
@@ -18,7 +18,7 @@ const fresh = () => ({
   chapter: 0, load: 0, inLoad: 0, specks: 0, pence: 0, found: 0,
   steel: false, cradle: false, licence: 0, right: false, sent: null, choice: null, finished: false,
   finds: [], stars: {}, diary: [], perfect: 0, dug: 0, owned: [], wearing: {}, home: 0, sales: 0, fines: 0,
-  energy: FULL, health: FULL, starving: null, over: false,
+  energy: FULL, health: FULL, starving: null, over: false, helped: false,
   progress: {}, seen: [],
 });
 const CHEAPEST = Math.min(...Object.values(FOODS).map((f) => f.price));
@@ -142,7 +142,7 @@ export class Game {
   get strength() { return this.hungry ? 0.65 : 1; } // digging
   work() { // one swing of the shovel; false when you have nothing left
     if (this.s.energy <= 0 || this.s.over) return false;
-    this.tire(this.s.steel ? DIG_STEEL : DIG);
+    this.tire(this.s.steel ? DIG_STEEL : this.s.chapter ? DIG : DIG_FIRST);
     return true;
   }
   tire(n) {
@@ -159,6 +159,15 @@ export class Game {
     s.energy = Math.min(s.health, s.energy + f.energy);
     s.starving = null;
     this.track('meal');
+    return true;
+  }
+  // Starving with nothing to sell? The storekeeper gives you one free meal in the whole game.
+  get kindness() { const { s } = this; return s.starving !== null && !s.helped && !s.specks && s.pence < CHEAPEST; }
+  acceptHelp() {
+    if (!this.kindness) return false;
+    Object.assign(this.s, { helped: true, starving: null, energy: 45 });
+    this.did('helped');
+    this.emit('change');
     return true;
   }
   passOut() {
@@ -291,6 +300,7 @@ export class Game {
   get hint() { return this.next[0]; }
   get next() {
     const { s } = this;
+    if (this.kindness) return ['You’re starving! Ask the storekeeper for help', 'keeper'];
     if (this.hungry) {
       if (s.pence >= CHEAPEST) return ['You’re getting hungry. Buy some food', this.year >= 1852 && s.pence >= FOODS.stew.price ? 'gardener' : 'keeper'];
       if (s.specks) return ['You’re getting hungry. Sell your gold and buy food', 'keeper'];

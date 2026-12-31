@@ -22,10 +22,10 @@ export class Race {
     const { play, runner } = this, { you, valley } = play, [x, z] = runner.at;
     this.course = [];
     let from = { x, z };
-    for (let k = 0; k < 200 && this.course.length < FLAGS; k++) { // clear ground, a good run apart
-      const a = random() * PI * 2, d = 9 + random() * 5, p = { x: from.x + sin(a) * d, z: from.z + cos(a) * d };
-      if (hypot(p.x, p.z) > 20 || inCamp(p.x, p.z) || byCreek(p.x, p.z, 4) || valley.solid.some((o) => hypot(o.x - p.x, o.z - p.z) < o.r + 1.4)) continue;
-      if (this.course.some((q) => hypot(q.x - p.x, q.z - p.z) < 7)) continue;
+    for (let k = 0; k < 400 && this.course.length < FLAGS; k++) { // clear ground, a good run apart
+      const a = random() * PI * 2, d = 14 + random() * 7, p = { x: from.x + sin(a) * d, z: from.z + cos(a) * d };
+      if (hypot(p.x, p.z) > 22 || inCamp(p.x, p.z) || byCreek(p.x, p.z, 4) || valley.solid.some((o) => hypot(o.x - p.x, o.z - p.z) < o.r + 1.4)) continue;
+      if (this.course.some((q) => hypot(q.x - p.x, q.z - p.z) < 10)) continue;
       this.course.push((from = p));
     }
     if (this.course.length < FLAGS) return play.say(runner.body, 'Not now, I’m worn out!');

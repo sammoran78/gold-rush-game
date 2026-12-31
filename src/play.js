@@ -111,6 +111,7 @@ export class Play {
   get message() { // overrides the usual hint
     if (this.trip) return this.trip.message;
     if (this.evening.on) return 'Press E or tap in time';
+    if (this.game.kindness && !this.chased) return this.game.hint;
     if (this.game.s.starving !== null && !this.chased) return this.game.s.pence >= FOODS.damper.price ? 'You’re starving! Buy food at the camp' : 'You’re starving! Sell or wash any gold you have, then eat';
     if (this.gang.chasing) return 'Bushrangers! Swerve, or jump and dig to slam them';
     if (this.race.on) return this.race.state === 'ready' ? 'Get ready…' : this.race.mine === 3 ? 'Now back to the start!' : 'Run to the red flag!';
@@ -140,7 +141,7 @@ export class Play {
     this.bow.on = false;
     this.team = 0;
     this.staff = this.cast.filter((w) => here(w, year));
-    for (const w of this.staff) { w.at = CAST.find((c) => c.id === w.id).at; w.body.root.rotation.y = w.at[2]; } // back where they belong
+    for (const w of this.staff) { w.body.action = w.look.action ?? 'idle'; w.at = CAST.find((c) => c.id === w.id).at; w.body.root.rotation.y = w.at[2]; } // back where they belong
     for (const w of this.cast) w.body.stand.visible = w.body.shadow.visible = false;
     for (const w of this.staff) {
       const [x, z, face] = w.at;
@@ -278,6 +279,11 @@ export class Play {
     this.rise = 0;
     this.fx.burst(90, x, this.valley.height(x, z) + 0.6, z, GOLD, { up: 8, out: 3.5, size: 0.12, life: 1.6 });
     this.game.track('nugget');
+    for (const w of this.staff) if (hypot(w.at[0] - x, w.at[1] - z) < 9) w.body.action = 'dance'; // your team go wild
+    for (let i = 1; i < 7; i++) setTimeout(() => { // and gold flies everywhere
+      this.fx.burst(26, x + between(-3, 3), this.valley.height(x, z) + 0.5, z + between(-3, 3), GOLD, { up: 9, out: 2.5, size: 0.11, life: 1.5 });
+      play('speck', i);
+    }, i * 420);
     setTimeout(() => banner('The Welcome Nugget!', '2,217 ounces, shared by 22 miners'), 2600); // let the nugget have its moment first
     this.turnAt = this.clock + 7.5;
   }

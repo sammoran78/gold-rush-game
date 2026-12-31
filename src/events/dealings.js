@@ -80,6 +80,12 @@ export const dealings = {
   },
   business(who) {
     const { game } = this, { s, year } = game;
+    if (who.id === 'keeper' && game.kindness) return ['Ask for help', () => {
+      game.acceptHelp();
+      play('eat');
+      bump('energy');
+      this.say(who.body, 'You poor thing! Eat this. Just this once, mind. Sell me some gold and buy your own next time.');
+    }];
     if (game.hungry && s.specks && who.id === 'keeper') return this.trade(who);
     if (game.hungry && who.sells) return this.food(who);
     if (who.signs && game.wants('sign') && !game.seen('sign', who.id)) return ['Ask for a signature', () => { this.say(who.body, who.says[1853]); play('speck', 2); game.track('sign', 1, who.id); }];
