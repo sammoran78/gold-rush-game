@@ -26,6 +26,7 @@ const MOUND = merge([part(ball(0.5, 9), '#7d4a2a', [0, -0.02, 0], [0, 0, 0], [1,
 const between = (a, b) => a + random() * (b - a);
 const ROCK = 1.8; // how deep you can dig before you hit solid rock
 export const ZONE = 0.12; // half the width of the gold band when panning
+const DAY_LENGTH = 260; // seconds from one morning to the next
 const LOADED = 8; // bushrangers want at least this many specks
 
 export class Play {
@@ -81,7 +82,7 @@ export class Play {
     you.at = you.person.stand.position;
     this.hunt.w.you = this.gang.w.you = you.at;
     valley.scene.remove(old.stand, old.shadow);
-    old.stand.traverse((o) => o.geometry?.dispose());
+    old.skin.geometry.dispose();
     this.dog.bandana.visible = this.game.owns('bandana');
   }
   get hidden() { return !this.you.air && this.valley.land.depth(this.you.x, this.you.z) > HIDE && !!this.idle && !this.panning; }
@@ -115,6 +116,7 @@ export class Play {
       valley.solid.push({ x, z, r: 0.45 });
     }
     this.spots.reset(year === 1851 ? { x: 5.6, z: -2.4 } : null);
+    this.day = 0.1;
     this.dog.trail = null;
     this.stayed = false;
     this.buried = game.buried.map((find) => ({ find, ...(this.spots.somewhere() ?? { x: 6, z: 15 }) }));
@@ -284,11 +286,12 @@ export class Play {
     const who = this.staff.filter((w) => w.reach && hypot(w.at[0] - you.x, w.at[1] - you.z) < w.reach).sort((a, b) => hypot(a.at[0] - you.x, a.at[1] - you.z) - hypot(b.at[0] - you.x, b.at[1] - you.z))[0];
     if (who) return this.business(who) ?? ['Talk', () => this.chat(who)];
     if (byCreek(you.x, you.z, 3.4) && game.s.load) return [game.s.cradle ? 'Wash with your cradle' : 'Wash your dirt', () => this.startPan()];
-    if (this.still > 0.7 && !this.danger && hypot(this.dog.x - you.x, this.dog.z - you.z) < 2.6) return ['Pat your dog', () => this.pat()];
+    if (this.still > 1 && this.clock > (this.patted ?? 0) && !this.danger && hypot(this.dog.x - you.x, this.dog.z - you.z) < 2.6) return ['Pat your dog', () => this.pat()];
     return null;
   }
   pat() {
     const { dog, you, fx } = this;
+    this.patted = this.clock + 25;
     dog.happy = 1.8;
     you.face = atan2(dog.x - you.x, dog.z - you.z);
     play('bark');
@@ -493,12 +496,14 @@ export class Play {
     }
     if (this.talk && (this.clock > this.talk.until || hypot(this.talk.body.stand.position.x - you.x, this.talk.body.stand.position.z - you.z) > 4.5)) this.talk = null;
     if (this.hunt.active && this.hidden !== was) this.redraw();
+    this.day = ((this.day ?? 0.1) + dt / DAY_LENGTH) % 1;
     if (this.clock > this.turnAt && !this.chased && !this.panning && !this.talk && this.faintAt === null) this.turnYear();
   }
   pose(t) {
     const { you } = this;
     you.pose(t, this.faintAt !== null ? { action: 'faint', t } : this.panning ? { action: 'pan', t: this.panning.n * 0.32 + t * 0.25 } : this.dog.happy > 0.4 ? { action: 'pat', t } : this.hunt.active && this.hidden ? { action: 'hide', t } : null);
     for (const w of this.staff) if (hypot(w.at[0] - you.x, w.at[1] - you.z) < 24) w.body.pose(t);
+    if (Math.abs(this.day - (this.lit ?? 9)) > 0.002) this.valley.daylight((this.lit = this.day));
     this.dog.pose(t);
     this.pointer.pose(t, you, this.target, (x, z) => this.valley.height(x, z));
     this.hunt.pose(t);

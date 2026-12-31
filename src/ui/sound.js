@@ -1,10 +1,45 @@
 // Small sounds made on the spot, so there are no audio files to download.
 let ctx, noise;
 export let muted = false;
-export const setMuted = (m) => (muted = m);
+export const setMuted = (m) => { muted = m; if (m && water) hum(0); };
 export function wake() {
   ctx ??= new AudioContext();
   if (ctx.state === 'suspended') ctx.resume();
+}
+// For the music: the clock, one note at a set time, and the steady sound of water
+export const audio = () => (muted ? null : ctx);
+export function note(f, at, len, gain, type, to = f) {
+  const o = ctx.createOscillator();
+  o.type = type;
+  o.frequency.setValueAtTime(f, at);
+  if (to !== f) o.frequency.linearRampToValueAtTime(to, at + len);
+  o.connect(env(gain, at, len));
+  o.start(at);
+  o.stop(at + len);
+}
+let water, flow = 0;
+export function hum(gain) {
+  if (!water) {
+    const s = ctx.createBufferSource(), f = ctx.createBiquadFilter();
+    s.buffer = whiteNoise();
+    s.loop = true;
+    f.type = 'bandpass';
+    f.frequency.value = 620;
+    f.Q.value = 0.6;
+    water = ctx.createGain();
+    water.gain.value = 0;
+    s.connect(f).connect(water).connect(ctx.destination);
+    s.start();
+  }
+  if (Math.abs(gain - flow) > 0.004 || (!gain && flow)) water.gain.setTargetAtTime((flow = gain), ctx.currentTime, 0.4);
+}
+function whiteNoise() {
+  if (!noise) {
+    noise = ctx.createBuffer(1, ctx.sampleRate, ctx.sampleRate);
+    const d = noise.getChannelData(0);
+    for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+  }
+  return noise;
 }
 function env(gain, at, len) {
   const g = ctx.createGain();
@@ -23,13 +58,8 @@ function tone(f0, f1, len, gain = 0.12, wait = 0, type = 'triangle') {
   o.stop(t + len);
 }
 function hiss(freq, len, gain, q = 1) {
-  if (!noise) {
-    noise = ctx.createBuffer(1, ctx.sampleRate, ctx.sampleRate);
-    const d = noise.getChannelData(0);
-    for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
-  }
   const t = ctx.currentTime, s = ctx.createBufferSource(), f = ctx.createBiquadFilter();
-  s.buffer = noise;
+  s.buffer = whiteNoise();
   f.type = 'bandpass';
   f.frequency.value = freq * (0.85 + Math.random() * 0.3);
   f.Q.value = q;

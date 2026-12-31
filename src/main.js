@@ -15,7 +15,9 @@ import { Effects } from './ui/effects.js';
 import { FollowCamera } from './ui/camera.js';
 import { Cards } from './ui/cards.js';
 import { drawHud } from './ui/hud.js';
-import { wake, setMuted, muted } from './ui/sound.js';
+import { wake, setMuted } from './ui/sound.js';
+import { music } from './ui/music.js';
+import { creekAt } from './world/terrain.js';
 
 await document.fonts.load('700 20px Rokkitt');
 const $ = (id) => document.getElementById(id);
@@ -74,7 +76,12 @@ $('act').addEventListener('click', () => { wake(); play.offer()?.[1](); });
 $('pan').addEventListener('pointerdown', () => play.swirl());
 $('storyButton').addEventListener('click', () => { if (!cards.now) play.story(); });
 $('onward').addEventListener('click', () => { if (!play.chased) play.goOn(); });
-$('mute').addEventListener('click', () => { setMuted(!muted); $('mute').textContent = muted ? 'Sound off' : 'Sound on'; });
+let sound = 0; // 0 everything, 1 no music, 2 silent
+$('mute').addEventListener('click', () => {
+  sound = (sound + 1) % 3;
+  setMuted(sound === 2);
+  $('mute').textContent = ['Sound on', 'Music off', 'Sound off'][sound];
+});
 
 let sharp = Math.min(devicePixelRatio, 1.5);
 function resize() {
@@ -119,6 +126,7 @@ function frame(ms) {
     if (t !== posed) play.pose((posed = t));
     view.move(dt, play.you, !!play.panning || play.dog.happy > 0.3);
     drawPanels();
+    music({ chased: play.chased && !cards.now, creek: Math.max(0, 1 - Math.abs(play.you.z - creekAt(play.you.x)) / 11), dusk: play.day > 0.78, on: sound === 0, quiet: !!cards.now });
   } else { // look around the valley behind the start screen
     const a = clock * 0.05 + 2.6;
     view.camera.position.set(Math.sin(a) * 13, 5.5, Math.cos(a) * 13);

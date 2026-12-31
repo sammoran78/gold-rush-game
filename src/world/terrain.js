@@ -2,11 +2,37 @@
 import * as THREE from 'three';
 import { toon } from './shapes.js';
 
-export const SIZE = 60, CELL = 0.4, N = SIZE / CELL, HALF = SIZE / 2;
+export const SIZE = 60, CELL = 0.4, N = SIZE / CELL, HALF = SIZE / 2, TILES = 5;
 export const creekAt = (x) => -10 + 2.2 * Math.sin(x * 0.16);
 export const WATER = -0.5, DEEPEST = 1.9;
 const { sin, cos, hypot, min, max } = Math;
-const TONES = ['#c98a55', '#d49a62', '#9fa04f', '#8a9447'].map((t) => new THREE.Color(t));
+
+// A small picture that repeats across the ground: soft blotches in red, tufts and pebbles in green.
+function grain() {
+  const n = 256, c = document.createElement('canvas'), g = c.getContext('2d'), T = Math.PI * 2;
+  c.width = c.height = n;
+  const d = g.createImageData(n, n), waves = [[1, 2, 0.3], [3, -1, 1.7], [2, 4, 4], [5, 2, 2.2], [-4, 5, 0.9], [7, -3, 5], [6, 8, 3.1], [11, 5, 1.2], [-9, 10, 2.6]];
+  for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) {
+    let v = 0;
+    waves.forEach(([a, b, p], i) => (v += Math.sin(((a * x + b * y) / n) * T + p + Math.sin(((b * x) / n) * T + p)) / (1 + i * 0.35)));
+    d.data.set([min(255, max(0, 128 + v * 34)), 0, 0, 255], (y * n + x) * 4);
+  }
+  g.putImageData(d, 0, 0);
+  g.globalCompositeOperation = 'lighter';
+  let seed = 7;
+  const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  g.fillStyle = g.strokeStyle = '#00ff00';
+  g.lineWidth = 1.6;
+  for (let i = 0; i < 90; i++) { // little marks, drawn clear of the edges so they repeat cleanly
+    const x = 6 + rnd() * (n - 14), y = 8 + rnd() * (n - 12);
+    g.beginPath();
+    if (i % 3) { g.moveTo(x, y); g.lineTo(x + 2, y - 5); g.moveTo(x + 3, y); g.lineTo(x + 5, y - 4); g.stroke(); } else { g.ellipse(x, y, 2.4, 1.5, 0, 0, T); g.fill(); }
+  }
+  const t = new THREE.CanvasTexture(c);
+  t.minFilter = THREE.LinearMipmapNearestFilter; // the cheaper kind of blending, which looks the same here
+  t.wrapS = t.wrapT = THREE.RepeatWrapping;
+  return t;
+}
 
 // Where things are in the valley
 export const COACH = { x: 18.5, z: 16.5 }, HILL = { x: 13.5, z: 3.5 };
@@ -33,44 +59,52 @@ export class Terrain {
     const n = (N + 1) ** 2;
     this.first = new Float32Array(n);
     this.h = new Float32Array(n);
-    const pos = new Float32Array(n * 3), color = new Float32Array(n * 3), idx = [];
+    const pos = new Float32Array(n * 3), color = new Float32Array(n * 3), tiles = Array.from({ length: TILES ** 2 }, () => []);
     for (let j = 0; j <= N; j++) for (let i = 0; i <= N; i++) {
       const k = at(i, j), x = i * CELL - HALF, z = j * CELL - HALF, h = wild(x, z);
       this.first[k] = this.h[k] = h;
       pos.set([x, h, z], k * 3);
-      if (i < N && j < N) idx.push(k, at(i, j + 1), at(i + 1, j), at(i + 1, j), at(i, j + 1), at(i + 1, j + 1));
+      if (i < N && j < N) tiles[Math.floor((j * TILES) / N) * TILES + Math.floor((i * TILES) / N)].push(k, at(i, j + 1), at(i + 1, j), at(i + 1, j), at(i, j + 1), at(i + 1, j + 1));
     }
     const g = (this.geo = new THREE.BufferGeometry());
     g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
     g.setAttribute('normal', new THREE.BufferAttribute(new Float32Array(n * 3), 3));
     g.setAttribute('color', new THREE.BufferAttribute(color, 3));
     g.setAttribute('dug', new THREE.BufferAttribute(new Float32Array(n), 1));
-    g.setIndex(idx);
     const m = toon.clone();
-    m.uniforms.fogFar.value = toon.uniforms.fogFar.value;
+    m.uniforms = { ...toon.uniforms, grain: { value: grain() } }; // shares the light with everything else
     m.vertexShader = m.vertexShader.replace('void main() {', 'attribute float dug; varying float deep; varying vec3 w; void main() { deep = dug; w = position;');
     m.fragmentShader = m.fragmentShader
-      .replace('void main() {', `varying float deep; varying vec3 w;
+      .replace('void main() {', `varying float deep; varying vec3 w; uniform sampler2D grain;
         void main() {
-          float e = deep + 0.05 * sin(w.x * 5.0) * sin(w.z * 6.0);
-          vec3 base = c;
+          vec3 g = texture2D(grain, w.xz * 0.085).rgb;
+          float e = deep + (g.r - 0.5) * 0.12, green = c.x + (g.r - 0.5) * 0.55, sharp = 1.0 / (0.03 + far * 0.004);
+          vec3 base = mix(vec3(0.585, 0.254, 0.09), vec3(0.67, 0.323, 0.122), clamp((green - 0.3) * sharp + 0.5, 0.0, 1.0));
+          base = mix(base, vec3(0.42, 0.41, 0.085), clamp((green - 0.5) * sharp + 0.5, 0.0, 1.0));
+          base = mix(base, vec3(0.31, 0.345, 0.07), clamp((green - 0.7) * sharp + 0.5, 0.0, 1.0));
+          base *= 1.0 - g.g * 0.2;
           if (e > 0.1) base = vec3(0.2, 0.075, 0.03);
           if (e > 0.55) base = vec3(0.66, 0.33, 0.075);
-          if (e > 1.1) base = mix(vec3(0.42, 0.37, 0.3), vec3(0.7, 0.62, 0.48), step(0.35, sin(w.x * 17.0) * sin(w.z * 19.0)));`)
+          if (e > 1.1) base = mix(vec3(0.42, 0.37, 0.3), vec3(0.7, 0.62, 0.48), step(0.6, texture2D(grain, w.xz * 0.6).r));`)
       .replace('c * (', 'base * (');
-    this.mesh = new THREE.Mesh(g, m);
+    this.tiles = tiles.map((idx, k) => { // squares that share the same points, so the ones behind you can be skipped
+      const t = new THREE.BufferGeometry(), across = SIZE / TILES;
+      for (const name in g.attributes) t.setAttribute(name, g.attributes[name]);
+      t.setIndex(idx);
+      t.boundingSphere = new THREE.Sphere(new THREE.Vector3(((k % TILES) + 0.5) * across - HALF, 2, (Math.floor(k / TILES) + 0.5) * across - HALF), across * 0.71 + 4);
+      return new THREE.Mesh(t, m);
+    });
   }
 
   // Fill in every hole and repaint the ground. `wear` runs from 0, grassy, to 1, bare earth.
   reset(wear) {
     this.h.set(this.first);
-    const { color } = this.geo.attributes, c = new THREE.Color();
+    const { color } = this.geo.attributes;
     for (let j = 0; j <= N; j++) for (let i = 0; i <= N; i++) {
       const x = i * CELL - HALF, z = j * CELL - HALF;
       const patch = sin(x * 0.45 + sin(z * 0.3) * 2) + cos(z * 0.5 + x * 0.15) + 0.5 * sin(x * 1.7) * sin(z * 1.5) - wear * 1.7;
       const worn = onRoad(x, z, 1.2) || inCamp(x, z, 6) || Math.abs(z - creekAt(x)) < 3.1 + wear;
-      c.copy(TONES[worn ? (patch > 0.4 - wear * 1.7 ? 1 : 0) : patch > 0.5 ? 3 : patch > -0.5 ? 2 : patch > -1.2 ? 1 : 0]);
-      color.setXYZ(at(i, j), c.r, c.g, c.b);
+      color.setX(at(i, j), worn ? 0.22 + 0.05 * patch : min(0.95, max(0.1, 0.62 + patch * 0.17))); // how grassy it is, from 0 to 1
     }
     color.needsUpdate = true;
     this.refresh(0, N, 0, N);

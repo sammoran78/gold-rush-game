@@ -1,6 +1,6 @@
 // Toon-shaded 3D people, built from simple shapes and posed in code.
 import * as THREE from 'three';
-import { V, part, mesh, cyl, ball, box, cap } from '../world/shapes.js';
+import { V, part, mesh, Skin, cyl, ball, box, cap } from '../world/shapes.js';
 
 const DOWN = V(0, -1, 0);
 const { sin, cos, max, min, PI } = Math;
@@ -39,8 +39,7 @@ export class Person {
     this.phase = o.phase ?? 0;
     this.action = o.action ?? 'idle';
     this.root = new THREE.Group();
-    this.stand = new THREE.Group(); // where they are; root is which way they face
-    this.stand.add(this.root);
+    this.stand = new THREE.Group(); // where they are; root is which way they face, and holds the moving parts
     this.hips = new THREE.Group();
     this.torso = new THREE.Group();
     this.head = new THREE.Group();
@@ -50,6 +49,8 @@ export class Person {
     this.head.position.y = 0.6;
     this.build();
     this.root.scale.setScalar(o.size ?? 1);
+    this.skin = new Skin(this.root);
+    this.stand.add(this.skin);
   }
 
   build() {
@@ -144,6 +145,7 @@ export class Person {
     if (!this.props[name]) {
       this.props[name] = props[name]();
       (name === 'cradle' ? this.root : this.torso).add(this.props[name]);
+      this.skin.gather();
     }
     return this.props[name];
   }
@@ -180,6 +182,7 @@ export class Person {
     this.leg(0, 0, 0);
     this.leg(1, 0, 0);
     this[this.action](t);
+    this.skin.settle();
   }
 
   idle(t) {

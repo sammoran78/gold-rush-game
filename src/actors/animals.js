@@ -1,6 +1,6 @@
 // Your dog, who can smell gold and chases bushrangers, and the kangaroos.
 import * as THREE from 'three';
-import { toon, mesh, merge, part, ball, cyl, box, cap } from '../world/shapes.js';
+import { toon, Skin, mesh, merge, part, ball, cyl, box, cap } from '../world/shapes.js';
 import { WATER, inCamp, byCreek } from '../world/terrain.js';
 
 const { sin, cos, max, min, abs, hypot, atan2, random, PI } = Math;
@@ -34,7 +34,9 @@ export class Dog {
     this.bandana.visible = false;
     this.trail = null; // something buried that it is leading you to
     this.g.add(this.head, this.tail, this.bandana);
-    valley.scene.add(this.g);
+    this.skin = new Skin(this.g);
+    this.skin.frustumCulled = false;
+    valley.scene.add(this.skin);
   }
   // foe: a bushranger to chase. seek: whether to lead you to gold.
   move(dt, you, face, spots, { foe, seek }) {
@@ -76,6 +78,7 @@ export class Dog {
     if (this.happy) this.g.rotation.z = sin(t * 9) * 0.12;
     this.head.rotation.x = hop ? -0.4 : sin(t * 2) * 0.06;
     this.shadow.position.set(this.x, ground + 0.05, this.z);
+    this.skin.settle();
   }
 }
 
@@ -93,14 +96,16 @@ export class Kangaroos {
   constructor(valley) {
     this.valley = valley;
     this.all = [[9, 7], [10.6, 8.2], [8.2, 9.4], [-14, 12], [-12.5, 13.4]].map(([x, z], i) => {
-      const g = new THREE.Mesh(rooShape, toon);
+      const g = new THREE.Object3D();
       g.scale.setScalar(i % 2 ? 0.8 : 1.05);
-      valley.scene.add(g);
       return { x, z, g, face: i, t: i * 0.3, fear: 0, shadow: valley.shadow(0.45) };
     });
+    this.herd = new THREE.InstancedMesh(rooShape, toon, this.all.length); // drawn together
+    this.herd.frustumCulled = false;
+    valley.scene.add(this.herd);
   }
   startle(at) { for (const r of this.all) if (hypot(r.x - at.x, r.z - at.z) < 12) { r.fear = 2.2; r.face = atan2(r.x - at.x, r.z - at.z); } }
-  show(n) { this.all.forEach((r, i) => { r.g.visible = r.shadow.visible = i < n; }); }
+  show(n) { this.all.forEach((r, i) => { r.g.visible = r.shadow.visible = i < n; }); this.herd.count = n; }
   move(dt, you) {
     for (const r of this.all) {
       if (!r.g.visible) continue;
@@ -118,6 +123,9 @@ export class Kangaroos {
       r.g.position.set(r.x, ground + (hop ? sin(k * PI) * (r.fear > 0 ? 1.1 : 0.35) : 0), r.z);
       r.g.rotation.set(hop ? cos(k * PI) * -0.28 : 0.12 + sin(r.t * 1.3) * 0.08, r.face, 0, 'YXZ');
       r.shadow.position.set(r.x, ground + 0.04, r.z);
+      r.g.updateMatrix();
     }
+    this.all.forEach((r, i) => this.herd.setMatrixAt(i, r.g.matrix));
+    this.herd.instanceMatrix.needsUpdate = true;
   }
 }

@@ -18,10 +18,18 @@ export const toon = new THREE.ShaderMaterial({
   },
   vertexShader: `
     varying vec3 n; varying vec3 c; varying float far;
+    #ifdef BONES
+      uniform mat4 bones[BONES]; attribute float bone;
+    #endif
     void main() {
       c = color;
       vec4 p = vec4(position, 1.0);
       vec3 m = normal;
+      #ifdef BONES
+        mat4 b = bones[int(bone + 0.5)];
+        p = b * p;
+        m = mat3(b) * m;
+      #endif
       #ifdef USE_INSTANCING
         p = instanceMatrix * p;
         m = mat3(instanceMatrix) * m;
@@ -43,6 +51,43 @@ export const toon = new THREE.ShaderMaterial({
     }`,
 });
 
+// Draws a figure made of moving parts in one go, instead of one part at a time.
+// Pose its groups and meshes as usual (outside the scene), then call `settle` to copy the pose across.
+const BONES = 16;
+export class Skin extends THREE.Mesh {
+  constructor(rig) {
+    const m = toon.clone();
+    m.defines = { BONES };
+    m.uniforms = { ...toon.uniforms, bones: { value: Array.from({ length: BONES }, () => new THREE.Matrix4()) } }; // shares the light with everything else
+    super(new THREE.BufferGeometry(), m);
+    this.rig = rig;
+    this.list = [];
+    this.gather();
+  }
+  gather() { // call again when a part is added
+    this.list = [];
+    this.rig.traverse((o) => { if (o.isMesh) this.list.push(o); });
+    this.geometry.dispose();
+    this.geometry = mergeGeometries(this.list.map((o, i) => {
+      const g = o.geometry.clone();
+      return g.setAttribute('bone', new THREE.BufferAttribute(new Float32Array(g.attributes.position.count).fill(i), 1));
+    }));
+    this.geometry.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, 1, 0), 2);
+  }
+  settle() {
+    this.rig.updateMatrixWorld(true);
+    const { value } = this.material.uniforms.bones;
+    this.list.forEach((o, i) => (o.visible ? value[i].copy(o.matrixWorld) : value[i].makeScale(0, 0, 0)));
+  }
+}
+// The same figure standing still, as one plain shape.
+export function still(rig) {
+  const parts = [];
+  rig.updateMatrixWorld(true);
+  rig.traverse((o) => { if (o.isMesh) parts.push(o.geometry.clone().applyMatrix4(o.matrixWorld)); });
+  return mergeGeometries(parts);
+}
+
 export const V = (x, y, z) => new THREE.Vector3(x, y, z);
 
 export const place = (p = [0, 0, 0], r = [0, 0, 0], s = [1, 1, 1]) =>
@@ -63,10 +108,12 @@ export function part(geo, color, p, r, s) {
 export const merge = (parts) => mergeGeometries(parts);
 export const mesh = (parts, material = toon) => new THREE.Mesh(merge(parts), material);
 
-export const cyl = (a, b, h, n = 14) => new THREE.CylinderGeometry(a, b, h, n);
-export const ball = (r, n = 16) => new THREE.SphereGeometry(r, n, Math.round(n * 0.75));
+// Small things get fewer sides, because nobody can see them.
+const sides = (r) => (r < 0.04 ? 6 : r < 0.1 ? 8 : r < 0.18 ? 10 : 12);
+export const cyl = (a, b, h, n = sides(Math.max(a, b))) => new THREE.CylinderGeometry(a, b, h, n);
+export const ball = (r, n = sides(r)) => new THREE.SphereGeometry(r, n, Math.round(n * 0.75));
 export const box = (x, y, z) => new THREE.BoxGeometry(x, y, z);
-export const cap = (r, h) => new THREE.CapsuleGeometry(r, h, 4, 12);
+export const cap = (r, h) => new THREE.CapsuleGeometry(r, h, 3, 8);
 // A flat outline given some thickness, facing forward from z = 0 back to z = -depth.
 export function slab(points, depth) {
   const s = new THREE.Shape(points.map(([x, y]) => new THREE.Vector2(x, y)));

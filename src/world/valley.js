@@ -1,6 +1,6 @@
 // The valley: land, creek and sky, and the scenery that changes from year to year.
 import * as THREE from 'three';
-import { toon, mesh, merge, part, place, ball } from './shapes.js';
+import { toon, mesh, merge, part, place, ball, still } from './shapes.js';
 import { model, gum, eurekaFlag } from './models.js';
 import { Terrain, creekAt, WATER, COACH, HILL, inCamp, byCreek, onRoad } from './terrain.js';
 import { horse } from '../actors/horse.js';
@@ -12,23 +12,30 @@ const disc = new THREE.CircleGeometry(1, 18).rotateX(-PI / 2);
 function makeSky() {
   const sky = new THREE.Mesh(new THREE.SphereGeometry(140, 20, 12), new THREE.ShaderMaterial({
     side: THREE.BackSide, depthWrite: false,
+    uniforms: { top: { value: new THREE.Color() }, low: { value: new THREE.Color() }, sunAt: { value: new THREE.Vector3(0.35, 0.3, -0.9) } },
     vertexShader: 'varying vec3 p; void main() { p = normalize(position); gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
-    fragmentShader: `varying vec3 p; void main() {
-      vec3 col = mix(vec3(0.92, 0.72, 0.42), vec3(0.2, 0.5, 0.72), smoothstep(-0.02, 0.42, p.y));
-      float s = dot(normalize(p), normalize(vec3(0.35, 0.3, -0.9)));
+    fragmentShader: `uniform vec3 top, low, sunAt; varying vec3 p; void main() {
+      vec3 col = mix(low, top, smoothstep(-0.02, 0.42, p.y));
+      float s = dot(normalize(p), sunAt);
       col = mix(col, vec3(1.0, 0.86, 0.5), smoothstep(0.96, 0.999, s) * 0.6);
       col = mix(col, vec3(1.0, 0.97, 0.82), step(0.9984, s));
       gl_FragColor = vec4(col, 1.0);
       #include <colorspace_fragment>
     }`,
   }));
-  sky.renderOrder = -1;
+  sky.renderOrder = 9; // last, so it only paints what nothing else covers
   const hills = [];
   for (let i = 0; i < 22; i++) {
     const a = (i / 22) * PI * 2, d = 50 + (i % 3) * 8;
     hills.push(part(ball(1, 12), ['#7f8f5a', '#8f9862', '#74875c'][i % 3], [sin(a) * d, -2, cos(a) * d], [0, i, 0], [13 + (i % 4) * 3, 8 + (i % 5) * 2.2, 10]));
   }
-  return [sky, mesh(hills)];
+  const puffs = [];
+  for (let i = 0; i < 11; i++) {
+    const a = (i / 11) * PI * 2 + (i % 3) * 0.2, d = 78 + (i % 4) * 8, y = 24 + (i % 5) * 5, w = 4 + (i % 3) * 1.6;
+    for (const [dx, dy, k] of [[-1.1, 0, 0.75], [0, 0.35, 1.1], [1.15, 0, 0.8], [2, -0.15, 0.5]])
+      puffs.push(part(ball(1, 10), '#fffaf0', [sin(a + (dx * w) / d) * d, y + dy * w, cos(a + (dx * w) / d) * d], [0, a, 0], [w * k * 1.35, w * k * 0.62, w * k]));
+  }
+  return [sky, mesh(hills), mesh(puffs)];
 }
 
 const makeWater = () => new THREE.Mesh(new THREE.PlaneGeometry(70, 12).rotateX(-PI / 2).translate(0, WATER, -10), new THREE.ShaderMaterial({
@@ -46,6 +53,19 @@ const makeWater = () => new THREE.Mesh(new THREE.PlaneGeometry(70, 12).rotateX(-
     #include <colorspace_fragment>
   }`,
 }));
+
+// The light through a day. Each colour can have a strength after it.
+const ink = new THREE.Color();
+const tint = (c) => { const [hex, power = 1] = c.split(' '); return Object.assign(new THREE.Color(hex), { power: +power }); };
+const DAY = [
+  { at: 0, high: 0.2, sun: '#ffe0b0 2.3', sky: '#ffeedd 1.45', earth: '#b98d86 1.45', haze: '#f7dcb4', top: '#5f9fc0', low: '#f8d79c' },
+  { at: 0.2, high: 0.3, sun: '#fff0cf 2.4', sky: '#fff3dc 1.5', earth: '#b98d78 1.5', haze: '#f6dcae', top: '#4f9ac8', low: '#f2dcae' },
+  { at: 0.55, high: 0.3, sun: '#fff0cf 2.4', sky: '#fff3dc 1.5', earth: '#b98d78 1.5', haze: '#f6dcae', top: '#4f9ac8', low: '#f2dcae' },
+  { at: 0.72, high: 0.12, sun: '#ffc98a 2.5', sky: '#ffe0bc 1.4', earth: '#b57f70 1.4', haze: '#f6bd84', top: '#6d8fb4', low: '#fbb46c' },
+  { at: 0.84, high: -0.02, sun: '#b3a4d6 1.9', sky: '#c3bfea 1.5', earth: '#8a78a0 1.4', haze: '#a897c0', top: '#41528c', low: '#ea9a80' },
+  { at: 0.92, high: -0.1, sun: '#b3b0e0 1.8', sky: '#bcc0ee 1.5', earth: '#8a7ea8 1.4', haze: '#a39cc6', top: '#4a5c98', low: '#c99ca4' },
+].map((d) => ({ ...d, ...Object.fromEntries(['sun', 'sky', 'earth', 'haze', 'top', 'low'].map((n) => [n, tint(d[n])])) }));
+DAY.push({ ...DAY[0], at: 1.001 });
 
 // The same seeded numbers every time, so a tree that survives stays where it was.
 function seeded(seed) { return (a, b) => { seed = (seed * 16807) % 2147483647; return a + (seed / 2147483647) * (b - a); }; }
@@ -73,15 +93,32 @@ export class Valley {
     this.solid = []; // round things you can't walk through: { x, z, r }
     this.water = makeWater();
     this.now = null;
-    scene.add(...makeSky(), this.land.mesh, this.water);
+    this.shadows = []; // of things that move, drawn together
+    this.dark = new THREE.InstancedMesh(disc, shade, 48);
+    this.dark.frustumCulled = false;
+    const [sky, hills, clouds] = makeSky();
+    this.sky = sky;
+    this.clouds = clouds;
+    scene.add(sky, hills, clouds, ...this.land.tiles, this.water, this.dark);
+    this.daylight(0.1);
     this.trees = scatter(11, 46, (x, z) => free(x, z, 3.4) && hypot(x, z - 3) > 5 && clearOf(TENTS, x, z, 2.8) && clearOf(WINDLASSES, x, z, 2.6), 1.15, 1.8);
     // Fell trees nearest the camp first.
     this.trees.sort((a, b) => hypot(b[0] + 3, b[1]) - hypot(a[0] + 3, a[1]));
-    this.shapes = { gum: merge(gum(false, 9, 1.75)), tall: merge(gum(true, 9, 1.75)) };
-    this.shapes.grass = merge([-0.6, -0.25, 0.1, 0.45].map((a, k) => part(new THREE.ConeGeometry(0.05, 0.5 - abs(a) * 0.2, 4), k % 2 ? '#8f9450' : '#b5b56a', [a * 0.35, 0.2, (k % 2) * 0.12], [0, 0, -a])));
+    this.shapes = { gum: merge(gum(false, 8, 1.75)), tall: merge(gum(true, 8, 1.75)) };
+    this.shapes.grass = merge([-0.6, -0.25, 0.1, 0.45].map((a, k) => part(new THREE.ConeGeometry(0.05, 0.5 - abs(a) * 0.2, 3, 1, true), k % 2 ? '#8f9450' : '#b5b56a', [a * 0.35, 0.2, (k % 2) * 0.12], [0, 0, -a])));
     this.shapes.rock = merge([part(ball(0.4, 7), '#a89a88', [0, 0.12, 0], [0, 0, 0], [1.2, 0.8, 1]), part(ball(0.24, 7), '#bfae98', [0.42, 0.06, 0.2])]);
   }
   height(x, z) { return this.land.height(x, z); }
+  // Colour everything for a time of day, from 0 (morning) through noon and dusk to 1 (morning again).
+  daylight(when) {
+    const next = DAY.findIndex((d) => d.at > when), a = DAY[next - 1], b = DAY[next], k = (when - a.at) / (b.at - a.at);
+    const { sun, sky, earth, haze } = toon.uniforms, blend = (name, out, i) => out.lerpColors(a[name], b[name], k).multiplyScalar(i);
+    for (const [u, name] of [[sun, 'sun'], [sky, 'sky'], [earth, 'earth']]) u.value.setFromColor(blend(name, ink, (a[name].power + (b[name].power - a[name].power) * k) / PI));
+    blend('haze', haze.value, 1);
+    blend('top', this.sky.material.uniforms.top.value, 1);
+    blend('low', this.sky.material.uniforms.low.value, 1);
+    this.sky.material.uniforms.sunAt.value.set(0.35, a.high + (b.high - a.high) * k, -0.9).normalize();
+  }
 
   // Many copies of one shape, drawn together.
   stamp(geo, spots, material = toon, matrix = ([x, z, s, r]) => place([x, this.height(x, z) - 0.05, z], [0, r, 0], [s, s, s])) {
@@ -151,7 +188,7 @@ export class Valley {
       const h = horse(), x = COACH.x - 2.7;
       h.position.set(x, this.height(x, COACH.z), COACH.z);
       h.rotation.y = -PI / 2;
-      this.now.add(h);
+      this.pieces.push(still(h));
       this.solid.push({ x, z: COACH.z, r: 0.8 });
     }
     const m = new THREE.Mesh(merge(this.pieces), toon);
@@ -159,14 +196,21 @@ export class Valley {
     this.now.add(m);
     this.pieces = [];
   }
-  tick(clock) { this.water.material.uniforms.t.value = clock; }
+  tick(clock) {
+    this.water.material.uniforms.t.value = clock;
+    this.clouds.rotation.y = clock * 0.004;
+    let n = 0;
+    for (const m of this.shadows) if (m.visible) { m.updateMatrix(); this.dark.setMatrixAt(n++, m.matrix); }
+    this.dark.count = n;
+    this.dark.instanceMatrix.needsUpdate = true;
+  }
   pose(t) { this.flag?.wave(t); }
 
   // A soft round shadow for something that moves
   shadow(r) {
-    const m = new THREE.Mesh(disc, shade);
+    const m = new THREE.Object3D();
     m.scale.setScalar(r);
-    this.scene.add(m);
+    this.shadows.push(m);
     return m;
   }
 }

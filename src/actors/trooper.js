@@ -1,5 +1,6 @@
 // Licence hunts: a mounted trooper rides in, looks for you and asks for your paper.
 import { horse } from './horse.js';
+import { Skin } from '../world/shapes.js';
 
 const { sin, cos, max, min, hypot, atan2, random, PI } = Math;
 const angle = (a) => atan2(sin(a), cos(a));
@@ -11,7 +12,9 @@ export class Hunt {
     Object.assign(this, { rider, w: world, horse: horse(), state: 'off', t: 0, x: 0, z: 0, v: 0, face: 0, gait: 0, hoof: 0, seen: 0, detour: 0 });
     this.horse.visible = rider.stand.visible = rider.shadow.visible = false;
     rider.shadow.scale.setScalar(0.9);
-    scene.add(this.horse);
+    this.skin = new Skin(this.horse);
+    this.skin.visible = this.skin.frustumCulled = false;
+    scene.add(this.skin);
   }
   get active() { return this.state !== 'off'; }
   get chasing() { return this.state === 'chase'; }
@@ -89,12 +92,14 @@ export class Hunt {
     this.y = H(this.x, this.z);
   }
   pose(t) {
-    if (!this.horse.visible) return;
+    if (!this.horse.visible) { this.skin.visible = false; return; }
     const k = this.gait * 2.1, run = min(1, this.v / 4), bob = Math.abs(sin(k)) * 0.12 * run, y = (this.y ?? 0) + bob;
     this.horse.position.set(this.x, y, this.z);
     this.horse.rotation.set(sin(k) * 0.05 * run, this.face, 0, 'YXZ');
     this.horse.legs.forEach((l, i) => (l.rotation.x = sin(k + [0, 0.7, PI, PI + 0.7][i]) * 0.75 * run));
+    this.skin.visible = true;
     this.horse.head.rotation.x = sin(k) * 0.1 * run + (run < 0.3 ? 0.15 : 0);
+    this.skin.settle();
     this.rider.stand.position.set(this.x - sin(this.face) * 0.05, y + 0.78, this.z - cos(this.face) * 0.05);
     this.rider.root.rotation.y = this.face;
     this.rider.pose(t);
