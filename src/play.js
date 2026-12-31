@@ -119,7 +119,7 @@ export class Play {
   get chased() { return (this.hunt.chasing && !this.game.s.licence) || this.gang.chasing; }
   get message() { // overrides the usual hint
     if (this.trip) return this.trip.message;
-    if (this.evening.on) return 'Press E or tap in time';
+    if (this.evening.on) return 'Tap or press E in time';
     if (this.game.kindness && !this.chased) return this.game.hint;
     if (this.game.s.starving !== null && !this.chased) return this.game.s.pence >= FOODS.damper.price ? 'You’re starving! Buy food at the camp' : 'You’re starving! Sell or wash any gold you have, then eat';
     if (this.gang.chasing) return 'Bushrangers! Swerve, or jump and dig to slam them';

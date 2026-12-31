@@ -8,6 +8,7 @@ import { play as sound } from '../ui/sound.js';
 
 const { sin, min, max, abs, floor, round } = Math;
 // The Wadawurrung and Chinese characters are left out of this invented scene until consultants have reviewed them.
+const TOUCH = globalThis.matchMedia?.('(pointer: coarse)').matches;
 const GUESTS = ['annie', 'keeper', 'smith', 'winder', 'mate3', 'mate1'], ROOM = 4;
 const PLACES = [[1.5, 0.5], [2.8, -0.1], [-2.7, 0.1], [2.1, 1.7]]; // beside the fire: across, and towards you
 const LIFT = 16; // energy for a perfect tune; made up for play
@@ -33,13 +34,14 @@ export class Evening {
     you.put(...this.at(-1.3, 0.35), HOME.turn);
     this.guests = GUESTS.map((id) => staff.find((w) => w.id === id)).filter(Boolean).slice(0, ROOM);
     this.guests.forEach((w, i) => {
-      const [x, z] = this.at(...PLACES[i]);
+      const [px, pz] = PLACES[i], level = [[0, 0], [0, 0.8], [0.8, 0], [0, 1.5], [-0.8, 0], [0.9, 1.3], [0, -0.9]].find(([a, b]) => valley.land.depth(...this.at(px + a, pz + b)) < 0.1) ?? [0, 0]; // not in a hole
+      const [x, z] = this.at(px + level[0], pz + level[1]);
       w.body.action = 'dance';
       w.body.root.rotation.y = HOME.turn - PLACES[i][0] * 0.16;
       w.body.stand.position.set(x, valley.height(x, z), z);
       play.fx.burst(8, x, valley.height(x, z) + 0.3, z, DUST, { up: 2, out: 1.4, size: 0.12, life: 0.6 });
     });
-    banner('Strike up a tune!', 'Press E as each note reaches the ring');
+    banner('Strike up a tune!', `${TOUCH ? 'Tap' : 'Press E'} as each note reaches the ring`);
     play.redraw();
     this.look(null, 1);
   }
