@@ -38,7 +38,7 @@ export const extras = {
 
   // ---- A new rush: word spreads of a rich spot, and for a short while it pays double
   rushes(dt) {
-    const { game, spots, you, sheep } = this, { rush } = this;
+    const { game, you, sheep, rush } = this;
     if (sheep.out) {
       sheep.left -= dt;
       sheep.near = hypot(sheep.x - you.x, sheep.z - you.z) < 9;
@@ -65,22 +65,31 @@ export const extras = {
       if (rush.left <= 0) this.fx.pop(rush.bow ? 'The rainbow fades' : 'The rush is over', you.x, you.at.y + 2.4, you.z);
       return this.redraw();
     }
-    if (this.clock < this.rushAt || game.year === 1858 || this.danger || this.panning || this.hunt.active || this.newcomer.out) return;
-    if ((game.year === 1852 || game.year === 1853) && (this.lastGuest = !this.lastGuest)) { this.rushAt = this.clock + between(110, 150); return this.newcomer.begin(); }
-    if (game.year === 1851 || (this.lastSheep = !this.lastSheep)) {
+    if (!this.stayed || !this.pace.quiet || this.pace.queue.length || this.clock < this.rushAt || game.year === 1858 || this.danger || this.panning || this.hunt.active || this.newcomer.out) return;
+    if ((game.year === 1852 || game.year === 1853) && (this.lastGuest = !this.lastGuest)) { this.rushAt = this.clock + between(110, 150); return this.surprise('newcomer'); }
+    this.surprise(game.year === 1851 || (this.lastSheep = !this.lastSheep) ? 'sheep' : 'rush');
+  },
+  /** Starts one surprise. Answers whether it could. */
+  surprise(kind) {
+    const { spots, you, sheep, game } = this;
+    if (kind === 'echo' || kind === 'choice') return !!game.waiting && game.waiting.echo === (kind === 'echo') && this.ask();
+    if (kind === 'newcomer') { this.newcomer.begin(); return true; }
+    if (kind === 'sheep') {
       const at = spots.somewhere(you);
-      if (!at) return;
+      if (!at) return false;
       Object.assign(sheep, at, { left: 75, near: false });
       sheep.show(true);
       play('baa');
       banner('A runaway sheep!', 'Chase it back to the camp for a reward');
-      return this.redraw();
+      this.redraw();
+      return true;
     }
     const spot = spots.spots.filter((g) => g.left > 0 && hypot(g.x - you.x, g.z - you.z) > 7)[0];
-    if (!spot) return;
+    if (!spot) return false;
     this.strikeRich(spot, 50);
     play('spot');
     banner('A new rush!', 'Someone’s struck gold! Follow the arrow');
+    return true;
   },
   strikeRich(spot, left, bow = false) {
     Object.assign(spot, { left: 40, rich: true });
@@ -91,7 +100,7 @@ export const extras = {
   // ---- After rain there is sometimes a rainbow, and of course there is gold at the end of it
   rainbow() {
     const { spots, you, game, valley } = this;
-    if (this.rush || this.sheep.out || this.newcomer.out || this.race.on || this.danger || game.year === 1858) return;
+    if (!this.wild || this.race.on || this.danger || game.year === 1858) return;
     const spot = spots.spots.filter((g) => g.left > 0 && hypot(g.x - you.x, g.z - you.z) > 9)[0];
     if (!spot) return;
     this.strikeRich(spot, 60, true);
@@ -102,12 +111,10 @@ export const extras = {
   // ---- A hard choice, or an old one coming back
   ask() {
     const { game } = this, w = game.waiting;
-    if (!w) { this.askAt = Infinity; return; }
-    if (this.danger || this.race.on || this.panning || this.talk || this.you.air || this.sheep.out || this.newcomer.out || this.magpie.active || this.faintAt !== null) return;
-    this.askAt = w.echo ? this.clock + 45 : Infinity; // there may be a new one still to come
     const pay = (pence) => { if (pence) { play('coin'); bump('cash'); } };
-    if (w.echo) return this.cards.show({ title: w.title, text: w.text, buttons: [['Carry on', () => { game.hear(w); pay(w.pence); }]] });
-    this.cards.show({ title: w.title, text: w.text, more: 'What will you do?', buttons: w.options.map((o) => [o.label, () => { game.decide(w.id, o.id); pay(o.pence); }]) });
+    if (w.echo) this.cards.show({ title: w.title, text: w.text, buttons: [['Carry on', () => { game.hear(w); pay(w.pence); }]] });
+    else this.cards.show({ title: w.title, text: w.text, more: 'What will you do?', buttons: w.options.map((o) => [o.label, () => { game.decide(w.id, o.id); pay(o.pence); }]) });
+    return true;
   },
   // ---- The creek feeds you while it is clean, and shows what the digging does to it
   creekEvents() {
@@ -134,15 +141,16 @@ export const extras = {
     if (game.year >= 1854 && !game.s.river && this.still > 0.4 && this.turnAt === Infinity) {
       game.s.river = true;
       this.cards.show(RIVER);
-    } else if (!this.tipped && yabbies.near(you)) {
+    } else if (!this.tipped && game.reached('cradle') && this.wild && yabbies.near(you)) {
       this.tipped = true;
+      this.pace.fuss();
       banner('A yabby!', 'Jump and land on it to catch your dinner');
     }
   },
   magpieEvents() {
     const above = (text, big) => this.fx.pop(text, this.you.x, this.you.at.y + 2.6, this.you.z, big);
     return {
-      warn: () => { play('caw'); banner('A magpie!', 'Jump as it swoops to scare it away'); },
+      warn: () => { this.swooped++; play('caw'); banner('A magpie!', 'Jump as it swoops to scare it away'); },
       hit: () => { play('caw'); this.view.shake = 0.16; this.game.tire(2); above('Swooped!'); },
       scared: () => { play('cheer'); this.game.did('magpie'); above('Shoo!', true); },
       gone: () => {},

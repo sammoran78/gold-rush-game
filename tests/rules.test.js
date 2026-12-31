@@ -92,10 +92,10 @@ test('licence hunts: caught, escaped, and shown a licence', () => {
 
 test('the Eureka meeting waits for the other goals', () => {
   const g = Game.at(1854);
-  g.choose('join');
-  assert.equal(g.chapterDone, false);
-  g.track('safe');
+  assert.ok(!g.wants('choice'));
   gold(g, 30);
+  assert.ok(!g.wants('choice'));
+  g.track('safe');
   assert.ok(g.wants('choice'));
   g.choose('stay');
   assert.ok(g.chapterDone);
@@ -295,7 +295,7 @@ test('your camp grows when you can pay, and a night there restores energy', () =
 });
 
 test('the store scales can be wrong, and checking them pays off only when they are', () => {
-  const g = Game.at(1852);
+  const g = Game.at(1853);
   g.s.pence = 0;
   g.s.specks = 20;
   assert.equal(g.weigh(0), null); // the first sale is never questioned
@@ -357,7 +357,8 @@ test('you can vote in 1855, once, and only with a miner’s right', () => {
   const g = Game.at(1855);
   g.s.right = false;
   assert.equal(g.vote('big'), false);
-  g.s.right = true;
+  g.s.pence = 240;
+  g.buyRight();
   assert.equal(g.vote('big'), true);
   assert.equal(g.vote('many'), false);
   assert.equal(g.s.rule, 'big');

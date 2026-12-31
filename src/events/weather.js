@@ -16,7 +16,7 @@ export class Weather {
   tick(dt) {
     const { play } = this;
     if (this.left > 0) this.left -= dt;
-    else if (play.clock > this.next && !play.danger) {
+    else if (play.clock > this.next && !play.danger && play.wild) {
       this.left = between(30, 45);
       this.next = play.clock + between(150, 260);
       play.fx.pop('Rain! The ground is soft and easy to dig', play.you.x, play.you.at.y + 2.6, play.you.z);

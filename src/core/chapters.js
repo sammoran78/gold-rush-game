@@ -3,7 +3,7 @@
 // `mood` in a valley is the air that year: the colour of the haze, how strong it is, and how far you can see.
 // A goal counts events from the rules: { on: event name, count, text, hint, cost }.
 // `to` is who or where the golden arrow points: someone in cast.js, 'creek' or 'hill', or a kind of person ('signer', 'teller', 'helper').
-// A goal marked `last` opens only when the others are done.
+// A goal marked `last` opens only when the others are done. pace.js says what may come along after a goal.
 import { POUND, SHILLING } from './money.js';
 
 export const STEEL = 2.5 * SHILLING; // sourced: 2s 6d a tool point in 1852
@@ -71,8 +71,8 @@ export const CHAPTERS = [
       voice: { words: 'We swear by the Southern Cross to stand truly by each other', who: 'the start of the diggers’ oath under the flag', source: ['National Museum of Australia', 'https://www.nma.gov.au/defining-moments/resources/eureka-stockade'] },
     },
     goals: [
-      { id: 'hunt', on: 'safe', text: 'Escape a licence hunt, or pay £1', hint: 'Dig gold, and listen for the diggers’ warning: “Joe!”' },
       { id: 'gold-1854', on: 'gold', count: 30, text: 'Wash 0.30 oz of gold', hint: 'Follow your dog and dig where it barks' },
+      { id: 'hunt', on: 'safe', text: 'Escape a licence hunt, or pay £1', hint: 'Dig gold, and listen for the diggers’ warning: “Joe!”' },
       { id: 'eureka', to: 'hill', on: 'choice', last: true, text: 'Go to the meeting at the flag', hint: 'Join the crowd under the blue flag' },
     ],
     valley: { mood: ['#ffd38c', 0.4, 75], trees: 16, tents: 10, windlasses: 5, sheep: 0, wear: 0.85, mud: 0.85, store: 'storeTimber', smith: 'smithTimber', flag: true },

@@ -44,6 +44,14 @@ export class Game {
   count(goal) { return Math.min(goal.count ?? 1, this.s.progress[goal.id] ?? 0); }
   done(goal) { return this.count(goal) >= (goal.count ?? 1); }
   open(goal) { return !goal.last || this.chapter.goals.every((g) => g.last || this.done(g)); }
+  /** The first goal still to do, which the hint is about. */
+  get goal() { return this.chapter.goals.find((g) => !this.done(g)); }
+  /** Whether the story has got as far as this goal, so new things can arrive one by one. */
+  reached(id) {
+    const at = CHAPTERS.findIndex((c) => c.goals.some((g) => g.id === id)), goals = this.chapter.goals;
+    if (at !== this.s.chapter) return at < this.s.chapter;
+    return !this.goal || goals.findIndex((g) => g.id === id) <= goals.indexOf(this.goal);
+  }
   get goals() { return this.chapter.goals.map((g) => ({ ...g, have: this.count(g), need: g.count ?? 1, done: this.done(g), open: this.open(g) })); }
   get chapterDone() { return this.chapter.goals.every((g) => this.done(g)); }
 
@@ -347,8 +355,8 @@ export class Game {
       if (s.specks) return ['You’re getting hungry. Sell your gold and buy food', 'keeper'];
       if (s.inLoad) return ['You’re getting hungry. Wash your dirt and hope for gold', 'creek'];
     }
-    const goal = this.chapter.goals.find((g) => !this.done(g) && this.open(g));
-    if (!goal) return ['Dig, wash and sell as much gold as you like'];
+    const { goal } = this;
+    if (!goal) return [this.year === 1858 ? 'Dig, wash and sell as much gold as you like' : 'Explore, or press Next year when you’re ready'];
     if (goal.on === 'gold' || goal.on === 'sale' || goal.cost > s.pence || goal.gold > s.specks || goal.on === 'safe') {
       if (s.load >= this.full) return ['Your bucket is full. Wash it in the creek', 'creek'];
       if (s.specks >= 5 && (goal.cost > s.pence || goal.on === 'sale')) return ['Take your gold to the general store', 'keeper'];

@@ -77,7 +77,7 @@ kbd{font:inherit;background:var(--cream);border-radius:9px;min-width:38px;paddin
 
 #top #year{background:var(--ink);color:var(--gold);padding:7px 18px 5px;font-size:28px}
 #goals{position:absolute;top:120px;left:14px;margin:0;padding:12px 18px 8px 16px;list-style:none;background:rgba(255,246,223,.92);border-radius:18px;font-size:20px;max-width:min(372px,46vw)}
-#goals li{position:relative;padding:2px 0 4px 32px}
+#energy[hidden]~#goals{top:70px}#goals li{position:relative;padding:2px 0 4px 32px}
 #goals li::before{content:"";position:absolute;left:0;top:2px;width:20px;height:20px;border:3px solid var(--ink);border-radius:7px}
 #goals .done{color:#6a5c49}#goals .done::before{content:"✓";background:#5f8a3a;border-color:#5f8a3a;color:#fff;line-height:22px;text-align:center;font-size:19px}
 #goals .later{opacity:.55}
@@ -104,7 +104,7 @@ footer button:disabled{background:#dcc9a2;box-shadow:none;color:#6a5c49;cursor:d
 .stars li{padding:5px 0 5px 46px;position:relative;color:#8a785c}.stars li::before{content:"★";position:absolute;left:0;top:-3px;font-size:36px;line-height:1.2;color:#dcc9a2}
 .stars .won{color:var(--ink)}.stars .won::before{color:#eda71d}
 #card .wares footer{display:grid;grid-template-columns:1fr 1fr;align-items:stretch}#card .wares{max-width:640px}#card .wares button{font-size:22px;padding:9px 14px 6px}#card .wares button small{font-size:17px}
-@media(max-height:560px){#goals li:not(.now){display:none}}#goals.folded:has(.now) li:not(.now){display:none}
+@media(max-height:560px){#goals li:not(.now){display:none}}
 @media(min-width:900px){#start{justify-content:start;padding-left:7vw;background:linear-gradient(90deg,rgba(43,26,20,.62),rgba(43,26,20,0) 62%)}}
 @media(max-height:560px){#banner b{font-size:34px}}
 #card .aloud,#card .copy{font-family:inherit;font-weight:700;cursor:pointer;display:block;margin:14px auto 0;min-height:0;width:auto;padding:7px 12px;font-size:15px;background:none;color:var(--ink);box-shadow:none;border:2px solid currentColor;border-radius:99px}

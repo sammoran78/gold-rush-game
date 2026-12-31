@@ -112,9 +112,9 @@ export const dealings = {
     if (who.sells && who.id !== 'keeper' && s.energy < s.health - 15) return this.food(who);
     switch (who.id) {
       case 'annie':
-        return this.danger ? null : ['Race Annie', () => this.race.start()];
+        return this.danger || !game.reached('gold-1852') ? null : ['Race Annie', () => this.race.start()];
       case 'winder':
-        return this.clock > (this.trips.shaft?.readyAt ?? 0) && s.starving === null && !this.danger ? ['Go down the shaft', () => this.go('shaft', Descent)] : null;
+        return year >= 1855 && this.clock > (this.trips.shaft?.readyAt ?? 0) && s.starving === null && !this.danger ? ['Go down the shaft', () => this.go('shaft', Descent)] : null;
       case 'keeper':
         return this.trade(who);
       case 'smith':
@@ -142,7 +142,7 @@ export const dealings = {
         }];
       case 'buyer':
         if (s.specks) return ['Sell at the Melbourne price', () => { if (this.gang.active) this.gang.flee(); const got = game.sellCity(); this.sold(who, got, `You made it! ${money(got)}, the full Melbourne price.`); }];
-        return year >= 1855 && !this.danger && this.clock > (this.trips.coach?.readyAt ?? 0) ? ['Drive the coach', () => this.go('coach', Ride)] : null;
+        return game.reached('stories') && !this.danger && this.clock > (this.trips.coach?.readyAt ?? 0) ? ['Drive the coach', () => this.go('coach', Ride)] : null;
       default: return null;
     }
   },

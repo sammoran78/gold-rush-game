@@ -35,7 +35,7 @@ export const trouble = {
         if (what === 'escaped') banner('You got away!', 'The trooper gave up');
         if (what === 'expired') banner('Your licence has run out', 'Another month costs another £1');
         this.caught = false;
-        this.huntAt = this.clock + between(60, 90) + 15 * min(3, this.hunt.catches);
+        this.huntAt = this.game.wants('safe') ? this.clock + between(60, 90) + 15 * min(3, this.hunt.catches) : Infinity; // no more once you have been through one
         this.breather(30);
         this.redraw();
       },
@@ -59,11 +59,11 @@ export const trouble = {
   },
   // After one lot of trouble, nothing else starts for a while
   breather(seconds) {
-    for (const next of ['robAt', 'huntAt', 'rushAt', 'askAt']) this[next] = max(this[next], this.clock + seconds);
+    for (const next of ['robAt', 'huntAt', 'rushAt']) this[next] = max(this[next] ?? 0, this.clock + seconds);
   },
   watchRoad() {
     const { you, game } = this, far = hypot(you.x - COACH.x, you.z - COACH.z);
-    if (game.year < 1853 || game.year > 1854 || game.s.specks < LOADED || this.panning || this.gang.active || this.hunt.active || this.clock < this.robAt) return;
+    if (game.year !== 1853 || !(this.stayed || game.wants('coach')) || this.interrupted || game.s.specks < LOADED || this.panning || this.gang.active || this.hunt.active || this.clock < this.robAt) return;
     if (far > 9 && far < 17 && !inCamp(you.x, you.z) && onRoad(you.x, you.z, 5)) this.gang.spring(atan2(COACH.x - you.x, COACH.z - you.z));
   },
 };
