@@ -116,6 +116,12 @@ export class Valley {
     this.trees.sort((a, b) => hypot(b[0] + 3, b[1]) - hypot(a[0] + 3, a[1]));
     this.shapes = { gum: merge(gum(false, 8, 1.75)), tall: merge(gum(true, 8, 1.75)) };
     this.shapes.grass = merge([-0.6, -0.25, 0.1, 0.45].map((a, k) => part(new THREE.ConeGeometry(0.05, 0.5 - abs(a) * 0.2, 3, 1, true), k % 2 ? '#8f9450' : '#b5b56a', [a * 0.35, 0.2, (k % 2) * 0.12], [0, 0, -a])));
+    this.shapes.daisy = merge([[-0.24, 0.3, 0.05], [0.16, 0.38, 0.16], [0.05, 0.26, -0.2]].flatMap(([x, y, z]) => [
+      part(new THREE.ConeGeometry(0.02, y, 3, 1, true), '#8f9450', [x, y / 2, z]),
+      part(new THREE.ConeGeometry(0.1, 0.07, 6, 1, true), '#ffd84a', [x, y + 0.02, z], [Math.PI, 0, 0]),
+      part(new THREE.CircleGeometry(0.1, 6), '#ffd84a', [x, y + 0.05, z], [-Math.PI / 2, 0, 0]),
+      part(new THREE.CircleGeometry(0.045, 5), '#c98a1e', [x, y + 0.062, z], [-Math.PI / 2, 0, 0]),
+    ]));
     this.shapes.rock = merge([part(ball(0.4, 7), '#a89a88', [0, 0.12, 0], [0, 0, 0], [1.2, 0.8, 1]), part(ball(0.24, 7), '#bfae98', [0.42, 0.06, 0.2])]);
   }
   height(x, z) { return this.land.height(x, z); }
@@ -183,7 +189,10 @@ export class Valley {
     this.stamp(this.shapes.tall, standing.filter((_, i) => !(i % 2)));
     this.stamp(model('stump').geo, this.trees.slice(trees));
     this.stamp(disc, standing, shade, ([x, z, s]) => place([x + 0.4, this.height(x + 0.4, z - 0.4) + 0.06, z - 0.4], this.slope(x + 0.4, z - 0.4), [1.25 * s, 1, 1.1 * s]));
-    this.grass = this.stamp(this.shapes.grass, scatter(5, Math.round(280 * (1 - wear * 0.75)), (x, z) => !inCamp(x, z) && !byCreek(x, z, 3) && clearOf(WINDLASSES.slice(0, windlasses), x, z, 1.4) && clearOf(TENTS.slice(0, tents), x, z, 1.5), 0.8, 1.5));
+    const open = (x, z) => !inCamp(x, z) && !byCreek(x, z, 3) && clearOf(WINDLASSES.slice(0, windlasses), x, z, 1.4) && clearOf(TENTS.slice(0, tents), x, z, 1.5), tufts = scatter(5, Math.round(280 * (1 - wear * 0.75)), open, 0.8, 1.5);
+    const daisies = wear < 0.5 ? Math.round(70 * (1 - wear * 1.6)) : 0; // gone once the ground is dug over
+    this.grass = this.stamp(this.shapes.grass, tufts.slice(daisies));
+    this.daisies = this.stamp(this.shapes.daisy, tufts.slice(0, daisies));
     this.stamp(this.shapes.rock, [...scatter(8, 26, (x, z) => !inCamp(x, z) && !onRoad(x, z, 1.6), 0.6, 1.3), ...scatter(9, 16, (x, z) => abs(abs(z - creekAt(x)) - 2.3) < 0.3, 0.7, 1.2)]);
 
     this.put(smith, -12.5, -3.4, smith === 'smith' ? 1.7 : 2, 0, smith === 'smith');
@@ -237,6 +246,7 @@ export class Valley {
   }
   tick(clock) {
     if (this.grass) this.grass.visible = !this.plain;
+    if (this.daisies) this.daisies.visible = !this.plain;
     this.water.material.uniforms.t.value = clock;
     toon.uniforms.time.value = Math.floor(clock * 14) / 14; // in steps, like everything else that moves
     this.clouds.rotation.y = clock * 0.004;
