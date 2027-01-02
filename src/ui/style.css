@@ -173,3 +173,11 @@ footer button:disabled{background:#dcc9a2;box-shadow:none;color:#6a5c49;cursor:d
   #energy{top:103px}#energy[hidden]~#goals{top:103px}
 }
 @media(pointer:coarse){#side #pause{min-height:42px}#paused p{display:none}#paused{padding-bottom:34px}}
+#theEnd{position:absolute;left:50%;top:7%;width:min(560px,86vw,90vh);height:auto;transform:translateX(-50%) scale(.94);opacity:0;visibility:hidden;pointer-events:none;transition:opacity 1.8s ease-out,transform 1.8s ease-out}
+#theEnd.on{opacity:1;visibility:visible;transform:translateX(-50%)}
+.ending :is(#top,#energy,#goals,#onward,#help,#hint,#banner,#storyButton,.touch){display:none!important}
+.ending #side{top:14px;right:14px}
+#game::after{content:"";position:absolute;inset:0;background:#1a1024;opacity:0;pointer-events:none}
+.ending::after{animation:lift 1.6s ease-out}.ending.leaving::after{opacity:1!important;transition:opacity .6s}
+@keyframes lift{from{opacity:1}to{opacity:0}}
+@media(prefers-reduced-motion:reduce){#theEnd{transform:translateX(-50%);transition:opacity 1.8s}}

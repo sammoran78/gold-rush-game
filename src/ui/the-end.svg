@@ -1,0 +1,49 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 700 210">
+  <defs>
+    <linearGradient id="gold" x2="0" y2="1">
+      <stop stop-color="#ffe780"/>
+      <stop offset=".32" stop-color="#ffc93c"/>
+      <stop offset=".7" stop-color="#ffc93c"/>
+      <stop offset="1" stop-color="#ffa820"/>
+    </linearGradient>
+    <!-- Hand-lettered faces. Repeat the same contours for the rim and the shadow. -->
+    <g id="letters" fill-rule="evenodd">
+      <path transform="translate(40 56) rotate(-9 46 55)" d="M0 9 92 0 90 30 62 32 57 110 23 112 29 36 1 38Z"/>
+      <path transform="translate(140 40) rotate(-4 47 60)" d="M6 6 39 0 34 45 57 43 61 1 95 3 84 124 50 119 54 75 30 77 27 117 0 114Z"/>
+      <path transform="translate(244 38) rotate(-1 38 55)" d="M5 5 76 0 73 27 37 30 36 43 66 41 63 66 34 68 33 82 71 79 68 107 0 111Z"/>
+      <path transform="translate(374 34) rotate(1 38 55)" d="M5 5 76 0 73 27 37 30 36 43 66 41 63 66 34 68 33 82 71 79 68 107 0 111Z"/>
+      <path transform="translate(462 36) rotate(3 48 55)" d="M5 4 36 1 62 54 66 1 97 3 88 112 57 113 32 62 28 110 0 108Z"/>
+      <path transform="translate(572 48) rotate(8 42 50)" d="M5 4C69-10 99 11 87 60Q77 107 0 104ZM34 29 30 76Q54 74 56 48Q58 26 34 29Z"/>
+    </g>
+    <style>
+      @media (prefers-reduced-motion: no-preference) {
+        #spark { animation: glint 3.8s ease-in-out infinite }
+        @keyframes glint {
+          0%, 20%, 100% { transform: scale(.86) }
+          10% { transform: scale(1.16) }
+        }
+      }
+    </style>
+    <path id="spark" d="M0-24Q3-3 18 0Q3 3 0 24Q-3 3-18 0Q-3-3 0-24Z"/>
+  </defs>
+
+  <!-- Flecks flying out from the leading edge. -->
+  <g stroke="#2b1a14" stroke-linejoin="round">
+    <path fill="#ffc93c" stroke-width="7" d="M34 62 8 42 21 30ZM28 92 3 90 6 78ZM664 46 676 20 689 31Z"/>
+    <path fill="#2b1a14" stroke="none" d="M598 74h36v54h-36z"/>
+    <use href="#letters" stroke-width="19" transform="translate(-3 12)"/>
+    <use href="#letters" stroke-width="19"/>
+    <use href="#letters" fill="#b45813" stroke="none" transform="translate(-2 7)"/>
+    <use href="#letters" fill="url(#gold)" stroke="none"/>
+  </g>
+  <!-- Broken reflections on the top edges of the gold. -->
+  <g stroke="#fff3ae" stroke-linecap="round" fill="none" stroke-width="5">
+    <path d="M52 71 104 60M113 58l6-1M154 50l15-3M209 45l15-1M254 47 300 44M308 43l5 0M384 43 432 40M440 40l4 0M474 43l16-1M535 44l14 1M588 56q20-3 36 4M634 66l3 3"/>
+  </g>
+  <g fill="#fff9cf">
+    <use href="#spark" transform="translate(96 62) scale(1.1)"/>
+    <use href="#spark" transform="translate(304 122) scale(.6)"/>
+    <use href="#spark" transform="translate(480 46) scale(1.05)"/>
+    <use href="#spark" transform="translate(648 104) scale(.65)"/>
+  </g>
+</svg>

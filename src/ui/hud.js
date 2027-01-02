@@ -10,6 +10,7 @@ export const bump = (id) => $(id).animate([{ transform: 'scale(1.35)' }, { trans
 export function drawHud(game, { danger, hint, stayed }) {
   const { s } = game;
   $('onward').hidden = !stayed;
+  $('onwardText').textContent = game.year === 1858 ? 'Finish the story' : 'Next year';
   $('goals').hidden = !!stayed;
   // Panels arrive when you first need them
   $('cash').parentElement.hidden = !s.pence && !game.reached('first-sale');
