@@ -147,6 +147,8 @@ const effects = {
   ring: (i = 1) => pluck([0, 2, 4, 7, 9, 12][Math.min(i, 6) - 1], 0.2),
   speck: (i = 0) => hit('glint', 0.27, pitch([-5, -1, 2, 7, 11, 14, 19][i % 7])),
   cheer: () => flourish([-12, -8, -5, 0], 0.092, 0.28),
+  fanfare: () => hit('fanfare', 0.5),
+  firework: () => { hit('dig1', 0.5, 0.34, 1.12); hit('gravel', 0.2, 1.9, 1.3); }, // it bursts a second after it goes up
   alarm: () => flourish([-17, -12, -17, -12], 0.14, 0.38),
   spot: () => flourish([-5, 0], 0.12, 0.32),
   robbed: () => flourish([-5, -7, -9, -12], 0.17, 0.29),

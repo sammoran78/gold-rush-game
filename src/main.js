@@ -50,8 +50,8 @@ const cards = new Cards((open) => {
   input.clear();
   if (!open) $('view').focus({ preventScroll: true });
 });
-const nextYear = () => { if (play.stayed && !play.chased && !cards.now && !play.trip && !play.evening.on && !play.oath.on) play.turnYear(); };
-const help = () => { if (!cards.now && !play.trip && !play.evening.on && !play.oath.on) play.showWay(); };
+const nextYear = () => { if (play.stayed && !play.chased && !cards.now && !play.trip && !play.scene) play.turnYear(); };
+const help = () => { if (!cards.now && !play.trip && !play.scene) play.showWay(); };
 const input = new Input($('view'), {
   any: wake,
   jump: () => { play.evening.on ? play.evening.press() : play.swing.on ? play.letGo() : play.trip ? play.trip.jump() : !play.panning && play.you.jump(); },
@@ -59,7 +59,7 @@ const input = new Input($('view'), {
   side: () => play.swirl(),
   swap: () => (play.evening.on ? play.evening.press() : play.swirl()),
   turn: (a) => view.turn(a),
-  story: () => play.story(),
+  story: () => { if (!play.ending.on) play.story(); },
   next: nextYear,
   help,
 });
@@ -87,7 +87,7 @@ function begin(game, { fresh }) {
   if (play) location.reload(); // only one game at a time
   if (game.year === 1851 && !game.s.dug) forget();
   if (game.year > 1851 && !photo(1851)) { valley.show(CHAPTERS[0].valley); valley.add({ swing: true }); snap(1851, renderer, scene, valley); } // for anyone starting later
-  play = new Play({ game, valley, view, fx, cards, redraw });
+  play = new Play({ game, valley, view, fx, cards, redraw, leave: () => { save(game.s); location.reload(); } });
   game.on('change', () => { redraw(); unsaved = true; }).on('goal', () => save(game.s)).on('year', () => save(game.s)).on('over', () => save({ ...JSON.parse(game.s.start), start: game.s.start }));
   started = true;
   input.off = false;
@@ -219,17 +219,17 @@ function frame(ms) {
     const t = Math.floor(play.clock * FPS_POSE) / FPS_POSE;
     if (t !== posed) play.pose((posed = t));
     if (play.photo) { play.photo = false; play.lit = 9; snap(play.game.year, renderer, valley.scene, valley, [play.pointer.near, play.pointer.far]); }
-    const scene = play.trip ?? [play.evening, play.oath].find((s) => s.on);
+    const scene = play.trip ?? play.scene;
     if (scene) scene.look(view.camera, dt); else view.move(dt, play.you, !!play.panning || play.dog.happy > 0.3);
     drawPanels();
     const { x, z } = play.you, bank = Math.abs(z - creekAt(x));
-    bush(dt, { night: valley.night, dusk: play.day > 0.68 || play.day < 0.08, trees: valley.standing.length / 46, creek: Math.max(0, 1 - bank / 9), clean: play.game.year < 1854, on: sound < 2 && !cards.now && !play.trip && !play.evening.on && !play.chased && play.weather.much < 0.3 });
+    bush(dt, { night: valley.night, dusk: play.day > 0.68 || play.day < 0.08, trees: valley.standing.length / 46, creek: Math.max(0, 1 - bank / 9), clean: play.game.year < 1854, on: sound < 2 && !cards.now && !play.trip && !play.scene && !play.chased && play.weather.much < 0.3 });
     music({
       chased: (play.trip ? play.trip.music.chased : play.chased) && !cards.now,
       creek: play.trip ? 0 : Math.max(0, 1 - bank / 10),
       rain: play.trip ? 0 : play.weather.much,
-      fire: play.trip ? 0 : play.evening.on ? 1 : Math.max(0, 1 - Math.hypot(x - HOME.x, z - HOME.z) / 6),
-      on: sound === 0 && !play.evening.on && !play.oath.on, quiet: !!cards.now,
+      fire: play.trip || play.ending.on ? 0 : play.evening.on ? 1 : Math.max(0, 1 - Math.hypot(x - HOME.x, z - HOME.z) / 6),
+      on: sound === 0 && (!play.scene || play.ending.t > 20), quiet: !!cards.now,
     });
   } else scenery(clock);
   clock += dt;

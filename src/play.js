@@ -24,6 +24,7 @@ import { Guide } from './core/guide.js';
 import { Pace } from './core/pace.js';
 import { stroll, steps } from './events/stroll.js';
 import { Oath } from './events/oath.js';
+import { Ending } from './events/ending.js';
 import { Evening } from './events/evening.js';
 import { Race } from './events/race.js';
 import { Weather, SOFT } from './events/weather.js';
@@ -54,8 +55,8 @@ const DAY_LENGTH = 260; // seconds from one morning to the next
 const SMOKE = ['#d9cfc4', '#c4b8ad'];
 
 export class Play {
-  constructor({ game, valley, view, fx, cards, redraw }) {
-    Object.assign(this, { game, valley, view, fx, cards, redraw, clock: 0, plain: 0, panning: null, talk: null, robAt: 0, huntAt: Infinity, caught: false, turnAt: Infinity, trip: null, trips: {} });
+  constructor({ game, valley, view, fx, cards, redraw, leave }) {
+    Object.assign(this, { game, valley, view, fx, cards, redraw, leave, clock: 0, plain: 0, panning: null, talk: null, robAt: 0, huntAt: Infinity, caught: false, turnAt: Infinity, trip: null, trips: {} });
     const H = (x, z) => valley.height(x, z);
     this.spots = new GoldSpots(valley);
     this.person = (look, x = 0, z = 0, face = 0) => {
@@ -107,6 +108,7 @@ export class Play {
     this.weather = new Weather(this);
     this.evening = new Evening(this);
     this.oath = new Oath(this);
+    this.ending = new Ending(this);
     this.newcomer = new Newcomer(this);
     this.steed = new Steed(valley);
     this.haul = new Haul(this);
@@ -226,6 +228,7 @@ export class Play {
   }
   turnYear() { // when this year's goals are done and nothing is chasing you
     this.turnAt = Infinity;
+    if (this.game.s.finished) return this.finish();
     const { game } = this, next = CHAPTERS[game.s.chapter + 1]?.year, won = game.stars.filter((x) => x.won).length;
     play('cheer');
     this.cards.show({
@@ -250,11 +253,14 @@ export class Play {
     this.stayed = false;
     this.redraw();
     if (this.game.advance()) { this.enterYear(); play('cheer'); return this.yearCard('Start'); }
+    this.finish();
+  }
+  finish() { // the story is over: see how it ends, look back over it, or stay and dig
     const { s } = this.game, kind = kindOf(s);
     this.cards.show({
       kind: 'year ending', year: 1858, title: `You were ${kind.name.replace('The', 'the')}`, text: `${kind.why} You found ${ounces(s.found)} of gold of your own between 1851 and 1858.`, more: QUESTIONS[0],
       list: [thenAndNow(), starList([{ text: `${Object.values(s.stars).reduce((a, b) => a + b, 0) + this.game.stars.filter((x) => x.won).length} of ${CHAPTERS.length * 3} stars`, won: true }, { text: `${s.finds.length} of ${FINDS.length} buried finds`, won: s.finds.length === FINDS.length }, { text: `${this.game.badges.filter((b) => b.won).length} of ${this.game.badges.length} badges`, won: this.game.badges.every((b) => b.won) }])],
-      buttons: [['Read your story', () => this.story()], ['Keep digging']],
+      buttons: [['End', () => this.ending.start()], ['Read your story', () => this.story('Back', () => this.finish())], ['Keep digging', () => this.stay()]],
     });
   }
   gameOver() {
@@ -266,11 +272,27 @@ export class Play {
       buttons: [[`Try ${year} again`, again('retry')], ...(year > 1851 ? [['Start again from 1851', again('restart')]] : [])],
     });
   }
-  story() {
+  clear() { // nothing left running, for the last scene
+    this.getOff();
+    this.hunt.stop();
+    this.gang.stop();
+    this.race.stop();
+    this.newcomer.stop();
+    this.haul.stop();
+    this.weather.reset();
+    this.magpie.hide();
+    this.sheep.show(false);
+    this.fx.clear();
+    this.guide.reset();
+    for (const m of [this.nugget, ...this.mounds]) m.visible = false;
+    Object.assign(this, { rush: null, talk: null, panning: null, turnAt: Infinity });
+    this.bow.on = false;
+  }
+  story(label = 'Back to the game', then) {
     const { s } = this.game;
     this.cards.show({
-      kind: 'long', title: 'Your journal', buttons: [['Back to the game']],
-      list: [recordList(records(s)), wordList(), badgeList(this.game.badges, this.game.year), shelf(s.finds, (f) => { this.cards.press(0); this.showFind(f, 'Back', () => this.story()); }), storyList(s.chapter, s.diary), copyStory(s)],
+      kind: 'long', title: 'Your journal', buttons: [[label, then]],
+      list: [recordList(records(s)), wordList(), badgeList(this.game.badges, this.game.year), shelf(s.finds, (f) => { this.cards.next(); this.showFind(f, 'Back', () => this.story(label, then)); }), storyList(s.chapter, s.diary), copyStory(s)],
     });
   }
   showFind(f, label, then) { this.cards.show({ kind: 'find', art: f.art, title: f.name, text: f.text, source: f.source, buttons: [[label, then]] }); }
@@ -430,6 +452,7 @@ export class Play {
     this.redraw();
   }
   choice() {
+    if (this.ending.on) return this.ending.offer();
     if (this.haul.on) return ['Heave!', () => this.haul.pull()];
     if (this.swing.on) return ['Let go!', () => this.letGo()];
     if (this.oath.on) return this.oath.t > 1.5 ? ['Carry on', () => this.oath.finish()] : null;
@@ -492,6 +515,8 @@ export class Play {
     if (this.huntAt < this.clock + 12) this.huntAt = this.clock + 12;
     this.redraw();
   }
+  /** A scene that has its own camera. */
+  get scene() { return [this.evening, this.oath, this.ending].find((s) => s.on); }
   get under() { return !!this.trip && this.trip === this.trips.shaft; }
 
   // ---- One interruption at a time. pace.js holds the plan.
@@ -580,6 +605,7 @@ export class Play {
     if (this.trip) return this.trip.tick(dt, input);
     if (this.evening.on) return this.evening.tick(dt);
     if (this.oath.on) return this.oath.tick(dt);
+    if (this.ending.on) return this.ending.tick(dt);
     const { you, game, dog, view } = this, was = this.hidden, steer = input.steer;
     this.idle = input.idle;
     const fainted = this.faintAt !== null;
@@ -649,7 +675,7 @@ export class Play {
     you.seat = steed.ridden ? SEAT + steed.lift : 0;
     this.swing.pose();
     you.lean = this.swing.on ? -this.swing.a : 0;
-    you.pose(t, this.swing.on ? { action: 'hang', t: this.swing.v } : this.oath.on ? { action: this.oath.option === 'join' ? 'kneel' : 'idle', t } : this.haul.on ? { action: 'heave', t: 0.4 - this.haul.tug * 0.8 } : steed.ridden ? { action: 'ride', t } : this.faintAt !== null ? { action: 'faint', t } : this.evening.on ? { action: 'squeeze', t } : this.panning ? (this.game.s.cradle ? { action: 'rock', t: (this.panning.t * ROCKING) / 4.2 } : { action: 'pan', t: this.panning.n * 0.32 + t * 0.25 }) : this.dog.happy > 0.4 ? { action: 'pat', t } : this.hunt.active && this.hidden ? { action: 'hide', t } : null);
+    you.pose(t, this.swing.on ? { action: 'hang', t: this.swing.v } : this.oath.on ? { action: this.oath.option === 'join' ? 'kneel' : 'idle', t } : this.ending.on ? { action: this.ending.mine, t } : this.haul.on ? { action: 'heave', t: 0.4 - this.haul.tug * 0.8 } : steed.ridden ? { action: 'ride', t } : this.faintAt !== null ? { action: 'faint', t } : this.evening.on ? { action: 'squeeze', t } : this.panning ? (this.game.s.cradle ? { action: 'rock', t: (this.panning.t * ROCKING) / 4.2 } : { action: 'pan', t: this.panning.n * 0.32 + t * 0.25 }) : this.dog.happy > 0.4 ? { action: 'pat', t } : this.hunt.active && this.hidden ? { action: 'hide', t } : null);
     for (const w of this.staff) if (hypot(w.at[0] - you.x, w.at[1] - you.z) < 24 && !(this.race.state === 'run' && w === this.race.runner)) w.body.pose(steps(w, t));
     const grey = Math.round(this.weather.much * 20) / 20;
     if (Math.abs(this.day - (this.lit ?? 9)) > 0.002 || grey !== this.grey) this.valley.daylight((this.lit = this.day), (this.grey = grey));
