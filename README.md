@@ -6,6 +6,7 @@ A 3D browser game about the Victorian gold rush, for Years 5–6 on school Chrom
 - `npm test` checks the rules and the story
 - `npm run build` writes the whole game to one file, `dist/index.html`
 - Every commit to `main` is tested, built and published to https://sammoran78.github.io/gold-rush-game/, where students play it. If a test fails, the page stays as it was. This is in `.github/workflows/publish.yml`
+- A draft Teacher Guide can be viewed at https://github.com/sammoran78/gold-rush-game/blob/70efa0fcc251bb22aa89906c296b43402938584e/teacher-guide.pdf
 
 ## How it fits together
 
