@@ -78,10 +78,16 @@ export async function speak(name, onLength) {
   line.onLength?.(buffer.duration);
 }
 
-async function hit(name, volume, rate = 1, delay = 0, length) {
+async function hit(name, volume, rate = 1, delay = 0, { length, pan } = {}) {
   const buffer = await load(name);
   if (!buffer || muted) return;
-  const { node, gain } = source(buffer, volume), at = ctx.currentTime + delay;
+  let out = background;
+  if (pan && ctx.createStereoPanner) {
+    out = ctx.createStereoPanner();
+    out.pan.value = pan;
+    out.connect(background);
+  }
+  const { node, gain } = source(buffer, volume, out), at = ctx.currentTime + delay;
   node.playbackRate.value = rate;
   node.start(at);
   if (length) {
@@ -91,11 +97,11 @@ async function hit(name, volume, rate = 1, delay = 0, length) {
 }
 
 const last = {};
-function vary(name, volume, count = 3, rate = 1) {
+function vary(name, volume, count = 3, rate = 1, pan = 0) {
   const previous = last[name];
   const i = previous === undefined ? Math.floor(Math.random() * count) : (previous + 1 + Math.floor(Math.random() * (count - 1))) % count;
   last[name] = i;
-  hit(name + (i + 1), volume, rate * (0.94 + Math.random() * 0.12));
+  hit(name + (i + 1), volume, rate * (0.94 + Math.random() * 0.12), 0, { pan });
 }
 // Bird and insect calls still use sliding notes, scheduled by bush.js.
 export function note(f, at, len, gain, type, to = f) {
@@ -113,10 +119,10 @@ export function note(f, at, len, gain, type, to = f) {
 
 // Recorded open G string (G2) and single concertina reed (G4).
 const pitch = (n) => 2 ** (n / 12);
-const pluck = (n, volume, delay = 0, length = 0.4) => hit('guitar', volume, pitch(n + 24), delay, length);
+const pluck = (n, volume, delay = 0, length = 0.4) => hit('guitar', volume, pitch(n + 24), delay, { length });
 const flourish = (notes, gap, gain) => notes.forEach((n, i) => pluck(n, gain, i * gap));
 const effects = {
-  reed: ([n, len]) => hit('reed', 0.37, pitch(n), 0, len * 0.9),
+  reed: ([n, len]) => hit('reed', 0.37, pitch(n), 0, { length: len * 0.9 }),
   strum: (chord) => chord.forEach((n, i) => pluck(n, chord.length > 1 ? 0.16 : 0.34, i * 0.015, chord.length > 1 ? 0.21 : 0.42)),
   dig: () => { vary('dig', 0.62); hit('gravel', 0.27, 1.32, 0.07); },
   clink: () => { vary('clang', 0.24, 3, 0.78); hit('gravel', 0.5, 1.55); },
@@ -147,8 +153,7 @@ const effects = {
   ring: (i = 1) => pluck([0, 2, 4, 7, 9, 12][Math.min(i, 6) - 1], 0.2),
   speck: (i = 0) => hit('glint', 0.27, pitch([-5, -1, 2, 7, 11, 14, 19][i % 7])),
   cheer: () => flourish([-12, -8, -5, 0], 0.092, 0.28),
-  fanfare: () => hit('fanfare', 0.5),
-  firework: () => { hit('dig1', 0.5, 0.34, 1.12); hit('gravel', 0.2, 1.9, 1.3); }, // it bursts a second after it goes up
+  firework: ({ near, pan }) => vary('firework', 0.45 * near, 4, 1, pan),
   alarm: () => flourish([-17, -12, -17, -12], 0.14, 0.38),
   spot: () => flourish([-5, 0], 0.12, 0.32),
   robbed: () => flourish([-5, -7, -9, -12], 0.17, 0.29),

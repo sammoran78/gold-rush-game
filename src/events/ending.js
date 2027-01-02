@@ -2,7 +2,7 @@
 // Everyone is brought back together for this. The flag really flew here in 1854, not in 1858.
 import * as THREE from 'three';
 import { HILL } from '../world/terrain.js';
-import { Fireworks } from '../world/fireworks.js';
+import { Fireworks, RISE } from '../world/fireworks.js';
 import { SCENE, moment, offered, gap } from '../core/finale.js';
 import { GOLD } from '../ui/effects.js';
 import { after } from '../ui/timers.js';
@@ -69,7 +69,7 @@ export class Ending {
   tick(dt) {
     const { play } = this, { fx, valley } = play, now = moment(this.t += dt);
     play.day = min(DARK, play.day + (dt * (DARK - DUSK)) / SCENE.top);
-    this.once('fanfare', SCENE.raise, () => { sound('fanfare'); this.act('heave'); });
+    this.once('raise', SCENE.raise, () => this.act('heave'));
     this.hoist(now.hoist);
     this.once('top', SCENE.top, () => {
       this.act('dance');
@@ -78,11 +78,14 @@ export class Ending {
     });
     this.once('title', SCENE.title, () => $('theEnd').classList.add('on'));
     this.once('exit', SCENE.exit, () => { play.redraw(); after(() => $('act').focus({ preventScroll: true }), 60); });
-    if (this.t > this.next) {
+    if (!this.left && this.t > this.next) {
       this.next = this.t + gap();
       const a = AWAY + (Math.random() - 0.5) * 1.15, far = 38 + Math.random() * 8;
       this.fireworks.launch(HILL.x + sin(a) * far, 19 + Math.random() * 9, HILL.z + cos(a) * far, this.t);
-      sound('firework');
+      // Wait for the flash, then for its sound to travel back across the valley.
+      after(() => {
+        if (!this.left) sound('firework', { pan: sin(AWAY - a), near: 38 / far });
+      }, (RISE + far / 343) * 1000);
     }
     this.fireworks.tick(this.t, $('view').height);
     fx.move(dt);

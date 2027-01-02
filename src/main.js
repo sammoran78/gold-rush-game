@@ -229,7 +229,8 @@ function frame(ms) {
       creek: play.trip ? 0 : Math.max(0, 1 - bank / 10),
       rain: play.trip ? 0 : play.weather.much,
       fire: play.trip || play.ending.on ? 0 : play.evening.on ? 1 : Math.max(0, 1 - Math.hypot(x - HOME.x, z - HOME.z) / 6),
-      on: sound === 0 && (!play.scene || play.ending.t > 20), quiet: !!cards.now,
+      on: sound === 0 && (!play.scene || play.ending.on), quiet: !!cards.now,
+      ending: play.ending.on ? play.ending.t : null,
     });
   } else scenery(clock);
   clock += dt;

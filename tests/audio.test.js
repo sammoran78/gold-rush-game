@@ -17,7 +17,8 @@ test('yearly recordings follow the dialogue of the people present that year', ()
 
 test('the game ships compressed mono Opus files for the instruments, effects and dialogue', () => {
   const effects = readdirSync(root).filter((name) => name.endsWith('.ogg'));
-  for (const key of ['waltz', 'chase', 'reed', 'guitar', 'splash', 'pour', 'creek', 'rain', 'fire', 'sale', 'clang1', 'clang2', 'clang3', 'clunk1', 'clunk2', 'clunk3']) {
+  for (const key of ['waltz', 'chase', 'fanfare', 'firework1', 'firework2', 'firework3', 'firework4',
+    'reed', 'guitar', 'splash', 'pour', 'creek', 'rain', 'fire', 'sale', 'clang1', 'clang2', 'clang3', 'clunk1', 'clunk2', 'clunk3']) {
     assert.ok(effects.includes(key + '.ogg'), key);
   }
   for (const name of [...effects, ...voices.map((file) => 'voices/' + file)]) {
